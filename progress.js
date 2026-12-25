@@ -64,7 +64,7 @@ const MODES={
 /* ================= SAVED PROGRESS ================= */
 const newCfg=c=>({paint:c.paint,fin:'gloss',rim:c.rims,rimC:c.cfg?.rimC||'#c9ced5',cal:c.cfg?.cal||'#d8232a',wing:'stock',drop:0,tint:0,glow:'',stripe:c.cfg?.stripe||'none',stripeC:c.cfg?.stripeC||'#ffffff',fire:'#ffd46b',up:{},has:{}});
 const Save={coins:0,best:0,pending:0,cur:'pip',own:{},gt:0,xp:null,eco:0,miss:[],dl:{last:'',n:0,done:'',day:'',best:0},riv:{},st:{},rec:{},nick:'',mode:'endless',from:0,
-  set:{steer:'buttons',sens:1,sfx:.9,music:.7,gfx:'auto',cam:'far',radio:'road',unit:'km',shake:1,buzz:1}};
+  set:{steer:'buttons',sens:1,sfx:.9,music:.7,gfx:'medium',cam:'far',radio:'road',unit:'km',shake:1,buzz:1}};
 const early=(best,cars,coins)=>Math.min(6000,Math.round(best/40+120*Math.max(0,cars-1)+Math.max(0,coins)/60));   /* driver level for people who played before levels existed */
 {let old={};try{old=JSON.parse(localStorage.getItem('coastSave')||'{}');Save.best=+localStorage.getItem('coastBest')||0;if(localStorage.getItem('coastMute')=='1'&&!old.set)Save.set.sfx=Save.set.music=0}catch{}
  for(const k in Save)if(old[k]!=null)Save[k]=k=='best'?Math.max(old[k],Save[k]):k=='set'||k=='dl'?{...Save[k],...old[k]}:old[k];}

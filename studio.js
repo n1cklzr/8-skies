@@ -153,7 +153,7 @@ const Studio=(()=>{
     if(!spin.drag){spin.idle+=dt;spin.a+=spin.v*dt;spin.v+=((spin.idle>2.4&&!still?.16:0)-spin.v)*Math.min(1,dt*2.5)}
     roll-=roll*Math.min(1,dt*6.5);if(Math.abs(roll)<.002)roll=0;
     if(lite&&!spin.drag&&++skip%2&&size[0])return;      /* half the pictures while it only turns by itself */
-    const v=view;if(!v)return;const w=Math.max(1,v.W),h=Math.max(1,v.y1-v.y0),d=Math.min(devicePixelRatio||1,[2,1.5,1.25,1,1][ECO]);
+    const v=view;if(!v)return;const w=Math.max(1,v.W),h=Math.max(1,v.y1-v.y0),d=Math.min(devicePixelRatio||1,[2,2,1.5,1.5,1][ECO]);
     if(size[0]!=w||size[1]!=h||size[2]!=d){ren.setPixelRatio(d);ren.setSize(w,h,false);size=[w,h,d];cv.style.width=w+'px';cv.style.height=h+'px';cv.style.top=v.y0+'px'}
     if(look!==v.mood)light(v.mood);
     const near=.6,k=near/v.F,pc=stage;pc.projectionMatrix.makePerspective(-(v.cx??w/2)*k,(w-(v.cx??w/2))*k,(v.HOR-v.y0)*k,(v.HOR-v.y1)*k,near,60);pc.projectionMatrixInverse.copy(pc.projectionMatrix).invert();pc.position.set(0,v.y,v.back);pc.updateMatrixWorld();
@@ -234,7 +234,7 @@ const Studio=(()=>{
   function flat(angle){if(!ok||!film||film.hood)return null;const i=step(angle),mood=[...shots.keys()][0];if(mood===undefined)return null;if(flats.key!=shotKey){flats.clear();flats.key=shotKey}if(!flats.has(i)){const s=shoot(i,mood);flats.set(i,sheet(s.width,s.height,q=>{q.drawImage(s,0,0);q.globalCompositeOperation='source-in';q.fillStyle='#121a2e';q.fillRect(0,0,s.width,s.height)}))}return flats.get(i)}
   const step=a=>Math.round(lim(a/RANGE,-1,1)*STEPS),
     /* slower phones show the nearest photograph that is ready instead of stopping to take one */
-    shot=(angle,mood)=>{if(!ok||!film||film.hood)return null;const i=step(angle),a=album(mood);if(lite&&!a.has(i)&&a.size){let b=null;for(const k of a.keys())if(b===null||Math.abs(k-i)<Math.abs(b-i))b=k;return a.get(b)}return shoot(i,mood)};
+    shot=(angle,mood)=>{if(!ok||!film||film.hood)return null;const i=step(angle),a=album(mood);if((lite||ECO)&&!a.has(i)&&a.size){let b=null;for(const k of a.keys())if(b===null||Math.abs(k-i)<Math.abs(b-i))b=k;return a.get(b)}return shoot(i,mood)};
 
   function drag(node){
     let x=0,y=0;node.addEventListener('pointerdown',e=>{if(e.target.closest('button,a,input'))return;spin.drag=true;x=e.clientX;y=e.clientY;try{node.setPointerCapture(e.pointerId)}catch{}});

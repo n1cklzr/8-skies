@@ -51,13 +51,13 @@ const Track=(()=>{
       if(i0%3==1){o.kind(land,0);for(const x of[-2.15,2.15]){o.colour(hex(ROAD.two&&x<0?'#ffcf4a':d.night>.5||tun?'#fff3c4':'#dfe3e8'));o.box(x,.0175,za,.07,.0315)}}}
     /* lamps and neon light the road */
     if(tun||d.night>.6&&w.id!=DESERT){
-      const wash=(c,f)=>{for(let i=i0;i<i1;i++){const a=i*SEG,p=f(a),q=f(a+SEG);if(p<.004&&q<.004)continue;const u=a-base,v=u+SEG;o.kind(tun?TLIGHT:LIGHT,0);
+      const wash=(c,f)=>{for(let i=i0;i<i1;i++){const a=i*SEG,p=f(a),q=f(a+SEG);if(p<.004&&q<.004)continue;const u=a-base,v=u+SEG+(i==i1-1?LAP_:0);o.kind(tun?TLIGHT:LIGHT,0);
         const P0=()=>o.colour(c,0,p),P1=()=>o.colour(c,0,q);P0();o.v(-EDGE,0,u);o.v(EDGE,0,u);P1();o.v(EDGE,0,v);P0();o.v(-EDGE,0,u);P1();o.v(EDGE,0,v);o.v(-EDGE,0,v)}},warm=[255,205,130];
       if(tun)wash(warm,v=>.05+.13*(.5+.5*cos(v/12*2*PI)));
       else{wash(warm,v=>.17*(.5+.5*cos((v-(w.id==HARBOUR?16:0))/32*2*PI))**2);
         if(w.id==HARBOUR&&w.f<.5)for(const [c,n] of[[[255,95,168],1],[[69,208,255],-1]])wash(c,v=>{const u=(((v-START[ROUTE.indexOf(HARBOUR)]+100)%200)+200)%200-100,k=u*n;return k<0&&k>-60?.24*(1+k/60)**2:k>=0&&k<16?.24*(1-k/16)**2:0})}
     }
-    o.kind(land);o.colour(d.line);for(let i=i0;i<i1;i++)if(i%3==0)for(const x of ROAD.two?[2.15]:[-2.15,2.15])o.line(x,i*SEG-base,i*SEG-base+SEG,.1);
+    o.kind(land);o.colour(d.line);for(let i=i0;i<i1;i++)if(i%3==0)for(const x of ROAD.two?[2.15]:[-2.15,2.15])o.line(x,i*SEG-base,i*SEG-base+SEG+LAP_,.1);
     if(ROAD.two){o.colour(hex('#ffc72e'));for(const x of[-2.33,-1.97])o.line(x,za,zb,.09)}
     o.colour(d.line);for(const x of[-6.6,6.6])o.line(x,za,zb,.08);
     if(!tun)for(const [on,m] of[[d.rl,-1],[d.rr,1]])if(on>.5){

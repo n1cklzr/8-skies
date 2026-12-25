@@ -14,7 +14,7 @@ const KIND={car:[1.8,4.3],taxi:[1.8,4.4],van:[2,5],truck:[2.4,10],bus:[2.4,11]};
 const CHECK=600, FINISH=2400;                            /* metres between time-trial checkpoints, and the length of a rival race */
 
 let mode='idle',RUN={mode:'endless'},G=null,MINE=myCar(),FIT=myCfg(),D=driveOf(MINE,FIT);
-let idle=0,spare=0,cars=[],coins=[],things=[],sparks=[],keys={},shake=0,last=0,fade=0,flash=0,dirty=false,slowTime=0,quick=1,beats=0,raced=0,half=false;
+let idle=0,spare=0,cars=[],coins=[],things=[],sparks=[],keys={},shake=0,last=0,fade=0,flash=0,dirty=false,beats=0,printed='';
 const fresh=()=>({z:0,z0:0,x:0,vx:0,push:0,v:0,steer:0,braking:false,score:0,lives:3,nos:.4,safe:0,time:0,burn:false,passes:0,skid:false,
   coins:0,hot:0,banked:0,chain:0,chainT:0,topMulti:1,log:{},stunts:0,draft:0,draftCar:null,draftPay:0,fast:0,wrong:0,weave:0,side:0,recent:[],hitKm:false,odo:0,
   nextCoins:0,nextPow:0,nextWx:0,nextOn:0,line:0,streak:0,streakT:0,world:null,worlds:new Set(),seen:{},pow:{magnet:0,shield:0,slow:0,double:0},flat:0,
@@ -255,7 +255,7 @@ function update(raw){
   if(ROAD.two&&G.x<-2.6){if((G.wrong+=dt)>.4){G.wrong=0;earn('wrong',round(PAY.wrong[1]*multi()*extra()));if(!G.seen.wrong){G.seen.wrong=1;feed('Wrong side pays every second',0,0,0,'wrong')}}}
   /* road-side checks */
   if(floor((G.z-560)/800)>floor((z0-560)/800)&&!tun){
-    const k=round(G.v*KMH);snapshot(`${pace(G.v)} ${paceUnit()}`);if(!calm)flash=.8;Sound.shutter();
+    const k=round(G.v*KMH);printed=`${pace(G.v)} ${paceUnit()}`;if(!calm)flash=.8;Sound.shutter();
     if(k>=190){stunt('cam','Speed camera',round((k-130)/14));heatUp(.3)}else feed('Speed camera: too slow to count',0,0,0,'cam');
   }
   if(far()>30){const id=worldAt(G.z-140);if(G.world!==id){const first=G.world==null;G.world=id;G.worlds.add(id);reach('worlds',G.worlds.size);tally('w'+id);if(first)feed(WORLDS[id].name,0,1,0,'w'+id,1);else stunt('zone',WORLDS[id].name)}}
@@ -340,7 +340,7 @@ onMission=m=>{if(mode=='play'){feed('Mission done!',m.c,1,0,'mission');Sound.goo
 /* ================= SCREENS ================= */
 function letGo(){keys={};document.querySelectorAll('#pad .on').forEach(b=>b.classList.remove('on'))}
 function show(m){mode=m;$('hud').hidden=m=='idle'||m=='done';$('mid2').hidden=m!='play'&&m!='pause';$('pad').hidden=m!='play';$('panel').hidden=m!='pause'&&m!='done';if(m!='play'){letGo();$('ready').hidden=true;delete shown.readyhidden;$('snap')?.remove();for(const e of $('rear').children)e.hidden=true}}
-function start(run){
+function start(run){wholeScreen();
   stopPreview();U.view='race';$('shell').hidden=true;$('feed').textContent='';begin(run);show('play');setView(Save.set.cam);if(!calm)fade=1;last=performance.now();
   $('nlabel').textContent=D.ev?'Boost':'Nitro';$('nos').replaceChild(picto(D.ev?'bat':'nos'),$('nos').children[1]);$('unit').textContent=paceUnit();$('pad').dataset.steer=Save.set.steer;layStrip();
   if(Save.set.steer=='tilt'&&!tilt.on)askTilt().then(ok=>{if(!ok&&Save.set.steer=='tilt'){Save.set.steer='swipe';$('pad').dataset.steer='swipe';store();feed('No tilt here: slide a finger to steer',0,0,0,'swipe')}});
@@ -355,16 +355,12 @@ function pausePage(){
       h('button',{class:'cta quiet',id:'quit',onclick:press(()=>toMenu())},picto('exit'),'End this run')));
 }
 function pause(){if(mode!='play')return;store();show('pause');pausePage()}
-function resume(){U.view='race';$('shell').hidden=true;$('pad').dataset.steer=Save.set.steer;$('unit').textContent=paceUnit();setView(Save.set.cam);show('play');last=performance.now()}
+function resume(){wholeScreen();U.view='race';$('shell').hidden=true;$('pad').dataset.steer=Save.set.steer;$('unit').textContent=paceUnit();setView(Save.set.cam);show('play');last=performance.now()}
 function setView(id){Save.set.cam=CAMS[id]?id:'far';CAM=CAMS[Save.set.cam];size();if(U.view=='race'){filmCar(MINE,FIT);dirty=true}}
 function nextView(){const k=Object.keys(CAMS);setView(k[(k.indexOf(Save.set.cam)+1)%k.length]);store()}
-/* Auto starts at the level this phone needed last time, and tries one better on a new day */
-const ECOKEY='skiesEco',firstEco=()=>{try{const [n,d]=JSON.parse(localStorage.getItem(ECOKEY));return clamp(d==today()?n:n-1,0,4)}catch{const m=navigator.deviceMemory;return m<=3?3:m<=4?2:0}};
-function ease(n){
-  setEco(min(4,ECO+n));slowTime=0;half=false;if(Save.set.gfx=='auto')try{localStorage.setItem(ECOKEY,JSON.stringify([ECO,today()]))}catch{}
-  size();filmCar(MINE,FIT);
-}
-function setGraphics(){const v=Save.set.gfx;setEco(v=='low'?3:v=='high'?0:firstEco());slowTime=0;half=false;if(U.view=='race'){size();filmCar(MINE,FIT);dirty=true}}
+/* four levels: how sharp the picture is, and how much is left out. The names are the ones on the settings page */
+const GRADE={low:3,medium:1,high:0,ultra:0};
+function setGraphics(){if(!(Save.set.gfx in GRADE))Save.set.gfx='medium';setEco(Save.set.gfx);if(U.view=='race'){size();filmCar(MINE,FIT);dirty=true}}
 $('pause').onclick=pause;$('camera').onclick=()=>{nextView();feed(`${CAM.name} camera`,0,0,0,'camera')};
 /* one still from each camera, for the settings page. The race, if there is one, is put back exactly as it was */
 function filmPreview(k,w,h2){
@@ -451,9 +447,20 @@ addEventListener('keydown',e=>{
   if(KEY[e.code]&&mode=='play'){keys[KEY[e.code]]=true;e.preventDefault()}
 });
 addEventListener('keyup',e=>{if(KEY[e.code])keys[KEY[e.code]]=false});
-addEventListener('blur',pause);
+/* Safari zooms in on two quick taps, which is how anyone plays with nitro and steering; so taps on the road and the pedals never reach it */
+const noZoom=e=>{if(e.cancelable&&U.view=='race'&&mode!='pause'&&!e.target.closest?.('#pause,#camera,#panel'))e.preventDefault()};
+for(const t of['touchstart','touchend'])document.addEventListener(t,noZoom,{passive:false});
+for(const t of['gesturestart','dblclick'])document.addEventListener(t,e=>e.preventDefault(),{passive:false});
+/* Android keeps its own bars round a web page unless the page asks for the whole screen, and it may only ask during a tap. iPhones do not offer this */
+let wholeAt=-1e9;
+function wholeScreen(){
+  const e=document.documentElement;if(!e.requestFullscreen||document.fullscreenElement||!matchMedia('(pointer:coarse)').matches)return;
+  wholeAt=performance.now();try{e.requestFullscreen({navigationUI:'hide'})?.catch(()=>{})}catch{}
+}
+addEventListener('blur',()=>{if(performance.now()-wholeAt>1500)pause()});
+document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&performance.now()-wholeAt>1500)pause()});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
-addEventListener('resize',()=>{if(U.view=='race'){size();dirty=true;filmCar(MINE,FIT)}else paint()});
+let refilm=0;addEventListener('resize',()=>{if(U.view=='race'){size();dirty=true;clearTimeout(refilm);refilm=setTimeout(()=>{if(U.view=='race'){filmCar(MINE,FIT);dirty=true}},180)}else paint()});
 
 /* ================= THE LOOP ================= */
 function sing(){
@@ -461,25 +468,21 @@ function sing(){
   const r0=Save.set.radio;Sound.play(preview??(race?(r0==='road'||!STATIONS[r0]?worldAt(G.z):r0):'menu'));Sound.tense(race&&mode=='play'?(G.star?.5+.1*G.star:G.riv?.6:0):0);
   Sound.drive(mode=='play'?{v:G.v,max:D.top+D.boost*.8,snd:MINE.snd,ev:MINE.ev,burn:G.burn,push:!G.braking,idle:G.count>0,rev:keys.nos?.9:.35+.35*sin(CLOCK*5),rain:inTunnel(G.z)||S?.snow>.5?0:wx.rain,skid:G.skid||abs(G.x)>7.25,siren:G.star&&G.near<150?clamp(1.05-G.near/110,.12,1):0,heli:!!G.heli}:null);
 }
+/* works out the shapes of the traffic while you are still in the menus, so none has to be made in the middle of a race */
+const MODELS=[...new Set(STREET)].flatMap(m=>[[m,0],[m,180]]).concat([['fjell',90],['meister',90]]);
+function modelNext(){const m=MODELS.shift();if(m)lowCar(...m)}
 function frame(t){
-  /* slower phones: never more than 60 pictures a second, and a steady 30 when 60 cannot be held, because an even pace looks smoother than a faster one that stumbles */
-  if(lite&&mode=='play'&&U.view=='race'&&t-last<(half?29:10)){requestAnimationFrame(frame);return}
+  if(lite&&mode=='play'&&U.view=='race'&&t-last<10){requestAnimationFrame(frame);return}
   const raw=max(0,(t-last)/1000||0),dt=min(raw,.05);last=t;
   if(mode=='play')update(dt);
   else if(mode=='over'){G.v*=1-dt*2;G.z+=G.v*dt;CLOCK+=dt;move(dt);for(const c of cars)c.z+=(c.now||0)*dt}
   if(U.view!='race'){
+    if(spare%8==4)modelNext();
     const staged=STAGED.includes(U.view);if(!Studio.spin.drag&&++spare%3==0&&!thumbNext())shootCams();      /* pictures first, so the parked car is always drawn last */
     if(staged){CLOCK+=dt;idle+=dt;if(U.dirty||idle>(calm?9:lite?.12:.05)){drawSet(U.dirty?0:idle);idle=0;if(U.dirty)U.dirty--}Studio.tick(dt)}
   }
-  else if(mode=='play'||mode=='over'||dirty){draw(dt);beats++;if(lite&&beats%3||!Studio.bakeNext(moodsAhead(G.z)))Sky.work(skiesAhead(G.z),lite?3:4);if(!lite||dirty||mode!='play'||beats%4==0)hud();dirty=false}
+  else if(mode=='play'||mode=='over'||dirty){draw(dt);if(printed){snapshot(printed);printed=''}beats++;Track.prepare(ECO>2?1.5:2.5);if(lite&&beats%3||!Studio.bakeNext(moodsAhead(G.z)))Sky.work(skiesAhead(G.z),lite?3:4);if(dirty||mode!='play'||beats%(ECO>1?4:2)==0)hud();dirty=false}
   sing();
-  /* if the phone struggles, leave a little more out. A phone that never goes above 30 pictures a second is saving power, not struggling */
-  if(raw>0&&raw<.5){
-    quick+=((raw<.024?1:0)-quick)*.02;
-    if(U.view=='race'&&mode=='play'&&(raced+=raw)>1.5&&Save.set.gfx!='high'){
-      slowTime=raw>(quick<.04?.041:.0205)?slowTime+raw:max(0,slowTime-raw*2);
-      if(slowTime>1.2){if(ECO<4)ease(raw>.05?2:1);else if(!half&&quick>=.04){half=true;slowTime=0}}}else if(mode!='play')raced=0;
-  }
   requestAnimationFrame(frame);
 }
 $('sl').append(picto('buttonL'));$('sr').append(picto('buttonR'));$('nos').insertBefore(picto('nos'),$('nlabel'));$('camera').append(picto('camera'));$('pause').append(picto('parked'));

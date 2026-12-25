@@ -5,7 +5,7 @@
 'use strict';
 const GPU=(()=>{
   const {min,max,abs,floor,ceil,round,sqrt,hypot,sin,cos,PI}=Math,lim=(v,a,b)=>v<a?a:v>b?b:v;
-  let gl=null,cvs=null,on=false,VW=1,VH=1,PR=1,vao=null,frameNo=0,gen=0,lostAt=0;
+  let gl=null,cvs=null,on=false,VW=1,VH=1,PR=1,vao=null,frameNo=0,gen=0,lostAt=0,epoch=0;
   const onReset=[];                                      /* called when the chip has forgotten everything */
 
   /* ================= THE THREE SMALL PROGRAMS THAT RUN ON THE CHIP ================= */
@@ -96,14 +96,14 @@ void main(){
     gl.bindFramebuffer(gl.FRAMEBUFFER,fb);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,t,0);gl.viewport(0,0,16,16);gl.clear(gl.COLOR_BUFFER_BIT);
     const w=writer(12),path=new Float32Array(PATH*2);path[2*41]=2;path[2*41+1]=0;path[2*42]=2;w.kind(1,0);w.colour([255,128,0]);w.box(2,2,164,2,2);w.done();
     const m=mesh(w);gl.useProgram(pWorld.P);uniforms(pWorld,{path,W:16,H:16,sx:0,sy:0,HOR:8,F:164,PR:1,sight:320,clock:0,hazeFog:0,fadeFog:0,rain:0,haze:[0,0,255],low:[0,0,0],mid:[0,0,0],sun:[0,0,0,1],ch:[1,1,1,1,1,1,1,1]});
-    gl.uniform4f(pWorld.u.C,0,0,320,0);gl.uniform1i(pWorld.u.s,0);bindTex(sheet.tex);hold(m.h);gl.drawArrays(gl.TRIANGLES,0,m.n);
+    gl.uniform4f(pWorld.u.C,0,0,320,0);gl.uniform1i(pWorld.u.s,0);gl.bindTexture(gl.TEXTURE_2D,sheet.tex);gl.generateMipmap(gl.TEXTURE_2D);hold(m.h);gl.drawArrays(gl.TRIANGLES,0,m.n);
     const px=new Uint8Array(16*16*4);gl.readPixels(0,0,16,16,gl.RGBA,gl.UNSIGNED_BYTE,px);gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.deleteFramebuffer(fb);gl.deleteTexture(t);dropMesh(m);bound=null;
     const at=(x,y)=>px[(y*16+x)*4];                      /* the square belongs right of the middle and below the horizon's line, nowhere else */
     return at(12,9)>120&&at(3,9)<40&&at(12,2)<40&&gl.getError()==0;
   }
 
   /* ================= THE PICTURE SHEET: words, pictograms, glows and discs, all in one picture ================= */
-  const SW=2048,SH=1024;let sheet=null,scrap=null,rowX=0,rowY=0,rowH=0,stale=false;const spots=new Map();
+  const SW=2048,SH=2048;let sheet=null,scrap=null,rowX=0,rowY=0,rowH=0,stale=false;const spots=new Map();
   function sheetInit(){
     sheet={tex:gl.createTexture()};gl.bindTexture(gl.TEXTURE_2D,sheet.tex);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,SW,SH,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
     gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_NEAREST);
@@ -134,7 +134,7 @@ void main(){
     const top=spot('I'+name,n,n,q=>{const pad=6,c=document.createElement('canvas');c.width=c.height=n+pad*2;const z=c.getContext('2d');z.translate(pad,pad);draw(z,'#fff','#000');const im=z.getImageData(0,0,c.width,c.height),D=im.data;for(let i=0;i<D.length;i+=4){D[i+3]=D[i+3]*D[i]/255;D[i]=D[i+1]=D[i+2]=255}z.putImageData(im,0,0);q.setTransform(1,0,0,1,0,0);q.drawImage(c,0,0)});
     return [all,top];
   }
-  function forget(){if(!on)return;sheetFree();for(const f of onReset)f(false)}
+  function forget(){epoch++;if(!on)return;sheetFree();for(const f of onReset)f(false)}
   function sheetFree(){gl.deleteTexture(sheet.tex);sheetInit()}
 
   /* ================= PICTURES THAT LIVE ON THE CHIP ================= */
@@ -313,6 +313,8 @@ void main(){
   function pool(s,x,y,w,h){
     const st=s.st,al=pen.globalAlpha,add=pen.globalCompositeOperation=='lighter',n=40,far=max(hypot(x-s.x0,y-s.y0),hypot(x+w-s.x0,y-s.y0),hypot(x-s.x0,y+h-s.y0),hypot(x+w-s.x0,y+h-s.y0));
     const R=[[0,st[0][1]],...st.map(([t,c])=>[s.r0+(s.r1-s.r0)*t,c])];if(st[st.length-1][1][3]>0&&far>s.r1)R.push([far*1.02,st[st.length-1][1]]);
+    /* a canvas fades the colour and the strength apart; a few rings in between give the same look */
+    for(let i=R.length-1;i>0;i--){const [r0,a]=R[i-1],[r1,b]=R[i];if(a[3]!=b[3]&&abs(a[0]-b[0])+abs(a[1]-b[1])+abs(a[2]-b[2])>60)R.splice(i,0,...[.25,.5,.75].map(u=>[r0+(r1-r0)*u,a.map((v,q)=>v+(b[q]-v)*u)]))}
     for(let i=1;i<R.length;i++){const [r0,c0]=R[i-1],[r1,c1]=R[i];if(r1<=r0)continue;const p=ink32(c0,al,add),q=ink32(c1,al,add);if(!p&&!q)continue;loose(sheet.tex,(n+1)*2,n*6);const b=vn;
       for(let k=0;k<=n;k++){const u=cos(k/n*2*PI),v=sin(k/n*2*PI);for(const [r,c] of[[r0,p],[r1,q]]){const X0=s.x0+u*r,Y0=s.y0+v*r;vert(a11*X0+a21*Y0+dx,a12*X0+a22*Y0+dy,WHITE,c,0)}}
       for(let k=0;k<n;k++){const o=b+k*2;si[inn++]=o;si[inn++]=o+1;si[inn++]=o+3;si[inn++]=o;si[inn++]=o+3;si[inn++]=o+2}}
@@ -386,7 +388,7 @@ void main(){
   function keep(r,w,at,how,both){
     for(const s of r.list){
       const c=rgba(s.c);how(s,c);const x=s.x,y=s.y,z=s.z,two=both&&!s.cull;
-      if(s.k==1){const hw=(x[1]-x[0])/2,hh=(y[0]-y[1])/2,flat=!both&&z[0]==z[1];if(flat&&hw<32&&hh<32){w.box((x[0]+x[1])/2,(y[0]+y[1])/2,z[0]+at,hw,hh)}else{const a=[x[0],y[0],z[0]+at],b=[x[1],y[0],z[1]+at],d=[x[1],y[1],z[1]+at],e=[x[0],y[1],z[0]+at];w.quad(a,b,d,e);if(two)w.quad(a,e,d,b)}continue}
+      if(s.k==1){const hw=(x[1]-x[0])/2,hh=(y[0]-y[1])/2,flat=!both&&z[0]==z[1];if(flat&&!s.sway&&hw<32&&hh<32){w.box((x[0]+x[1])/2,(y[0]+y[1])/2,z[0]+at,hw,hh)}else{const a=[x[0],y[0],z[0]+at],b=[x[1],y[0],z[1]+at],d=[x[1],y[1],z[1]+at],e=[x[0],y[1],z[0]+at];w.quad(a,b,d,e);if(two)w.quad(a,e,d,b)}continue}
       if(s.k==3){const q=s.s,uv=(u,v)=>{w.t=((v<<16)|u)>>>0},Z=z[0]+at,A=()=>{uv(q.u0,q.v0);w.v(x[0],y[0],Z)},B=()=>{uv(q.u1,q.v0);w.v(x[1],y[0],Z)},C=()=>{uv(q.u1,q.v1);w.v(x[1],y[1],Z)},D=()=>{uv(q.u0,q.v1);w.v(x[0],y[1],Z)};A();B();C();A();C();D();w.t=WHITE;continue}
       const sw=s.sway,sx=sw?round(sw[1]*1000):0,sy=sw?round(sw[2]*1000):0;
       if(s.k==2){                                        /* a line: a ribbon, widened across its own direction, or upwards when it runs away from you */
@@ -402,17 +404,19 @@ void main(){
   /* ================= STARTING, AND STARTING AGAIN ================= */
   /* returns the canvas to use, which is a new one if this chip turned out not to work */
   function init(c){
-    let want=null;try{want=new URLSearchParams(location.search).get('gl')||localStorage.getItem('skiesGL')}catch{}if(want=='0')return c;
+    let want=null;try{want=new URLSearchParams(location.search).get('gl')||sessionStorage.getItem('skiesGL')}catch{}if(want=='0')return c;
     const o={alpha:false,antialias:true,depth:false,stencil:false,preserveDrawingBuffer:false,powerPreference:'high-performance',failIfMajorPerformanceCaveat:want!='1'};
     try{gl=c.getContext('webgl2',o)||c.getContext('webgl',o)}catch{gl=null}if(!gl)return c;cvs=c;
     try{build();if(!works())throw Error('wrong picture')}catch(e){console.warn('8 Skies paints without the graphics chip:',e.message);gl=null;const n=c.cloneNode();c.replaceWith(n);return n}
     on=true;
-    c.addEventListener('webglcontextlost',e=>{e.preventDefault();lostAt=performance.now();gen++;texs.clear();spare.length=0;smearTex=null});
-    c.addEventListener('webglcontextrestored',()=>{bound=held=null;pFlat=null;try{build();for(const f of onReset)f(true)}catch{location.reload()}});
+    c.addEventListener('webglcontextlost',e=>{e.preventDefault();lostAt=performance.now();gen++;texs.clear();spare.length=0;smearTex=null;
+      /* if the phone never gives the chip back, open again without it */
+      setTimeout(()=>{if(gl.isContextLost()&&!document.hidden){try{sessionStorage.setItem('skiesGL','0')}catch{}location.reload()}},5000)});
+    c.addEventListener('webglcontextrestored',()=>{gen++;texs.clear();spare.length=0;smearTex=null;bound=held=null;pFlat=null;try{build();for(const f of onReset)f(true)}catch{location.reload()}});
     return c;
   }
   const api={init,pen,begin,run,chunk,car,echo,smearOut,writer,mesh,dropMesh,record,keep,forget,grab,free,warm,onReset,rec:null,shift,read,rgba,PATH,
     size(w,h,p){VW=w;VH=h;PR=p;const a=max(1,round(w*p)),b=max(1,round(h*p));if(cvs.width!=a)cvs.width=a;if(cvs.height!=b)cvs.height=b},
-    look(v){view=v},get on(){return on},get gen(){return gen},get gl(){return gl},get lost(){return on&&gl.isContextLost()},get white(){return WHITE},get stats(){return {verts:vn,index:inn,jobs:nj,texs:texs.size}}};
+    look(v){view=v},get on(){return on},get gen(){return gen},get epoch(){return epoch},get gl(){return gl},get lost(){return on&&gl.isContextLost()},get white(){return WHITE},get stats(){return {verts:vn,index:inn,jobs:nj,texs:texs.size}}};
   return api;
 })();

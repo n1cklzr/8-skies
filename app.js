@@ -27,4 +27,10 @@ window.APP={
     return [h('h3',{},'Move or back up your save'),box,h('button',{class:'cta',onclick:load},'Load this code'),h('button',{class:'cta quiet',style:'margin-top:10px',onclick:copy},'Copy my save code'),say];
   }
 };
-if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+if('serviceWorker' in navigator){
+  /* a new version is looked for whenever the game comes back on screen, and swapped in while you are in the menus, never during a race */
+  const sw=navigator.serviceWorker,had=!!sw.controller;let fresh=false;
+  const swap=()=>{if(fresh&&U.view=='home'){fresh=false;location.reload()}};
+  sw.register('sw.js').then(r=>document.addEventListener('visibilitychange',()=>{if(!document.hidden){r.update().catch(()=>{});swap()}})).catch(()=>{});
+  sw.addEventListener('controllerchange',()=>{if(had){fresh=true;swap()}});
+}
