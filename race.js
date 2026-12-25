@@ -496,7 +496,9 @@ function wholeScreen(){
 addEventListener('blur',()=>{if(performance.now()-wholeAt>1500)pause()});
 document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&performance.now()-wholeAt>1500)pause()});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
-let refilm=0;addEventListener('resize',()=>{if(U.view=='open')Island.size();else if(U.view=='race'){size();dirty=true;clearTimeout(refilm);refilm=setTimeout(()=>{if(U.view=='race'){filmCar(MINE,FIT);dirty=true}},180)}else paint()});
+/* Android's keyboard makes the page shorter. Redrawing then would throw away the box being typed in and close the keyboard again */
+const typing=()=>{const w=innerWidth,same=w==typing.w;typing.w=w;return !!document.activeElement?.matches('input,textarea')||same&&!!document.querySelector('#sheet input:not([type=range]):not([type=checkbox]),#sheet textarea')};typing.w=innerWidth;
+let refilm=0;addEventListener('resize',()=>{if(U.view=='open')Island.size();else if(U.view=='race'){size();dirty=true;clearTimeout(refilm);refilm=setTimeout(()=>{if(U.view=='race'){filmCar(MINE,FIT);dirty=true}},180)}else if(!typing())paint()});
 
 /* ================= THE LOOP ================= */
 function sing(){
