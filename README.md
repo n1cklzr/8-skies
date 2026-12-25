@@ -6,12 +6,11 @@ A highway racing game that installs on an iPhone Home Screen and works offline.
 
 ## Put it on your iPhone
 
-iPhones install web apps from a web address, not from a zip, so host the files first.
+The game is hosted on Netlify at https://8-skies.netlify.app, behind a Netlify login.
 
-1. In this repository on GitHub, open **Settings > Pages**, choose **Deploy from a branch**, pick the branch and `/ (root)`, and save. On a free GitHub plan the repository must be public for this.
-2. After a minute or two, open the address GitHub shows in **Safari**.
-3. Tap **Share > Add to Home Screen > Add**.
-4. Open the game from its icon once while online. After that it works offline.
+1. Open the address in **Safari** and log in to Netlify.
+2. When the game appears, tap **Share > Add to Home Screen > Add**.
+3. Open the game from its icon once while online, logging in again if asked. After that it works offline.
 
 ## Bring your progress
 
