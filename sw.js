@@ -1,7 +1,8 @@
 /* Keeps a copy of the whole game on the phone so it opens without a connection.
    Change VERSION whenever any game file changes, or phones keep the old copy. */
-const VERSION='8skies-10';
-const FILES=['./','index.html','manifest.webmanifest','vendor/fonts.css','vendor/overpass-latin-wght-normal.woff2','icons/icon-192.png'];
+const VERSION='8skies-11';
+const FILES=['./','index.html','style.css','icons.js','cars.js','studio.js','progress.js','sound.js','gl.js','world.js','lite.js','roadmesh.js','sky.js','menus.js','net.js','island.js','app.js','race.js','manifest.webmanifest',
+  'vendor/three.min.js','vendor/peerjs.min.js','vendor/fonts.css','vendor/overpass-latin-wght-normal.woff2','vendor/overpass-latin-ext-wght-normal.woff2','icons/icon-180.png','icons/icon-192.png','icons/icon-512.png'];
 addEventListener('install',e=>e.waitUntil(caches.open(VERSION).then(c=>c.addAll(FILES.map(f=>new Request(f,{cache:'reload'})))).then(()=>skipWaiting())));
 addEventListener('activate',e=>e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k.startsWith('8skies-')&&k!=VERSION).map(k=>caches.delete(k)))).then(()=>clients.claim())));
 addEventListener('fetch',e=>{
