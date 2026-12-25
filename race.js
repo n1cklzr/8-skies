@@ -14,7 +14,7 @@ const KIND={car:[1.8,4.3],taxi:[1.8,4.4],van:[2,5],truck:[2.4,10],bus:[2.4,11]};
 const CHECK=600, FINISH=2400;                            /* metres between time-trial checkpoints, and the length of a rival race */
 
 let mode='idle',RUN={mode:'endless'},G=null,MINE=myCar(),FIT=myCfg(),D=driveOf(MINE,FIT);
-let idle=0,spare=0,cars=[],coins=[],things=[],sparks=[],keys={},shake=0,last=0,fade=0,flash=0,dirty=false,slowFrames=0;
+let idle=0,spare=0,cars=[],coins=[],things=[],sparks=[],keys={},shake=0,last=0,fade=0,flash=0,dirty=false,slowTime=0,quick=1,beats=0,raced=0;
 const fresh=()=>({z:0,z0:0,x:0,vx:0,push:0,v:0,steer:0,braking:false,score:0,lives:3,nos:.4,safe:0,time:0,burn:false,passes:0,skid:false,
   coins:0,hot:0,banked:0,chain:0,chainT:0,topMulti:1,log:{},stunts:0,draft:0,draftCar:null,draftPay:0,fast:0,wrong:0,weave:0,side:0,recent:[],hitKm:false,odo:0,
   nextCoins:0,nextPow:0,nextWx:0,nextOn:0,line:0,streak:0,streakT:0,world:null,worlds:new Set(),seen:{},pow:{magnet:0,shield:0,slow:0,double:0},flat:0,
@@ -358,7 +358,13 @@ function pause(){if(mode!='play')return;store();show('pause');pausePage()}
 function resume(){U.view='race';$('shell').hidden=true;$('pad').dataset.steer=Save.set.steer;$('unit').textContent=paceUnit();setView(Save.set.cam);show('play');last=performance.now()}
 function setView(id){Save.set.cam=CAMS[id]?id:'far';CAM=CAMS[Save.set.cam];size();if(U.view=='race'){filmCar(MINE,FIT);dirty=true}}
 function nextView(){const k=Object.keys(CAMS);setView(k[(k.indexOf(Save.set.cam)+1)%k.length]);store()}
-function setGraphics(){lite=Save.set.gfx=='low';sharp=lite?1:bestSharp();if(U.view=='race'){size();filmCar(MINE,FIT);dirty=true}}
+/* Auto starts at the level this phone needed last time, and tries one better on a new day */
+const ECOKEY='skiesEco',firstEco=()=>{try{const [n,d]=JSON.parse(localStorage.getItem(ECOKEY));return clamp(d==today()?n:n-1,0,3)}catch{const m=navigator.deviceMemory;return m<=2?2:m<=4?1:0}};
+function ease(n){
+  setEco(min(3,ECO+n));slowTime=0;if(Save.set.gfx=='auto')try{localStorage.setItem(ECOKEY,JSON.stringify([ECO,today()]))}catch{}
+  size();filmCar(MINE,FIT);
+}
+function setGraphics(){const v=Save.set.gfx;setEco(v=='low'?2:v=='high'?0:firstEco());slowTime=0;if(U.view=='race'){size();filmCar(MINE,FIT);dirty=true}}
 $('pause').onclick=pause;$('camera').onclick=()=>{nextView();feed(`${CAM.name} camera`,0,0,0,'camera')};
 /* one still from each camera, for the settings page. The race, if there is one, is put back exactly as it was */
 function filmPreview(k,w,h2){
@@ -463,12 +469,12 @@ function frame(t){
     const staged=STAGED.includes(U.view);if(!Studio.spin.drag&&++spare%3==0&&!thumbNext())shootCams();      /* pictures first, so the parked car is always drawn last */
     if(staged){CLOCK+=dt;idle+=dt;if(U.dirty||idle>(calm?9:lite?.12:.05)){drawSet(U.dirty?0:idle);idle=0;if(U.dirty)U.dirty--}Studio.tick(dt)}
   }
-  else if(mode=='play'||mode=='over'||dirty){draw(dt);if(!Studio.bakeNext(moodsAhead(G.z)))Sky.work(skiesAhead(G.z),lite?3:4);dirty=false;hud()}
+  else if(mode=='play'||mode=='over'||dirty){draw(dt);beats++;if(lite&&beats%3||!Studio.bakeNext(moodsAhead(G.z)))Sky.work(skiesAhead(G.z),lite?3:4);if(!lite||dirty||mode!='play'||beats%4==0)hud();dirty=false}
   sing();
-  /* if the phone struggles, draw slightly less sharply */
-  if(U.view=='race'&&mode=='play'&&Save.set.gfx=='auto'){
-    if(raw>0&&raw<.2)slowFrames=raw>.027?slowFrames+1:max(0,slowFrames-2);
-    if(slowFrames>50&&sharp>1){sharp=max(1,sharp-.4);slowFrames=0;size();filmCar(MINE,FIT)}
+  /* if the phone struggles, leave a little more out. A phone that never goes above 30 pictures a second is saving power, not struggling */
+  if(raw>0&&raw<.5){
+    quick+=((raw<.024?1:0)-quick)*.02;
+    if(U.view=='race'&&mode=='play'&&(raced+=raw)>1.5&&Save.set.gfx!='high'&&ECO<3){slowTime=raw>(quick<.04?.041:.026)?slowTime+raw:max(0,slowTime-raw*2);if(slowTime>1.2)ease(raw>.05?2:1)}else if(mode!='play')raced=0;
   }
   requestAnimationFrame(frame);
 }

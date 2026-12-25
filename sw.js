@@ -1,6 +1,6 @@
 /* Keeps a copy of the whole game on the phone so it opens without a connection.
    Change VERSION whenever any game file changes, or phones keep the old copy. */
-const VERSION='8skies-2';
+const VERSION='8skies-3';
 const FILES=['./','index.html','style.css','icons.js','cars.js','studio.js','progress.js','sound.js','world.js','sky.js','menus.js','app.js','race.js','manifest.webmanifest',
   'vendor/three.min.js','vendor/fonts.css','vendor/overpass-latin-wght-normal.woff2','vendor/overpass-latin-ext-wght-normal.woff2','icons/icon-180.png','icons/icon-192.png','icons/icon-512.png'];
 addEventListener('install',e=>e.waitUntil(caches.open(VERSION).then(c=>c.addAll(FILES.map(f=>new Request(f,{cache:'reload'})))).then(()=>skipWaiting())));

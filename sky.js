@@ -218,9 +218,10 @@ const Sky=(()=>{
   /* the menus, the race and each camera need different sizes; the last few sizes are kept so that going back is instant */
   const PAD=24,sizes=new Map();let sets=new Map(),jobs=new Map(),w=0,h=0,mg=0,W1=0,scale=1,dark=null,cur=null;
   function fit(W,HOR,F,sharp,wide=1){
-    const nw=round(W+F*1.2*wide),nh=round(HOR+PAD),s=min(sharp,nw*nh*sharp*sharp>2.6e6?1.25:2),id=[nw,nh,s].join();mg=(nw-W)/2;W1=W;if(cur===id)return;
-    if(cur){const keep=[...sets].pop();sizes.set(cur,{sets:new Map(keep?[keep]:[]),dark:null})}const old=sizes.get(id);sizes.delete(id);while(sizes.size>4)sizes.delete(sizes.keys().next().value);
-    cur=id;w=nw;h=nh;scale=s;sets=old?.sets||new Map();jobs=new Map();dark=old?.dark||null;
+    const nw=round(W+F*1.2*wide),nh=round(HOR+PAD),s=min(sharp,nw*nh*sharp*sharp>2.6e6?1.25:2),id=[nw,nh].join();mg=(nw-W)/2;W1=W;if(cur===id&&s<=scale){scale=s;return}      /* a softer picture can keep using the sharper sheets, so slowing phones never stop to repaint */
+   
+    if(cur&&cur!==id){const keep=[...sets].pop();sizes.set(cur,{sets:new Map(keep?[keep]:[]),dark:null})}const old=sizes.get(id);sizes.delete(id);while(sizes.size>4)sizes.delete(sizes.keys().next().value);
+    if(cur===id)sizes.clear();cur=id;w=nw;h=nh;scale=s;sets=old?.sets||new Map();jobs=new Map();dark=old?.dark||null;
   }
   const sunAt=k=>{const s=WORLDS[k];return [mg+W1*s.sx,PAD+(h-PAD)*s.sy]};
   function job(k){

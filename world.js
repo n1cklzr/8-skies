@@ -1,6 +1,6 @@
 /* THE WORLD: road shape, eight worlds, weather, cameras, scenery, and how every car is drawn. */
 'use strict';
-const cv=el('c'),g=cv.getContext('2d');
+const cv=el('c'),g=cv.getContext('2d',{alpha:false});
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const {sin,cos,abs,min,max,floor,round,random,sign,PI}=Math;
 const clamp=(v,a,b)=>max(a,min(b,v)), pick=a=>a[floor(random()*a.length)];
@@ -78,6 +78,10 @@ const CAMS={far:{name:'Far',back:10,hor:.385,at:.7,lag:.78,lo:3.6,hi:8,f:.95},cl
 const ECHO=document.createElement('canvas');let TONGUES=null,F0=300,BACK=10,FAST=0,BURN=0,LENS=0;                   /* how fast it looks: 0 to 1, nitro 0 to 1, and how far the lens has opened */
 let W,H,F,HOR,CAMH,CAM=CAMS.far,NOSE={},sharp=1,lite=false;
 const bestSharp=()=>min(devicePixelRatio||1,2);
+/* how much is left out for slower phones. 0: nothing, 1: softer picture and less far away, 2: fewer effects too, 3: as light as it gets */
+let ECO=0,SIGHT=VIEW;
+const SHARPS=[2,1.5,1.15,.85];
+function setEco(n){ECO=n;lite=n>1;SIGHT=[VIEW,VIEW,64,48][n];sharp=min(bestSharp(),SHARPS[n]);document.documentElement.classList.toggle('lite',lite)}
 function size(w=innerWidth,h=innerHeight){
   W=w;H=h;cv.width=W*sharp;cv.height=H*sharp;g.setTransform(sharp,0,0,sharp,0,0);
   F=F0=min(W,H)*CAM.f;HOR=H*CAM.hor;BACK=CAM.back||0;
@@ -112,7 +116,7 @@ const GLOWS_={};
 function glowOf(c){if(GLOWS_[c])return GLOWS_[c];const k=document.createElement('canvas');k.width=k.height=64;const q=k.getContext('2d'),r=q.createRadialGradient(32,32,0,32,32,32);r.addColorStop(0,c);r.addColorStop(.22,c+'a8');r.addColorStop(.55,c+'38');r.addColorStop(1,c+'00');q.fillStyle=r;q.fillRect(0,0,64,64);return GLOWS_[c]=k}
 function glowAt(p,rx,c,a=.7,ry=rx){if(rx<.8)return;const o=g.globalAlpha;g.globalAlpha=o*a;g.drawImage(glowOf(c),p[0]-rx,p[1]-ry,rx*2,ry*2);g.globalAlpha=o}
 /* how clearly something can be seen at a distance, given the weather */
-const clear=z=>{const r=z-cz;return clamp((1-r/(VIEW*SEG))*7,0,1)*(1-wx.fog*.92*clamp((r-22)/150,0,1))};
+const clear=z=>{const r=z-cz;return clamp((1-r/(SIGHT*SEG))*7,0,1)*(1-wx.fog*.92*clamp((r-22)/150,0,1))};
 let CLOCK=0;                                             /* seconds, for anything that moves by itself */
 
 /* ================= SKY AND HORIZON (painted in sky.js) ================= */
@@ -141,15 +145,16 @@ function heightAt(sec,x){
   return y0;
 }
 const TUBE=[[-9.4,0],[-9.4,7.6],[-6,11.6],[6,11.6],[9.4,7.6],[9.4,0]], NEON=['#ff5fa8','#45d0ff','#ffd35c'];
-function strip(i,A,B){
+const dashes=(i,quad,col,d)=>{if(i%3==0)for(const x of ROAD.two?[2.15]:[-2.15,2.15])quad(col(d.line),x-.1,x+.1)};
+function ground(i,A,B,wide){
   const z=i*SEG,{w,p:a}=A,b=B.p,d=w.d,tun=inTunnel(z),r0=z-cz,t=clamp(r0/(VIEW*SEG),0,1),thick=tun?0:wx.fog*.97*clamp((r0-12)/165,0,1)**.75,fog=1-(1-t*t)*(1-thick);
   const haze=tun?[74,58,50]:S.low, up1=(c,k)=>[min(255,c[0]*(1+k)),min(255,c[1]*(1+k)),min(255,c[2]*(1+k))], col=(c,k=0)=>css(mix(k?up1(c,k):c,haze,fog));
   const hx=(h,k)=>col(hex(h),k);
   const at=x=>[a[0]+x*a[2],a[1]], up=x=>[b[0]+x*b[2],b[1]-1], quad=(c,l,r)=>poly(c,at(l),at(r),up(r),up(l));
-  const sea1=1-(1-t*t*.5)*(1-thick),water=(c,k)=>css(mix(c.map(v=>v*(1+k)),haze,sea1)), alt=(i>>1)&1, lift=q=>[q[0],q[1]-1];
+  const sea1=1-(1-t*t*.5)*(1-thick),water=(c,k)=>css(mix(c.map(v=>v*(1+k)),haze,sea1)), alt=wide?.5:(i>>1)&1, lift=q=>[q[0],q[1]-1];
   if(tun){
     const A2=TUBE.map(([x,y])=>[a[0]+x*a[2],a[1]-y*a[2]]),B2=TUBE.map(([x,y])=>[b[0]+x*b[2],b[1]-y*b[2]]);
-    ['#8b8f95','#5f636c','#42454f','#575b64','#7d8187'].forEach((c,j)=>poly(hx(c,alt?.05:-.05),A2[j],A2[j+1],B2[j+1],B2[j]));
+    ['#8b8f95','#5f636c','#42454f','#575b64','#7d8187'].forEach((c,j)=>poly(hx(c,(alt*2-1)*.05),A2[j],A2[j+1],B2[j+1],B2[j]));
     for(const m of[-1,1]){const v=(q,x,y)=>[q[0]+m*x*q[2],q[1]-y*q[2]];
       poly(hx('#c9ccd0'),v(a,9.35,1.1),v(a,9.35,1.7),v(b,9.35,1.7),v(b,9.35,1.1));
       if(i%3==0)poly(hx('#ffd79a',.1),v(a,8.4,8.9),v(a,7.2,10.3),v(b,7.2,10.3),v(b,8.4,8.9))}
@@ -158,8 +163,8 @@ function strip(i,A,B){
     const band=(M,N,j,c,k)=>poly(col(c,k),M[j],M[j+1],lift(N[j+1]),lift(N[j]));
     const rough=(hash(i*1.7)-.5)*.12;
     for(const [M,N,c0,c1,c2,sea,m] of[[A.L,B.L,d.l0,d.l1,d.l2,d.sl,-1],[A.R,B.R,d.r0,d.r1,d.r2,d.sr,1]]){
-      if(sea>.5)poly(water(c0,alt?.025:0),M[0],M[1],lift(N[1]),lift(N[0]));else band(M,N,0,c0,rough*.6);
-      if(sea>.6&&w.f==0&&fog<.8)for(let j=0;j<3;j++){const u=hash(i*3.3+j*17);if(sin(CLOCK*1.6+u*40)>-.2){const x=m*(24+u*u*240),l=2+u*7,y=M[0][3],k=w.id==HARBOUR?4:1;
+      if(sea>.5)poly(water(c0,alt*.025),M[0],M[1],lift(N[1]),lift(N[0]));else band(M,N,0,c0,rough*.6);
+      if(sea>.6&&w.f==0&&fog<.8&&!(lite&&i&1))for(let j=0;j<3;j++){const u=hash(i*3.3+j*17);if(sin(CLOCK*1.6+u*40)>-.2){const x=m*(24+u*u*240),l=2+u*7,y=M[0][3],k=w.id==HARBOUR?4:1;
         poly(w.id==HARBOUR?hx(NEON[(i+j)%3],-.1):col(d.line,-.02),[a[0]+x*a[2],a[1]-y*a[2]],[a[0]+(x+l/k)*a[2],a[1]-y*a[2]],[a[0]+(x+l*.8/k)*a[2],a[1]-y*a[2]-max(.8,.3*a[2]*(b[2]/a[2])*.6*k)],[a[0]+(x+l*.2/k)*a[2],a[1]-y*a[2]-max(.8,.18*a[2]*k)])}}
       if(sea>.6&&w.f<.5&&!wx.rain&&t>.06){const X=W*WORLDS[w.id].sx-b1*F,k=w.id==BRIDGE?1:w.id==COAST?.75:.5,sp=(8+46*(1-t))*k*(W/390)**.5,y=M[0][1],lo=min(M[0][0],M[1][0]),hi=max(M[0][0],M[1][0]);
         for(let j=0;j<4;j++){const u=(hash(i*7.7+j*3.1+floor(CLOCK*3+j*.4)*(calm?0:.37))-.5)*2,x=X+u*sp,l=(2+7*(1-t))*(1-abs(u)*.6)*k*1.6;if(x-l<lo||x+l>hi)continue;g.globalAlpha=(.75-.45*abs(u))*(1-wx.fog)*(1-wx.dark);g.fillStyle=css(w.id==BRIDGE?[255,226,150]:d.sun);g.fillRect(x-l,y-max(.7,1.6*(1-t)),l*2,max(.9,1.9*(1-t)))}g.globalAlpha=1}
@@ -167,14 +172,14 @@ function strip(i,A,B){
         const S2=(q,u)=>[q[1][0]+(q[2][0]-q[1][0])*u,q[1][1]+(q[2][1]-q[1][1])*u],T=[0,.16,.3,.52,.68,1],K=[.12,-.14,.05,-.2,.02];
         for(let j=0;j<5;j++)poly(col(c1,K[j]+rough),S2(M,T[j]),S2(M,T[j+1]),lift(S2(N,T[j+1])),lift(S2(N,T[j])));
       }else band(M,N,1,c1,sea>.5?0:rough);
-      poly(col(c2,alt?.03:0),M[2],at(m*EDGE),up(m*EDGE),lift(N[2]));
+      poly(col(c2,alt*.03),M[2],at(m*EDGE),up(m*EDGE),lift(N[2]));
       if(w.id==COAST&&w.f==0&&m<0){const o=1.2+sin(CLOCK*1.3+z/14)*.8,e=(q,x)=>[q[1][0]+x*(q===M?a[2]:b[2]),q[1][1]];
         poly('rgba(255,255,255,.75)',e(M,-o),e(M,.7),lift(e(N,.7)),lift(e(N,-o)));poly('rgba(130,215,210,.45)',e(M,-o-5),e(M,-o),lift(e(N,-o)),lift(e(N,-o-5)))}
     }
   }
   /* tarmac and markings; rain turns it into a dull mirror of the sky */
   const wetness=tun?0:wx.rain,rd=wetness>.04?mix(mix(d.road,[18,22,32],.2*wetness),S.mid,wetness*(.06+.36*t)):d.road,lit=1-fog;
-  quad(col(rd,.2),-EDGE,EDGE);quad(col(rd,alt?.035:0),-6.95,6.95);
+  quad(col(rd,.2),-EDGE,EDGE);quad(col(rd,alt*.035),-6.95,6.95);
   if(r0<130){for(const l of LANES)for(const m of[-.92,.92])quad(col(rd,-.06),l+m-.3,l+m+.3);
     const p=hash(i*.37+3);if(!tun&&p>.93){const x=LANES[floor(p*997)%3]+(hash(i)-.5);quad(col(rd,-.13),x-.9,x+.9)}
     if(i%3==1&&r0<90){const c=d.night>.5||tun?'#fff3c4':'#dfe3e8';for(const x of ROAD.two?[-2.15,2.15]:[-2.15,2.15]){const q=at(x),k=max(.7,.07*a[2]);g.fillStyle=ROAD.two&&x<0?'#ffcf4a':c;g.fillRect(q[0]-k,q[1]-k*.7,k*2,k*.9)}}}
@@ -186,14 +191,23 @@ function strip(i,A,B){
     else{wash('255,205,130',v=>.17*(.5+.5*cos((v-(w.id==HARBOUR?16:0))/32*2*PI))**2);
       if(w.id==HARBOUR&&w.f<.5)for(const [c,n] of[['255,95,168',1],['69,208,255',-1]])wash(c,v=>{const u=(((v-START[ROUTE.indexOf(HARBOUR)]+100)%200)+200)%200-100,k=u*n;return k<0&&k>-60?.24*(1+k/60)**2:k>=0&&k<16?.24*(1-k/16)**2:0})}
   }
-  if(i%3==0)for(const x of ROAD.two?[2.15]:[-2.15,2.15])quad(col(d.line),x-.1,x+.1);
+  if(!wide)dashes(i,quad,col,d);
   if(ROAD.two)for(const x of[-2.33,-1.97])quad(hx('#ffc72e'),x-.09,x+.09);
   for(const x of[-6.6,6.6])quad(col(d.line),x-.08,x+.08);
   if(!tun)for(const [on,m] of[[d.rl,-1],[d.rr,1]])if(on>.5){
     const r=(q,y)=>[q[0]+m*EDGE*q[2],q[1]-y*q[2]];
-    if(i%2==0)poly(col(d.rail,-.35),at(m*(EDGE+.12)),at(m*(EDGE-.04)),[a[0]+m*(EDGE-.04)*a[2],a[1]-.75*a[2]],[a[0]+m*(EDGE+.12)*a[2],a[1]-.75*a[2]]);
+    if(i%2==0&&!wide)poly(col(d.rail,-.35),at(m*(EDGE+.12)),at(m*(EDGE-.04)),[a[0]+m*(EDGE-.04)*a[2],a[1]-.75*a[2]],[a[0]+m*(EDGE+.12)*a[2],a[1]-.75*a[2]]);
     poly(col(d.rail),r(a,.5),r(a,.92),r(b,.92),r(b,.5));
   }
+}
+/* far: the slice where a longer piece of ground ends, or null when this one is already covered by such a piece */
+function strip(i,A,B,far=B){
+  if(far)ground(i,A,B===far?B:far,far!==B);
+  const z=i*SEG,{w,p:a}=A,b=B.p,d=w.d,tun=inTunnel(z),r0=z-cz,t=clamp(r0/(VIEW*SEG),0,1),thick=tun?0:wx.fog*.97*clamp((r0-12)/165,0,1)**.75,fog=1-(1-t*t)*(1-thick);
+  const haze=tun?[74,58,50]:S.low, up1=(c,k)=>[min(255,c[0]*(1+k)),min(255,c[1]*(1+k)),min(255,c[2]*(1+k))], col=(c,k=0)=>css(mix(k?up1(c,k):c,haze,fog));
+  const hx=(h,k)=>col(hex(h),k);
+  const at=x=>[a[0]+x*a[2],a[1]], up=x=>[b[0]+x*b[2],b[1]-1], quad=(c,l,r)=>poly(c,at(l),at(r),up(r),up(l));
+  if(far!==B)dashes(i,quad,col,d);
   if(r0<(CAM.hood?1.6:3))return;
   const seen=clear(z);if(seen<.02)return;g.globalAlpha=seen;
   const o={i,z,X:a[0],Y:a[1],s:a[2],sec:A,b,col,hx,w,
@@ -604,13 +618,13 @@ function drawLow(c,id,col){
   else{const seen=x<cx?1:-1;
     for(const [a,R] of[[m.zf,m.rf],[m.zr,m.rr]]){for(const e of[-1,1])poly('#121317',Q(e*(w/2-.02),0,a-R*.8),Q(e*(w/2-m.tw),0,a-R*.8),Q(e*(w/2-m.tw),R*1.5,a-R*.6),Q(e*(w/2-.02),R*1.5,a-R*.6));
       if(sc>6)for(const [k,cc] of[[1,'#141519'],[.66,tint('#aab0b7',.9)]]){const p=[];for(let i=0;i<10;i++){const t=i/10*PI*2;p.push(Q(seen*(w/2-.01),R+sin(t)*R*k,a+cos(t)*R*k))}poly(cc,...p)}}}
-  g.lineWidth=.7;const tiny=1.5/(sc*sc);
+  g.lineWidth=.7;const tiny=[1.5,2.5,6,9][ECO]/(sc*sc);
   for(const f of m.faces){
     if(f.a<tiny)continue;
     const p=f.v,a=Q(p[0][0],p[0][1],p[0][2]),b=Q(p[1][0],p[1][1],p[1][2]),e=Q(p[2][0],p[2][1],p[2][2]),d=Q(p[3][0],p[3][1],p[3][2]);
     if((e[0]-a[0])*(d[1]-b[1])-(e[1]-a[1])*(d[0]-b[0])>-.02)continue;
     const paint=f.mat=='paint',l=paint?tint(c.cop?(f.mid?'#f4f6f8':'#20252e'):col,f.k):f.mat=='tail'?(NITE>.4?'#ff4336':LOWCOL.tail):f.mat=='drl'||f.mat=='head'&&NITE>.3?'#ffffff':tint(LOWCOL[f.mat]||'#222',f.k+.15);
-    g.fillStyle=l;g.beginPath();g.moveTo(a[0],a[1]);g.lineTo(b[0],b[1]);g.lineTo(e[0],e[1]);g.lineTo(d[0],d[1]);g.closePath();g.fill();if(paint){g.strokeStyle=l;g.stroke()}}
+    g.fillStyle=l;g.beginPath();g.moveTo(a[0],a[1]);g.lineTo(b[0],b[1]);g.lineTo(e[0],e[1]);g.lineTo(d[0],d[1]);g.closePath();g.fill();if(paint&&(!lite||sc>30)){g.strokeStyle=l;g.stroke()}}
   if(c.t=='taxi')box(x,z+m.L*.45,.8,.35,1.42,1.7,'#fff3c4');
   const B=(e,y,cc,r)=>lightAt(Q(e*(w/2-.26),y,-.02),r*sc,cc),blink=c.blink>0||c.to!=c.lane&&c.to!=null;
   if(turn!=90)for(const e of[-1,1]){
@@ -723,7 +737,7 @@ function drawSet(dt){
   if(dt&&!calm){SET.next-=dt;if(SET.next<0){SET.next=1.6+random()*3.4;const on=random()<.5,c=CAR[pick(STREET)];if(!SET.passers.some(p=>p.on==on&&abs(p.z-(on?z+290:z+11))<22))SET.passers.push({model:c.id,x:on?-4.3:4.3,z:on?z+290:z+11,v:on?-24-random()*8:15+random()*8,on,w:c.W,l:c.L,c:pick(PAINT),lane:0})}
     for(const p of SET.passers)p.z+=p.v*dt;SET.passers=SET.passers.filter(p=>p.z>z+8&&p.z<z+300)}
   const all=SET.passers.slice().sort((a,b)=>b.z-a.z);let k=0;ROAD.two=false;
-  for(let j=VIEW-1;j>=0;j--){strip(n0+j,secs[j],secs[j+1]);for(;k<all.length&&all[k].z>=(n0+j)*SEG;k++)drawLow(all[k],all[k].model,all[k].c)}
+  layRoad(n0,i=>{for(;k<all.length&&all[k].z>=i*SEG;k++)drawLow(all[k],all[k].model,all[k].c)});
   if(U.flat){const c=shownCar();drawLow({x:0,z:z-c.L/2,on:1,lane:0,to:0},c.id,shownCfg().paint)}         /* no 3D here: the simple model stands in */
   if(SET.name){const far=SHOW.back-2.62,near=SHOW.back-4.72,x=P(0,0,z-2)[0],wide=2.9,y0=HOR+SHOW.y*F/far,y1=HOR+SHOW.y*F/near,st=1/sharp;g.globalAlpha=.9;if(y1<SET.floor+3)for(let y=y0;y<y1;y+=st){const d=SHOW.y*F/(y-HOR),v=(far-d)/(far-near),ww=wide*F/d;g.drawImage(SET.name,0,v*149,640,1,x-ww/2,y,ww,st*1.6)}g.globalAlpha=1}
   if(S.snow>.1||wx.rain>.05){TUN=0;falling(0,false)}
@@ -736,6 +750,19 @@ function setPark(){const z=setCamera(),B=SET.box,p=P(0,0,z);return {W:B.w||W,y0:
 /* ================= PAINT ONE FRAME ================= */
 const seaFill=(e,ty)=>{if(S.sl>.5||S.sr>.5){const q=g.createLinearGradient(0,ty,0,max(ty+2,(S.sl>.5?e.L:e.R)[0][1])),k=wx.fog;q.addColorStop(0,css(mix(S.l0,S.low,.8+.2*k)));q.addColorStop(1,css(mix(S.l0,S.low,.5+.5*k)));g.fillStyle=q;if(S.sl>.5)g.fillRect(-W,ty,max(0,e.p[0]+W),H);if(S.sr>.5)g.fillRect(e.p[0],ty,W*2-e.p[0],H)}};
 const secs=[];
+/* paints the road from the horizon towards you. On slower phones the far ground is laid in longer pieces, always cut at the same places so that it does not flicker */
+function layRoad(n0,after){
+  const a=[99,40,20,14][ECO],c=[99,99,40,28][ECO];
+  for(let j=VIEW-1;j>=0;j--){
+    const i=n0+j,span=j>=c?4:j>=a?2:1;let far=secs[j+1];
+    if(span>1){
+      const s0=i-((i%span)+span)%span,e=s0+span,js=s0-n0,je=e-n0;
+      if(js>=a&&je<=VIEW&&(js>=c||span==2)&&inTunnel(s0*SEG)==inTunnel((e-1)*SEG)&&secs[js].w.id==secs[je].w.id){
+        if(i==e-1)ground(s0,secs[js],secs[je],true);far=null}
+    }
+    strip(i,secs[j],secs[j+1],far);after(i);
+  }
+}
 function falling(v,inside){
   if(inside)return;const w=where(cz+10,EASE).id,sand=w==DESERT?wx.rain*.8+wx.fog*.3:0,snow=S.snow*(.75+wx.rain*1.6),rain=wx.rain*(1-min(1,S.snow*1.2))*(w==DESERT&&wx.kind=='storm'?.1:1),less=lite?.5:1;
   if(snow>.08){g.fillStyle='#fff';for(let i=0,n=round(90*snow*less);i<n;i++){const u=(hash(i)+(calm?0:CLOCK*(.35+v*.012)*(.6+hash(i+9)*.6)))%1,r=u*u*max(W,H)*.9,a=hash(i+30)*PI*2;g.globalAlpha=min(1,u*2)*.9;const q=.5+u*2.3;g.beginPath();g.arc(W/2+cos(a)*r,HOR+sin(a)*r,q,0,7);g.fill()}}
@@ -755,9 +782,9 @@ function lens(dt){
 const airHex=c=>'#'+mix(c,[255,255,255],.45).map(v=>round(v).toString(16).padStart(2,'0')).join('');
 /* mist, grit and wind that stand still in the world, so they rush past you */
 function rushing(inside){
-  const k=FAST*.75+BURN*.6;if(k<.06||calm)return;const id=where(cz+20,EASE).id,c=airHex(WORLDS[id].mist),wet=1+wx.rain*.7+wx.fog*.6,dim=1-.45*S.night,n=lite?20:44;
+  const k=FAST*.75+BURN*.6;if(k<.06||calm)return;const id=where(cz+20,EASE).id,c=airHex(WORLDS[id].mist),wet=1+wx.rain*.7+wx.fog*.6,dim=1-.45*S.night,n=ECO>2?8:lite?18:44;
   /* streaks of grit on the tarmac */
-  g.lineCap='butt';for(let i=0,m=lite?14:30;i<m;i++){const L=70,z=cz+2.4+(((hash(i+4)*L-cz)%L)+L)%L,x=(hash(i+60)-.5)*15.6,a=P(x,.02,z),b=P(x,.02,z+1.2+G.v*.035);if(a[1]>H+60)continue;g.strokeStyle=`rgba(255,255,255,${(.05+.2*hash(i+9))*k*dim})`;g.lineWidth=max(.6,.05*a[2]);g.beginPath();g.moveTo(a[0],a[1]);g.lineTo(b[0],b[1]);g.stroke()}
+  g.lineCap='butt';for(let i=0,m=ECO>2?6:lite?14:30;i<m;i++){const L=70,z=cz+2.4+(((hash(i+4)*L-cz)%L)+L)%L,x=(hash(i+60)-.5)*15.6,a=P(x,.02,z),b=P(x,.02,z+1.2+G.v*.035);if(a[1]>H+60)continue;g.strokeStyle=`rgba(255,255,255,${(.05+.2*hash(i+9))*k*dim})`;g.lineWidth=max(.6,.05*a[2]);g.beginPath();g.moveTo(a[0],a[1]);g.lineTo(b[0],b[1]);g.stroke()}
   if(!inside)for(let i=0;i<n;i++){
     const L=120,z=cz+3+(((hash(i)*L-cz*1.12)%L)+L)%L,r=z-cz,m=hash(i+30)>.5?1:-1,x=m*(3.4+hash(i+20)*8.5),p=P(x,.25+hash(i+50)*1.5,z),fade=min(1,(r-2)/7)*min(1,(L-r)/50),w=(3.2+hash(i+70)*5);
     glowAt(p,w*p[2],c,min(.95,.9*k*fade*wet)*dim,w*.3*p[2])}
@@ -774,7 +801,7 @@ function smear(){
 /* wind lines, and a tunnel of mist round the screen while the nitro burns */
 function windscreen(){
   const k=FAST*.5+BURN;if(calm||k<.12)return;const R=max(W,H)*.62,c=WORLDS[where(cz+20,EASE).id].mist,m=mix(c,[255,255,255],.5).map(v=>v|0);
-  const q=g.createRadialGradient(W/2,HOR+(H-HOR)*.25,R*.42,W/2,HOR+(H-HOR)*.25,R*1.12);q.addColorStop(0,`rgba(${m},0)`);q.addColorStop(.6,`rgba(${m},${.1*k*(1-.4*S.night)})`);q.addColorStop(1,`rgba(${m},${.46*k*(1-.4*S.night)})`);g.fillStyle=q;g.fillRect(-20,-20,W+40,H+40);
+  if(!lite){const q=g.createRadialGradient(W/2,HOR+(H-HOR)*.25,R*.42,W/2,HOR+(H-HOR)*.25,R*1.12);q.addColorStop(0,`rgba(${m},0)`);q.addColorStop(.6,`rgba(${m},${.1*k*(1-.4*S.night)})`);q.addColorStop(1,`rgba(${m},${.46*k*(1-.4*S.night)})`);g.fillStyle=q;g.fillRect(-20,-20,W+40,H+40);}
   for(let i=0,n=round((lite?7:16)*k);i<n;i++){const a=random()*PI*2,r=R*(.48+random()*.34),l=R*(.1+random()*.24)*k,w=.8+random()*2.4*k,x=cos(a),y=sin(a);g.fillStyle=BURN>.3&&i%3==0?FIT.fire+'99':`rgba(255,255,255,${.16+.3*random()*k})`;g.beginPath();g.moveTo(W/2+x*r,HOR+y*r);g.lineTo(W/2+x*(r+l)-y*w,HOR+y*(r+l)+x*w);g.lineTo(W/2+x*(r+l)+y*w,HOR+y*(r+l)-x*w);g.fill()}
 }
 function draw(dt){
@@ -789,11 +816,11 @@ function draw(dt){
   const all=[...cars,...coins,...things,...G.cops,{x:G.x,z:G.z,me:true}];if(G.riv)all.push(G.riv);if(G.heli)all.push({z:G.heli.lz-3.4,draw:()=>drawPool(G.heli)});all.sort((a,b)=>b.z-a.z);
   const near=cz+(CAM.hood?1.3:2.5),one=c=>{
     if(c.me)return G.safe&&CLOCK*12%2<.8&&mode=='play'?0:drawMine();
-    if((CAM.hood?c.z+(c.l||0):c.z)<near)return;
-    if(c.coin)drawCoin(c);else if(c.draw)c.draw(c);else if(c.model&&c.z-cz<125)drawLow(c,c.model,c.c);else drawCar(c);
+    if((CAM.hood?c.z+(c.l||0):c.z)<near||c.z-cz>SIGHT*SEG)return;
+    if(c.coin)drawCoin(c);else if(c.draw)c.draw(c);else if(c.model&&c.z-cz<(lite?70:125))drawLow(c,c.model,c.c);else drawCar(c);
   };
   let k=0;while(k<all.length&&all[k].z>=(n0+VIEW)*SEG)k++;
-  for(let j=VIEW-1;j>=0;j--){strip(n0+j,secs[j],secs[j+1]);for(;k<all.length&&all[k].z>=(n0+j)*SEG;k++)one(all[k])}
+  layRoad(n0,i=>{for(;k<all.length&&all[k].z>=i*SEG;k++)one(all[k])});
   if(CAM.hood)for(;k<all.length;k++)one(all[k]);
   if(TONGUES){TONGUES();TONGUES=null}                    /* after the road, or the strips nearer to you would cover the tips */
   for(const p of sparks){const q=P(p.x,p.y,p.z);if(p.z<cz+1)continue;g.fillStyle=p.gold?'#ffe07a':p.c||(p.t>.4?'#fff3c4':'#ff9d3c');const r=(p.r||.12)*q[2];g.fillRect(q[0],q[1],r,r)}
