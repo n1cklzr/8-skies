@@ -66,9 +66,12 @@ function layCoins(){
 /* ================= COINS AND STUNTS ================= */
 const multi=()=>min(5,1+floor(G.chain/4));
 const extra=()=>1+(G.burn?1:0)+(G.pow.double>0?1:0)+(inTunnel(G.z)?0:wx.pay)+(rules().pay-1);
+/* one small sign at a time, always in the same spot: a new one slides over the last. A red warning gets most of a second to itself first */
+let warned=-1e9,feedLater=0;
 function feed(t,c,big,bad,ic,place){
+  const wait=warned+850-performance.now();clearTimeout(feedLater);if(!bad&&wait>0){feedLater=setTimeout(()=>mode=='play'&&feed(t,c,big,bad,ic,place),wait+10);return}if(bad)warned=performance.now();
   const f=$('feed'),d=h('div',{class:'sign'+(big?' big':'')+(bad?' bad':'')+(place?' spot':'')},ic&&picto(ic),h('span',{},t),c?h('em',{},'+'+num(c),coin()):null);
-  f.append(d);while(f.children.length>(G?.star||G?.riv?2:3))f.firstChild.remove();setTimeout(()=>d.remove(),1450);
+  while(f.children.length>1)f.firstChild.remove();f.firstChild?.classList.add('old');f.append(d);setTimeout(()=>d.remove(),1350);
 }
 const jolt=v=>{shake=calm||!Save.set.shake?0:max(shake,v)},buzz=ms=>{if(Save.set.buzz&&navigator.vibrate)try{navigator.vibrate(ms)}catch{}};
 /* while the police are after you, coins go into a pot that you only keep if you get away */
@@ -131,7 +134,7 @@ function police(dt){
   G.chill=max(0,G.chill-dt);if(!rules().cops)return;
   if(!G.star)G.heat=max(0,G.heat-dt*.01);
   else{
-    G.heat=min(5.9,G.heat+dt*.016);const s=min(5,floor(G.heat));if(s>G.star){G.star=s;feed(`Wanted level ${s}`,0,1,1,'cop');if(s==5)feed('Helicopter overhead',0,0,1,'cop')}
+    G.heat=min(5.9,G.heat+dt*.016);const s=min(5,floor(G.heat));if(s>G.star){G.star=s;feed(s==5?'Wanted level 5: helicopter':`Wanted level ${s}`,0,1,1,'cop')}
     const alive=G.cops.filter(c=>!c.dead&&!c.quit),need=[0,1,2,2,3,3][G.star];
     if(alive.length<need&&(G.copT-=dt)<=0){const id=G.star>3&&random()<.5?'fjell':'meister',c=CAR[id];G.cops.push({cop:1,model:id,x:pick(LANES),tx:0,z:G.z-(G.hunt>9?64:36),w:c.W,l:c.L,now:G.v+9,push:0,cool:1.2+random(),ram:0,think:0,side:pick([-1,1]),lane:0,gas:G.hunt>9?5+G.star:15+G.star*2});G.copT=10-G.star}
     if(G.star>1&&G.z>G.nextBlock&&!inTunnel(G.z+330)&&!inTunnel(G.z+250)&&far()>400)layBlock();
@@ -176,7 +179,7 @@ function police(dt){
 function layBlock(){
   const spikes=G.star>3&&random()<.45,z=G.z+330,gap=floor(random()*3);cars=cars.filter(c=>c.z<z-75);
   things.push({kind:spikes?'spikes':'block',z,gap,draw:spikes?drawSpikes:drawBlock});G.nextBlock=G.z+950+random()*650;
-  feed(spikes?'Spike strip ahead':'Roadblock ahead',0,1,1,spikes?'spikes':'block');feed(`${['Left','Middle','Right'][gap]} lane is open`,0,0,0,'up');
+  feed(`${spikes?'Spikes':'Roadblock'}: go ${['left','middle','right'][gap]}`,0,1,1,spikes?'spikes':'block');
 }
 function meetBlock(b){
   b.done=true;const spikes=b.kind=='spikes',hit=[0,1,2].find(l=>l!=b.gap&&abs(G.x-LANES[l])<(spikes?2.05:2.35)+D.w/2-.3);
@@ -341,7 +344,7 @@ onMission=m=>{if(mode=='play'){feed('Mission done!',m.c,1,0,'mission');Sound.goo
 function letGo(){keys={};document.querySelectorAll('#pad .on').forEach(b=>b.classList.remove('on'))}
 function show(m){mode=m;$('hud').hidden=m=='idle'||m=='done';$('mid2').hidden=m!='play'&&m!='pause';$('pad').hidden=m!='play';$('panel').hidden=m!='pause'&&m!='done';if(m!='play'){letGo();$('ready').hidden=true;delete shown.readyhidden;$('snap')?.remove();for(const e of $('rear').children)e.hidden=true}}
 function start(run){wholeScreen();
-  stopPreview();U.view='race';$('shell').hidden=true;$('feed').textContent='';begin(run);show('play');setView(Save.set.cam);if(!calm)fade=1;last=performance.now();
+  stopPreview();U.view='race';$('shell').hidden=true;$('feed').textContent='';warned=-1e9;clearTimeout(feedLater);begin(run);show('play');setView(Save.set.cam);if(!calm)fade=1;last=performance.now();
   $('nlabel').textContent=D.ev?'Boost':'Nitro';$('nos').replaceChild(picto(D.ev?'bat':'nos'),$('nos').children[1]);$('unit').textContent=paceUnit();$('pad').dataset.steer=Save.set.steer;layStrip();
   if(Save.set.steer=='tilt'&&!tilt.on)askTilt().then(ok=>{if(!ok&&Save.set.steer=='tilt'){Save.set.steer='swipe';$('pad').dataset.steer='swipe';store();feed('No tilt here: slide a finger to steer',0,0,0,'swipe')}});
   const hint=RUN.mode=='rival'?[`Beat ${RUN.foe.name} to the finish`,'rival']:RUN.mode=='daily'?[RUN.daily.text,'daily']:RUN.mode=='trial'?['Reach the checkpoint in time','trial']:RUN.mode=='twoway'?['Left lane is oncoming','twoway']:!Save.best?[Save.set.steer=='swipe'?'Slide your finger to steer':Save.set.steer=='tilt'?'Tilt to steer':'Hold the arrows to steer',Save.set.steer]:null;
