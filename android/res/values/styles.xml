@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <style name="Game" parent="android:Theme.Material.Light.NoActionBar">
+    <item name="android:windowBackground">@color/tar</item>
+    <item name="android:statusBarColor">@color/tar</item>
+    <item name="android:navigationBarColor">@color/tar</item>
+  </style>
+  <color name="tar">#17191d</color>
+</resources>
