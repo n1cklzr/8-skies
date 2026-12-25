@@ -846,11 +846,11 @@ function draw(dt){
   const e=secs[VIEW],ty=min(HOR+3,e.p[1]);
   g.fillStyle=css(S.low);g.fillRect(-20,ty,W+40,H-ty+20);
   seaFill(e,ty);
-  const all=[...cars,...coins,...things,...G.cops,{x:G.x,z:G.z,me:true}];if(G.riv)all.push(G.riv);if(G.heli)all.push({z:G.heli.lz-3.4,draw:()=>drawPool(G.heli)});all.sort((a,b)=>b.z-a.z);
+  const all=[...cars,...coins,...things,...G.cops,{x:G.x,z:G.z,me:true}];if(G.riv)all.push(G.riv);if(G.pals)all.push(...G.pals);if(G.heli)all.push({z:G.heli.lz-3.4,draw:()=>drawPool(G.heli)});all.sort((a,b)=>b.z-a.z);
   const near=cz+(CAM.hood?1.3:2.5),one=c=>{
     if(c.me)return G.safe&&CLOCK*12%2<.8&&mode=='play'?0:drawMine();
     if((CAM.hood?c.z+(c.l||0):c.z)<near||c.z-cz>SIGHT*SEG)return;
-    if(c.coin)drawCoin(c);else if(c.draw)c.draw(c);else{const full=()=>c.model&&c.z-cz<125?drawLow(c,c.model,c.c):drawCar(c);lite?drawCarPic(c,full):full()}
+    if(c.coin)drawCoin(c);else if(c.draw)c.draw(c);else{const full=()=>c.model&&(c.tag||c.z-cz<125)?drawLow(c,c.model,c.c):drawCar(c);lite?drawCarPic(c,full):full()}
   };
   let k=0;while(k<all.length&&all[k].z>=(n0+VIEW)*SEG)k++;
   layRoad(n0,i=>{for(;k<all.length&&all[k].z>=i*SEG;k++)one(all[k])});

@@ -1,0 +1,193 @@
+/* FRIENDS: a room is a four letter code. The phone that makes the room is the host; the others connect straight to it
+   and it passes on where everybody is. PeerJS only helps the phones find each other. */
+'use strict';
+const PCOL=['#ffcb05','#ff5a8a','#45d0ff','#7bd94a','#ff8a3c','#b08cff','#f5f4ef','#38d3c4'];
+const Net=(()=>{
+  const VER=1,MOST=8,LETTERS='BCDFGHJKLMNPQRSTVWXZ',SILENT=20000;
+  let peer=null,on=false,host=false,code='',me=0,ver=0,say='',busy=false,links=new Map(),up=null,timer=0,tries=0,beat=0,mine=null,rtt=0,leaving=false,seq=0;
+  let players=new Map(),game={kind:'lobby',n:0};
+  const now=()=>performance.now(),fine=n=>typeof n=='number'&&Number.isFinite(n),text=(t,n)=>String(t??'').replace(/[\u0000-\u001f\u007f]/g,'').trim().slice(0,n);
+  const tell=(t='')=>{say=t;if(U.view=='room')paint()};
+  /* nothing another phone sends is trusted: every car is rebuilt from known parts */
+  function cleanCar(id,k){
+    const c=CAR[id]||CAR.pip,b=newCfg(c),o=k&&typeof k=='object'?k:{},col=(v,d)=>/^#[0-9a-f]{6}$/i.test(v)?v:d,int=(v,d,m)=>Number.isInteger(v)&&v>=0&&v<=m?v:d,one=(v,l,d)=>l.includes(v)?v:d;
+    return {car:c.id,cfg:{...b,paint:col(o.paint,b.paint),fin:one(o.fin,['gloss','metal','pearl','matte','chrome'],'gloss'),rim:int(o.rim,b.rim,RIMS.length-1),rimC:col(o.rimC,b.rimC),cal:col(o.cal,b.cal),wing:one(o.wing,WINGS.map(w=>w[0]),'stock'),drop:int(o.drop,0,2),tint:int(o.tint,0,3),glow:o.glow?col(o.glow,''):'',stripe:text(o.stripe,12)||b.stripe,stripeC:col(o.stripeC,b.stripeC),fire:col(o.fire,b.fire)}};
+  }
+  const self=()=>{const {has,up:u,...k}=myCfg();return {name:Save.nick||'Driver',car:Save.cur,cfg:k,lvl:level()}};
+  const person=(id,o)=>{const c=cleanCar(o?.car,o?.cfg);return {id,name:text(o?.name,14)||'Driver',...c,lvl:fine(o?.lvl)?Math.max(1,Math.min(60,o.lvl|0)):1,fin:fine(o?.fin)?o.fin:0,rtt:fine(o?.rtt)?o.rtt:0,look:c.car+JSON.stringify(c.cfg)}};
+  /* keeps what is known about somebody's movements when their details change */
+  const put=p=>{const was=players.get(p.id);if(was){p.last=was.last;p.off=was.off;p.seen=was.seen}players.set(p.id,p)};
+  const send=(c,m)=>{try{if(c&&c.open)c.send(m)}catch{}};
+  const all=m=>{for(const l of links.values())send(l.c,m)};
+  const roster=()=>[...players.values()].map(({id,name,car,cfg,lvl,fin,rtt})=>({id,name,car,cfg,lvl,fin,rtt}));
+  function spread(){if(!host)return;ver++;for(const [id,l] of links)send(l.c,{t:'room',v:ver,you:id,players:roster(),game});changed()}
+  let shownGame=0;
+  function changed(){
+    if(U.view=='room')paint();Room.update();
+    if(game.n!=shownGame){shownGame=game.n;Room.play(game)}
+  }
+
+  function library(){return window.Peer?Promise.resolve():new Promise((ok,no)=>{const s=document.createElement('script');s.src='vendor/peerjs.min.js';s.onload=ok;s.onerror=()=>no(new Error('lib'));document.head.append(s)})}
+  const options=()=>{const q=location.hostname=='localhost'&&new URLSearchParams(location.search).get('peer');return q?{host:'localhost',port:+q,path:'/',secure:false,config:{iceServers:[]}}:{}};
+  const address=c=>'8skies-room-'+VER+'-'+c.toLowerCase();
+  const trouble=e=>({'peer-unavailable':'No room with that code. Check it with your friend.',network:'Cannot reach the internet. Check your connection.','server-error':'The meeting point is not answering. Try again in a minute.','socket-error':'The meeting point is not answering. Try again in a minute.','browser-incompatible':'This browser cannot play with friends. Use Chrome or Safari.'}[e?.type]||'That did not work. Try again.');
+
+  async function make(){
+    if(busy||on)return;busy=true;tell('Making a room…');
+    try{await library()}catch{busy=false;return tell('Cannot load the friends part. Check your connection.')}
+    let left=5;const open=()=>{
+      const c=Array.from(crypto.getRandomValues(new Uint32Array(4)),n=>LETTERS[n%LETTERS.length]).join(''),p=new Peer(address(c),options());peer=p;let ready=false;
+      const late=setTimeout(()=>{if(!ready&&peer==p){close();tell('The meeting point is not answering. Try again in a minute.')}},15000);
+      p.on('open',()=>{clearTimeout(late);if(ready||peer!=p)return;ready=true;busy=false;on=host=true;code=c;me=0;ver=0;game={kind:'lobby',n:0};shownGame=0;players=new Map();put(person(0,self()));run();tell()});
+      p.on('connection',welcome);
+      p.on('disconnected',()=>{if(on&&peer==p)setTimeout(()=>{if(on&&peer==p&&!p.destroyed)try{p.reconnect()}catch{}},1500)});
+      p.on('error',e=>{if(e.type=='unavailable-id'&&left-->0){clearTimeout(late);p.destroy();open();return}if(!ready){clearTimeout(late);close();tell(trouble(e))}});
+    };open();
+  }
+  function welcome(c){
+    let id=0;const gone=()=>{if(id&&links.get(id)?.c==c){const n=players.get(id)?.name;links.delete(id);players.delete(id);Room.note(`${n} left`);spread()}};
+    c.on('data',m=>{
+      if(!m||typeof m!='object')return;const l=links.get(id);if(l)l.seen=now();
+      if(m.t=='hi'){
+        if(id)return;if(m.v!==VER)return send(c,{t:'no',why:'Your games are different versions. Close and reopen both, twice.'});
+        /* somebody whose connection dropped gets their old place back */
+        const back=[...links].find(([,l])=>l.key&&l.key===m.key);if(back){id=back[0];try{back[1].c.close()}catch{}}
+        else{for(let i=1;i<MOST&&!id;i++)if(!links.has(i))id=i}
+        if(!id)return send(c,{t:'no',why:'That room is full.'});
+        links.set(id,{c,key:text(m.key,24),seen:now(),fresh:true});const p=person(id,m.who);p.fin=players.get(id)?.fin||0;put(p);if(!back)Room.note(`${p.name} joined`);spread();return;
+      }
+      if(!l||l.c!=c)return;
+      if(m.t=='p')heard(id,m);
+      else if(m.t=='ping'){send(c,{t:'pong',a:m.a});if(fine(m.r)&&players.has(id))players.get(id).rtt=Math.max(0,Math.min(2000,m.r))}
+      else if(m.t=='who'){const p=person(id,m.who);p.fin=players.get(id)?.fin||0;put(p);spread()}
+      else if(m.t=='fin'&&m.n===game.n&&game.kind=='race'&&fine(m.ms)&&m.ms>0){const p=players.get(id);if(p&&!p.fin){p.fin=m.ms;spread()}}
+      else if(m.t=='honk'){Room.honk(id);for(const [k,o] of links)if(k!=id)send(o.c,{t:'honk',id})}
+      else if(m.t=='bye'){gone();try{c.close()}catch{}}
+    });
+    c.on('close',gone);c.on('error',gone);
+  }
+  const KEY=Math.random().toString(36).slice(2,14);
+  async function join(text,again){
+    const want=String(text||'').toUpperCase().replace(/[^A-Z]/g,'').slice(0,4);if(want.length<4)return tell('A room code has four letters.');
+    if(!again&&(busy||on))return;busy=true;leaving=false;tell(again?'Connection lost. Getting back in…':'Looking for the room…');
+    try{await library()}catch{busy=false;return tell('Cannot load the friends part. Check your connection.')}
+    try{peer?.destroy()}catch{}const p=new Peer(options());peer=p;let ok=false;
+    const fail=t=>{if(ok||peer!=p)return;ok=true;clearTimeout(late);retry(want,t)};
+    const late=setTimeout(()=>fail('Could not connect to that phone. Try again, or both use the same wifi.'),again?9000:16000);
+    p.on('error',e=>fail(trouble(e)));
+    p.on('open',()=>{
+      const c=p.connect(address(want),{reliable:false,serialization:'json'});
+      c.on('open',()=>{up={c,seen:now()};send(c,{t:'hi',v:VER,key:KEY,who:self()})});
+      c.on('data',m=>{
+        if(!m||typeof m!='object'||peer!=p)return;if(up)up.seen=now();
+        if(m.t=='no'){leaving=true;ok=true;clearTimeout(late);const t=text2(m.why);close();return tell(t)}
+        if(m.t=='room'&&Array.isArray(m.players)&&(!ok||m.v>ver)){
+          const first=!ok;ok=true;clearTimeout(late);tries=0;busy=false;ver=m.v;me=m.you|0;code=want;host=false;
+          const ids=new Set();for(const o of m.players.slice(0,MOST)){if(!Number.isInteger(o?.id)||o.id<0||o.id>=MOST)continue;ids.add(o.id);const had=players.get(o.id);put(person(o.id,o));if(on&&!had)Room.note(`${players.get(o.id).name} joined`)}
+          for(const [id,q] of players)if(!ids.has(id)){players.delete(id);Room.note(`${q.name} left`)}
+          const g=m.game||{};game={kind:['race','world'].includes(g.kind)?g.kind:'lobby',n:g.n|0,world:ORDER.includes(g.world)?g.world:COAST,dist:[2400,4800].includes(g.dist)?g.dist:2400,seed:text2(g.seed),grid:Array.isArray(g.grid)?g.grid.filter(Number.isInteger).slice(0,MOST):[],over:!!g.over};
+          if(first&&!on){on=true;say='';/* a race that is already under way is not joined halfway */if(game.kind=='race')shownGame=game.n;else shownGame=-1;run()}else say='';changed();
+        }
+        else if(m.t=='w'&&Array.isArray(m.p)){for(const q of m.p)if(q&&q.i!==me&&players.has(q.i))heard(q.i,q)}
+        else if(m.t=='pong'&&fine(m.a))rtt=rtt?rtt*.8+(now()-m.a)*.2:now()-m.a;
+        else if(m.t=='honk')Room.honk(m.id);
+        else if(m.t=='end'){leaving=true;close();Room.lost('The room was closed.')}
+      });
+      const cut=()=>{if(peer!=p||leaving)return;if(!ok)return fail('Could not connect to that phone. Try again.');if(on)retry(want,'')};c.on('close',cut);c.on('error',cut);
+    });
+  }
+  const text2=t=>text(t,90);
+  function retry(want,why){
+    up=null;if(on&&tries++<4){setTimeout(()=>on&&!up&&join(want,true),tries*900);return}
+    const was=on;close();if(was)Room.lost('Lost the connection to the room.');else tell(why||'Could not connect.');
+  }
+  /* m: i who, q number, a when it was sent on their clock, d the numbers */
+  function heard(id,m){
+    const p=players.get(id);if(!p||!Array.isArray(m.d)||m.d.length>8||!m.d.every(fine)||!fine(m.a)||!fine(m.q))return;if(p.last&&m.q<=p.last.q&&p.last.q-m.q<500)return;
+    const t=now(),gap=t-m.a;p.off=p.off==null||Math.abs(gap-p.off)>3000?gap:Math.min(gap,p.off+.4);p.last={q:m.q,a:m.a,d:m.d,n:m.n|0};p.seen=t;p.moved=true;
+  }
+  /* the latest news of a friend and how old it is in seconds */
+  function news(id){const p=players.get(id);if(!p?.last||p.last.n!=(game.n&0xffff))return null;const far=(p.rtt+(host?0:rtt))/2;return {d:p.last.d,age:Math.min(.6,Math.max(0,(now()-p.off-p.last.a+far)/1000)),old:now()-p.seen}}
+  function run(){clearInterval(timer);timer=setInterval(tick,66)}
+  function tick(){
+    if(!on)return;beat++;const t=now(),pos=Room.where();
+    if(pos){mine={i:me,q:++seq,a:Math.round(t),n:game.n&0xffff,d:pos.map(v=>Math.round(v*100)/100)};if(!host&&up)send(up.c,{t:'p',...mine})}else mine=null;
+    if(host){
+      const l=[...players.values()].filter(p=>p.id&&p.moved&&p.last).map(p=>({i:p.id,q:p.last.q,a:p.last.a,n:p.last.n,d:p.last.d}));if(mine)l.push(mine);
+      if(l.length)for(const [id,k] of links){const o=l.filter(q=>q.i!=id);if(o.length)send(k.c,{t:'w',p:o})}for(const p of players.values())p.moved=false;
+      if(beat%15==0){for(const [id,k] of links)if(t-k.seen>SILENT){const n=players.get(id)?.name;links.delete(id);players.delete(id);try{k.c.close()}catch{}Room.note(`${n} left`);spread()}Room.judge()}
+      if(beat%30==0)all({t:'pong',a:null});
+    }else if(up&&beat%15==0){send(up.c,{t:'ping',a:t,r:Math.round(rtt)});if(t-up.seen>SILENT){try{up.c.close()}catch{}up=null;retry(code,'')}}
+  }
+  function close(){on=host=busy=false;clearInterval(timer);code='';players=new Map();links=new Map();up=null;tries=0;rtt=0;game={kind:'lobby',n:0};shownGame=0;const p=peer;peer=null;try{p?.destroy()}catch{}}
+  function leave(){leaving=true;if(host)all({t:'end'});else if(up)send(up.c,{t:'bye'});const p=peer;peer=null;setTimeout(()=>{try{p?.destroy()}catch{}},400);close();say=''}
+  /* host only: what everybody does next */
+  function set(g){if(!host)return;game={...g,n:game.n+1};for(const p of players.values()){p.fin=0;p.last=null}spread()}
+  addEventListener('pagehide',()=>{if(on)leave()});
+  return {make,join,leave,set,news,tell,
+    refresh(){if(!on)return;if(host){const f=players.get(0)?.fin;const p=person(0,self());p.fin=f||0;put(p);spread()}else if(up)send(up.c,{t:'who',who:self()})},
+    done(ms){const p=players.get(me);if(!p||p.fin)return;p.fin=ms;if(host)spread();else if(up)send(up.c,{t:'fin',n:game.n,ms})},
+    over(){if(host&&!game.over){game.over=true;spread()}},
+    honk(){if(host)all({t:'honk',id:0});else if(up)send(up.c,{t:'honk'})},
+    get on(){return on},get host(){return host},get code(){return code},get me(){return me},get say(){return say},get busy(){return busy},get game(){return game},get list(){return [...players.values()].sort((a,b)=>a.id-b.id)},get others(){return [...players.values()].filter(p=>p.id!=me)},who:id=>players.get(id)};
+})();
+
+/* ================= THE ROOM: its page in the menus, and what the game does when the host decides something ================= */
+const Room=(()=>{
+  const LONG=[[2400,'Short, 2.4 km'],[4800,'Long, 4.8 km']];
+  let world=COAST,dist=2400,firstAt=0,typed='',alone=0;
+  const link=()=>location.origin+location.pathname+'?room='+Net.code;
+  function named(){const v=(el('nick')?.value||Save.nick||'').trim().slice(0,14);if(!v){Net.tell('Choose a name first, so your friends know who you are.');el('nick')?.focus();return false}if(v!=Save.nick){Save.nick=v;keep(1)}return true}
+  const plate=(tag,...kids)=>h('div',{class:'plate-no'},h('i',{},tag),...kids);
+  const share=async()=>{const t=`Race me in 8 Skies! Room code: ${Net.code}`;try{if(navigator.share)return await navigator.share({text:t,url:link()})}catch(e){if(e?.name=='AbortError')return}try{await navigator.clipboard.writeText(`${t}\n${link()}`);Net.tell('Copied. Paste it to your friends.')}catch{Net.tell(`Tell your friends the code: ${Net.code}`)}};
+  function page(){
+    const say=Net.say?h('p',{class:'note roomsay',role:'status'},Net.say):null;
+    if(!Net.on){
+      const name=h('input',{id:'nick',maxlength:14,autocomplete:'off',placeholder:'Your name',value:Save.nick,'aria-label':'Your name'}),codeIn=h('input',{id:'code',maxlength:4,autocomplete:'off',autocapitalize:'characters',spellcheck:'false',placeholder:'ABCD','aria-label':'Room code',value:typed,oninput:e=>{typed=e.target.value}});
+      name.value=Save.nick;codeIn.value=typed;
+      return [h('div',{class:'body room'},h('p',{class:'dim'},'Race your friends live, or drive around one huge island together. One of you makes a room and the others join with its code.'),
+        h('section',{},h('h3',{},'Your name'),plate('8',name)),
+        h('section',{},h('h3',{},'Join a friend'),h('form',{class:'pairin',onsubmit:e=>{e.preventDefault();Sound.tap();name.blur();codeIn.blur();if(named())Net.join(typed)}},plate('#',codeIn),h('button',{class:'cta',disabled:Net.busy},'Join'))),say),
+        h('div',{class:'foot'},h('button',{class:'cta',disabled:Net.busy,onclick:press(()=>{if(named())Net.make()})},picto('friends'),'Make a room'))];
+    }
+    const l=Net.list,g=Net.game,more=l.length>1,seg=(list,cur,f)=>h('div',{class:'seg'},list.map(([v,t])=>h('button',{class:v===cur?'on':'','aria-pressed':String(v===cur),onclick:press(()=>{f(v);paint()})},t)));
+    const people=h('ul',{class:'people'},l.map(p=>h('li',{style:`--p:${PCOL[p.id]}`},h('i'),h('b',{},p.name+(p.id==Net.me?' (you)':'')),h('span',{},`${CAR[p.car].name}, level ${p.lvl}`),p.id==0?h('em',{},'Host'):null)));
+    return [h('div',{class:'body room'},h('div',{class:'codebox'},h('small',{},'Room code'),h('strong',{},Net.code),h('button',{class:'cta quiet',onclick:press(share)},'Send it to friends')),say,
+      h('section',{},h('h3',{},`In the room: ${l.length} of 8`),people),
+      Net.host?h('section',{},h('h3',{},'Race'),h('div',{class:'raceset'},h('label',{},'Start in',h('select',{onchange:e=>{world=+e.target.value},'aria-label':'Where to race'},ORDER.map(w=>{const o=h('option',{value:String(w)},WORLDS[w].name);o.selected=w==world;return o})))),seg(LONG,dist,v=>dist=v),
+          h('button',{class:'cta',disabled:!more,onclick:press(()=>{firstAt=0;Net.set({kind:'race',world,dist,seed:Math.random().toString(36).slice(2,10),grid:l.map(p=>p.id).sort(()=>Math.random()-.5)})})},picto('rival'),'Start the race')):
+        h('p',{class:'sign w say'},g.kind=='race'&&!g.over?'A race is running. You are in the next one.':`Waiting for ${Net.who(0)?.name||'the host'} to start.`),
+      Net.host?h('section',{},h('h3',{},'Open world'),h('p',{class:'dim note',style:'margin:0 0 10px'},'One huge island with all eight skies. No traffic, no police, no finish line.'),h('button',{class:'cta world',disabled:!more,onclick:press(()=>Net.set({kind:'world'}))},picto('globe'),'Drive the island')):null,
+      Net.host&&!more?h('p',{class:'dim note'},'You need at least one friend in the room. Keep the game open while you wait.'):null),
+      h('div',{class:'foot'},h('button',{class:'cta quiet',onclick:press(()=>{Net.leave();paint()})},picto('exit'),'Leave the room'))];
+  }
+  /* the host started something */
+  function play(g){
+    stopPreview();
+    if(g.kind=='race'){if(!g.grid.includes(Net.me)){backToRoom();return}Island.leave();start({mode:'friends',world:g.world,dist:g.dist,seed:g.seed})}
+    else if(g.kind=='world'){if(U.view=='race')quitRace();Island.enter()}
+    else if(U.view=='race'||U.view=='open')backToRoom();
+  }
+  const quitRace=()=>{if(G)bank();show('idle');$('feed').textContent='';Sound.drive(null)};
+  function backToRoom(){Island.leave();if(U.view=='race')quitRace();go(Net.on?'room':'home')}
+  function lost(t){const busy=U.view=='race'&&RUN.mode=='friends'||U.view=='open';if(busy){Island.leave();if(U.view=='race')quitRace();go('room')}Net.tell(t);if(U.view!='room'&&typeof cheer=='function')cheer(t)}
+  function note(t){if(U.view=='race'&&RUN.mode=='friends'&&mode=='play')feed(t,0,0,0,'friends');else if(U.view=='open')Island.note(t);else if(U.view!='race')cheer(t)}
+  /* what this phone tells the others about itself, many times a second */
+  const where=()=>U.view=='open'?Island.where():U.view=='race'&&RUN.mode=='friends'&&G&&mode!='idle'?[G.z-G.z0,G.x,mode=='play'||mode=='over'?G.count>0?0:G.v:0,G.burn?1:0]:null;
+  const honk=id=>{if(U.view=='open')Island.honked(id)};
+  /* the host ends a race once everybody is in, or 45 seconds after the winner. Nobody drives the island alone */
+  function judge(){
+    const g=Net.game,l=Net.list;
+    if(g.kind=='race'&&!g.over){const r=l.filter(p=>g.grid.includes(p.id));if(r.some(p=>p.fin))firstAt||=performance.now();if(r.length&&r.every(p=>p.fin)||firstAt&&performance.now()-firstAt>45000)Net.over()}
+    if(g.kind=='world'){if(l.length>1)alone=0;else if(!alone)alone=performance.now();else if(performance.now()-alone>25000){alone=0;Net.set({kind:'lobby'});Net.tell('Everybody left the island.')}}
+  }
+  /* finishing order: those who are home by time, the rest by how far they got */
+  function order(){
+    const g=Net.game,d=p=>p.id==Net.me?(G?G.z-G.z0:0):p.last&&p.last.d?.[0]||0;
+    return Net.list.filter(p=>g.grid?.includes(p.id)).sort((a,b)=>a.fin&&b.fin?a.fin-b.fin:a.fin?-1:b.fin?1:d(b)-d(a));
+  }
+  function update(){if(U.view=='race'&&RUN.mode=='friends'){if(mode=='done')friendsResult();else if(mode=='play'&&Net.game.over)finish('late')}if(U.view=='open')Island.people()}
+  /* a link with a code in it opens the room page with the code filled in */
+  const q=new URLSearchParams(location.search).get('room');if(q){typed=q.toUpperCase().replace(/[^A-Z]/g,'').slice(0,4);U.view='room';history.replaceState(null,'',location.pathname)}
+  return {page,play,lost,note,where,honk,judge,order,update,back:backToRoom};
+})();

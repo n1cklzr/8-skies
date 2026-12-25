@@ -7,11 +7,11 @@ window.APP={
     const daily=Save.dl.day==today()?Save.dl.best:0;
     return [h('div',{class:'body'},h('h3',{},'Your records'),
       h('ol',{class:'ranks'},row('Best run',num(Save.best)),row('Time trial',((Save.rec.trial||0)/1000).toFixed(2)+' km'),row('Today',num(daily||0))),
-      h('p',{class:'dim'},'The shared leaderboard is only in the Claude version of the game.'))];
+      h('p',{class:'dim'},'To see who is faster, race your friends: tap Friends on the first page.'))];
   },
   settings(){
     const box=h('textarea',{class:'code',rows:4,'aria-label':'Save code',placeholder:'Paste your save code here',autocapitalize:'off',autocomplete:'off',spellcheck:'false'});
-    const say=h('p',{class:'dim note',role:'status'},'In the Claude version, open Settings, tap Show my save code and copy it.');
+    const say=h('p',{class:'dim note',role:'status'},'Copy your code on one phone and load it on another. Codes from before the fresh start no longer work.');
     let sure='';
     const load=press(()=>{
       const got=readCode(box.value);
@@ -30,7 +30,7 @@ window.APP={
 if('serviceWorker' in navigator){
   /* a new version is looked for whenever the game comes back on screen, and swapped in while you are in the menus, never during a race */
   const sw=navigator.serviceWorker,had=!!sw.controller;let fresh=false;
-  const swap=()=>{if(fresh&&U.view=='home'){fresh=false;location.reload()}};
+  const swap=()=>{if(fresh&&U.view=='home'&&!Net.on&&!Net.busy){fresh=false;location.reload()}};
   sw.register('sw.js').then(r=>document.addEventListener('visibilitychange',()=>{if(!document.hidden){r.update().catch(()=>{});swap()}})).catch(()=>{});
   sw.addEventListener('controllerchange',()=>{if(had){fresh=true;swap()}});
 }

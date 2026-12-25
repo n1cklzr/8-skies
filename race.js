@@ -11,7 +11,7 @@ const PAY={
 const PAINT=['#f2f0ea','#2e7fb8','#f0b429','#3b4048','#6fae9e','#d8794a','#a9b4bd','#8e2f3c','#4a6b8a','#e9e4d6'];
 const STREET=['pip','pip','dart','nami','nami','yoru','meister','meister','konsul','bison','arc','mesa','fjell'];
 const KIND={car:[1.8,4.3],taxi:[1.8,4.4],van:[2,5],truck:[2.4,10],bus:[2.4,11]};
-const CHECK=600, FINISH=2400;                            /* metres between time-trial checkpoints, and the length of a rival race */
+const CHECK=600, FINISH=2400, line=()=>RUN.dist||FINISH;                            /* metres between time-trial checkpoints, and the length of a rival race */
 
 let mode='idle',RUN={mode:'endless'},G=null,MINE=myCar(),FIT=myCfg(),D=driveOf(MINE,FIT);
 let idle=0,spare=0,cars=[],coins=[],things=[],sparks=[],keys={},shake=0,last=0,fade=0,flash=0,dirty=false,beats=0,printed='';
@@ -25,18 +25,35 @@ const worldAt=z=>{const u=lapPos(z);let k=0;while(u>=START[k+1])k++;return ROUTE
 /* ================= STARTING A RUN ================= */
 function begin(run={}){
   RUN={mode:Save.mode,world:Save.from,...run};
-  const M=rules(),daily=RUN.mode=='daily'?challenge():null,rv=RUN.mode=='rival'?RIVALS.find(r=>r.id==RUN.rival):null;RUN.daily=daily;RUN.foe=rv;
+  const M=rules(),daily=RUN.mode=='daily'?challenge():null,rv=RUN.mode=='rival'?RIVALS.find(r=>r.id==RUN.rival):null,crew=RUN.mode=='friends';if(!crew)RUN.dist=0;RUN.daily=daily;RUN.foe=rv;
   if(Save.miss.some(m=>m.done))freshMissions();
   MINE=daily?CAR[daily.car]:myCar();FIT=daily?newCfg(MINE):myCfg();D=driveOf(MINE,FIT);
-  forget();buildRoute(daily?ORDER:openWorlds());const w=daily?daily.world:rv?rv.world:RUN.world>=0&&worldOpen(RUN.world)?RUN.world:startWorld();
+  forget();buildRoute(daily||crew?ORDER:openWorlds());const w=daily?daily.world:crew?RUN.world:rv?rv.world:RUN.world>=0&&worldOpen(RUN.world)?RUN.world:startWorld();
   G=fresh();G.z=G.z0=worldStart(w);G.lives=M.lives;cars=[];coins=[];things=[];sparks=[];shake=flash=0;ROAD.two=RUN.mode=='twoway';ROAD.marks.clear();
-  wx.kind=daily?daily.sky:'clear';wx.flash=wx.boom=0;weather(0,w);G.nextWx=daily?1e9:G.z+650+random()*600;
+  wx.kind=daily?daily.sky:'clear';wx.flash=wx.boom=0;weather(0,w);G.nextWx=daily||crew?1e9:G.z+650+random()*600;
   G.nextCoins=G.z+110;G.nextPow=G.z+(rv?700:380)+random()*150;G.nextBlock=1e9;
   if(M.ready)G.count=3.3;else G.v=D.top*.62;
   if(RUN.mode=='trial'){G.clock=34;checkpoint(G.z+CHECK)}
   if(rv){const c=CAR[rv.car];G.riv={model:rv.car,c:rv.paint,tag:rv.name,x:4.3,tx:4.3,z:G.z,w:c.W,l:c.L,now:0,top:rv.speed,think:0,lane:0};G.x=0;overhead(G.z+FINISH,'Finish',1)}
-  for(let z=G.z+90;z<G.z+320;z+=rv?64:42)spawn(z);
+  if(crew)grid();else for(let z=G.z+90;z<G.z+320;z+=rv?64:42)spawn(z);
   keys={};swipe.to=G.x;tilt.zero=null;
+}
+/* a race with friends: places on the grid, and traffic that is the same on every phone because it is worked out from the same seed */
+function grid(){
+  const g=Net.game.grid,i=max(0,g.indexOf(Net.me)),r=dice(RUN.seed);G.x=LANES[i%3];G.z=G.z0-floor(i/3)*7;G.nextPow=1e9;overhead(G.z0+line(),'Finish',1);G.green=0;
+  G.pals=[];G.plan=[];for(let l=0;l<3;l++)for(let z=130+r()*90;z<line()+1500;z+=95+r()*150){const t=r(),kind=t<.66?'car':t<.8?'van':t<.9?'truck':'bus';G.plan.push({z,l,t:kind,m:STREET[floor(r()*STREET.length)],c:PAINT[floor(r()*PAINT.length)]})}
+}
+function planned(){
+  for(const p of G.plan){if(p.on)continue;const z=G.z0+p.z+TRAFFIC[p.l]*G.time;if(z<G.z+320&&z>G.z-20){p.on=true;const k=p.t=='car'?CAR[p.m]:null;cars.push({t:p.t,model:k?p.m:null,z,lane:p.l,to:p.l,x:LANES[p.l],v:TRAFFIC[p.l],c:p.c,w:k?k.W:KIND[p.t][0],l:k?k.L:KIND[p.t][1],ttc:9,wait:1e9})}}
+}
+function crewCars(dt){
+  const now=Net.others;G.pals=G.pals.filter(p=>now.some(o=>o.id==p.id));
+  for(const o of now){
+    const n=Net.news(o.id);if(!n)continue;const [z,x,v,f]=n.d;let p=G.pals.find(p=>p.id==o.id);const tz=G.z0+z+v*n.age;
+    if(!p){const c=CAR[o.car];G.pals.push(p={id:o.id,model:o.car,c:o.cfg.paint,tag:o.name,x,z:tz,w:c.W,l:c.L,lane:0,now:v})}
+    p.now=v;p.z+=v*dt;const d=tz-p.z;p.z=abs(d)>40?tz:p.z+d*min(1,dt*5);p.x+=(clamp(x,-8,8)-p.x)*min(1,dt*10);p.burn=!!f;
+    if(G.count<=0&&mode=='play'&&abs(p.z-G.z)<4&&abs(p.x-G.x)<(p.w+D.w)/2-.1){const e=sign(G.x-p.x)||1;G.push=e*3.2;if((G.rub=(G.rub||0)-dt)<=0){G.rub=.4;Sound.thud();burst((p.x+G.x)/2,.7,G.z+2,6)}}
+  }
 }
 function overhead(z,text,flag){ROAD.marks.set(floor(z/SEG),{text,flag,ic:flag?'check_':'time',bg:flag?'#14171c':'#00703c',ink:'#ffffff'})}
 function checkpoint(z){G.nextCheck=z;overhead(z,'Checkpoint')}
@@ -206,7 +223,7 @@ function update(raw){
   const slow=G.pow.slow>0,dt=raw*(slow?.5:1),side=raw*(slow?.8:1),z0=G.z,M=rules(),tun=inTunnel(G.z),w=worldAt(G.z);
   CLOCK+=dt;G.time+=dt;weather(dt,w);
   const grip=(tun?1:wx.grip)*(G.flat>0?.7:1);G.flat=max(0,G.flat-dt);
-  const easy=RUN.mode=='rival'||RUN.mode=='trial'?1:.72+.28*min(1,far()/2600),cruise=D.top*easy*(G.flat>0?.72:1);
+  const easy=['rival','trial','friends'].includes(RUN.mode)?1:.72+.28*min(1,far()/2600),cruise=D.top*easy*(G.flat>0?.72:1);
   G.braking=!!keys.brake;{const was=G.burn;G.burn=!!(keys.nos&&G.nos>0&&!G.flat);if(G.burn&&!was&&G.nos>.08){Sound.whoosh();jolt(.16);buzz(25)}}if(G.burn)G.nos=max(0,G.nos-dt*D.drain);
   let want=cruise+(G.burn?D.boost:0);if(keys.brake)want=12;
   const scrape=abs(G.x)>7.25;if(scrape)want=min(want,24);
@@ -246,7 +263,7 @@ function update(raw){
   }
   cars=cars.filter(c=>c.z>G.z-30&&c.z<G.z+440);
   const front=cars.reduce((m,c)=>c.on?m:max(m,c.z),G.z+80),spread=RUN.mode=='rival'?62:max(24,47-far()/300);
-  if(front<G.z+320-spread||random()<dt*(RUN.mode=='rival'?.15:.5))spawn(G.z+320);
+  if(RUN.mode!='friends')if(front<G.z+320-spread||random()<dt*(RUN.mode=='rival'?.15:.5))spawn(G.z+320);
   if(ROAD.two&&(G.nextOn-=dt)<0){G.nextOn=.75+random()*max(.7,2-far()/5000);if(!inTunnel(G.z+335)&&!barrier(G.z+335))cars.push(vehicle(G.z+335,0,true,true))}
 
   G.score+=G.v*dt*(G.burn?2:1);
@@ -282,6 +299,7 @@ function update(raw){
   things=things.filter(t=>!t.gone&&t.z>G.z-30);
   police(dt);if(mode!='play')return;
   if(G.riv){rival(dt);if(mode!='play')return}
+  if(G.pals&&G.z+D.l>=G.z0+line()){finish('line');return}
   if(RUN.mode=='trial'){
     if(G.z>=G.nextCheck){G.checks++;const t=round((max(5.8,13.2-.32*G.checks))*10)/10;G.clock+=t;stunt('check',`Checkpoint: +${t.toFixed(1)} s`,7+G.checks);Sound.good();reach('trial',G.checks);checkpoint(G.nextCheck+CHECK)}
     const was=Math.ceil(G.clock);G.clock-=raw;if(G.clock<5&&Math.ceil(G.clock)!=was)Sound.count(false);if(G.clock<=0){G.clock=0;finish('time');return}
@@ -307,7 +325,7 @@ function crash(c){
 /* ================= THE END OF A RUN ================= */
 function bank(){const d=G.coins-G.banked;if(d>0){G.banked=G.coins;addCoins(d)}keep(1)}
 function finish(why){
-  if(mode!='play')return;mode='over';letGo();
+  if(mode!='play')return;mode='over';letGo();if(G.pals)return finishFriends(why);
   const s=floor(G.score),dist=far(),lost=G.star?G.hot:0,out=RUN.mode;G.hot=0;let title={wrecked:'Wrecked',busted:'Busted',time:'Time is up',won:'You win!',lost:`${RUN.foe?.name} wins`}[why],line=`${num(s)} points over ${(dist/1000).toFixed(1)} km, ${G.passes} vehicles overtaken.`,record=false,prize=0,xp=dist/32+G.stunts*1.3;
   if(out=='endless'&&s>Save.best){record=!!Save.best;Save.best=s;if(record)title='New best run'}
   if(out=='twoway'&&s>(Save.rec.twoway||0)){record=!!Save.rec.twoway;Save.rec.twoway=s;if(record)title='New Two-way best'}
@@ -320,6 +338,20 @@ function finish(why){
   if(why=='won'||why=='time'&&record)Sound.good();else Sound.bad();
   Save.st.runs=(Save.st.runs||0)+1;Save.st.top=max(Save.st.top||0,round(G.v*KMH));const got=addXp(xp);bank();postScore();
   setTimeout(()=>results({title,line,lost,prize,got}),why=='won'||why=='lost'?1300:900);
+}
+/* everybody's time is counted from their own green light, so a slow connection costs nobody a place */
+function finishFriends(why){
+  if(why=='line')Net.done(round(performance.now()-G.green));bank();Sound.good();setTimeout(()=>{if(mode=='over'){show('done');friendsResult()}},1500);
+}
+const nth=n=>n+(['th','st','nd','rd'][n%100>10&&n%100<14?0:n%10]||'th');
+function friendsResult(){
+  const l=Room.order(),at=l.findIndex(p=>p.id==Net.me),over=Net.game.over,me=l[at];
+  if(over&&!G.paid){G.paid=true;const beaten=me?.fin?l.length-1-at:0;G.prize=beaten*140+(me?.fin&&l.length>1?60:0);addCoins(G.prize);addXp(G.prize*.5);if(!at&&beaten)Save.st.friendWins=(Save.st.friendWins||0)+1;Save.st.runs=(Save.st.runs||0)+1;keep(1)}
+  const best=l[0]?.fin;
+  $('card').replaceChildren(h('div',{class:'slip'},h('div',{class:'head'},eightLogo({key:'#1c1f24'}),h('div',{},h('h2',{id:'ttl'},!over?me?.fin?`${nth(at+1)} so far`:'Finished':at==0&&me?.fin?'You win!':me?.fin?`${nth(at+1)} place`:'Out of time'),h('small',{},`Friends race, ${(line()/1000).toFixed(1)} km`))),
+      h('ul',{},l.map((p,i)=>h('li',{},h('span',{},h('i',{class:'pdot',style:`background:${PCOL[p.id]}`}),`${i+1}. ${p.name}`),h('u'),h('b',{},p.fin?i?`+${((p.fin-best)/1000).toFixed(2)} s`:(p.fin/1000).toFixed(2)+' s':over?'No time':'Driving…')))),
+      G.prize?h('div',{class:'sum'},h('span',{},'Prize money'),h('b',{class:'num'},coin(),num(G.prize))):h('p',{class:'txt'},over?'':'Waiting for the others to finish.')),
+    h('div',{class:'stack'},h('button',{class:'cta',id:'again',onclick:press(()=>Room.back())},picto('friends'),'Back to the room')));
 }
 const NOT_SHOWN={coin:'coin',draft:'draft',check:'check_',mission:'mission',goal:'daily'};
 function results({title,line,lost,prize,got}){
@@ -347,15 +379,15 @@ function start(run){wholeScreen();
   stopPreview();U.view='race';$('shell').hidden=true;$('feed').textContent='';warned=-1e9;clearTimeout(feedLater);begin(run);show('play');setView(Save.set.cam);if(!calm)fade=1;last=performance.now();
   $('nlabel').textContent=D.ev?'Boost':'Nitro';$('nos').replaceChild(picto(D.ev?'bat':'nos'),$('nos').children[1]);$('unit').textContent=paceUnit();$('pad').dataset.steer=Save.set.steer;layStrip();
   if(Save.set.steer=='tilt'&&!tilt.on)askTilt().then(ok=>{if(!ok&&Save.set.steer=='tilt'){Save.set.steer='swipe';$('pad').dataset.steer='swipe';store();feed('No tilt here: slide a finger to steer',0,0,0,'swipe')}});
-  const hint=RUN.mode=='rival'?[`Beat ${RUN.foe.name} to the finish`,'rival']:RUN.mode=='daily'?[RUN.daily.text,'daily']:RUN.mode=='trial'?['Reach the checkpoint in time','trial']:RUN.mode=='twoway'?['Left lane is oncoming','twoway']:!Save.best?[Save.set.steer=='swipe'?'Slide your finger to steer':Save.set.steer=='tilt'?'Tilt to steer':'Hold the arrows to steer',Save.set.steer]:null;
+  const hint=RUN.mode=='friends'?['First to the finish wins','friends']:RUN.mode=='rival'?[`Beat ${RUN.foe.name} to the finish`,'rival']:RUN.mode=='daily'?[RUN.daily.text,'daily']:RUN.mode=='trial'?['Reach the checkpoint in time','trial']:RUN.mode=='twoway'?['Left lane is oncoming','twoway']:!Save.best?[Save.set.steer=='swipe'?'Slide your finger to steer':Save.set.steer=='tilt'?'Tilt to steer':'Hold the arrows to steer',Save.set.steer]:null;
   if(hint)setTimeout(()=>mode=='play'&&feed(hint[0],0,1,0,hint[1]),500);
 }
 function toMenu(view){if(G&&mode=='pause'){G.hot=0;bank()}show('idle');$('feed').textContent='';Sound.drive(null);freshMissions();go(view||'home')}
 function pausePage(){
-  $('card').replaceChildren(h('div',{class:'parked'},h('div',{class:'sq'},picto('parked')),h('div',{},h('h2',{id:'ttl'},'Parked'),h('p',{},`${WORLDS[worldAt(G.z)].name}, ${clockText(hourAt(G.z))}. `,G.star?`The police are after you: ${num(G.hot)} coins at risk.`:`${num(G.coins)} coins so far.`))),
+  $('card').replaceChildren(h('div',{class:'parked'},h('div',{class:'sq'},picto('parked')),h('div',{},h('h2',{id:'ttl'},'Parked'),h('p',{},`${WORLDS[worldAt(G.z)].name}, ${clockText(hourAt(G.z))}. `,G.pals?'The race goes on without you!':G.star?`The police are after you: ${num(G.hot)} coins at risk.`:`${num(G.coins)} coins so far.`))),
     h('div',{class:'stack'},h('button',{class:'cta',id:'again',onclick:press(resume)},picto('up'),'Drive on'),
       h('div',{class:'pair'},h('button',{class:'cta quiet',id:'cams',onclick:press(()=>{nextView();pausePage()})},picto('camera'),CAM.name),h('button',{class:'cta quiet',id:'opts',onclick:press(()=>{$('panel').hidden=true;$('hud').hidden=true;go('settings')})},picto('settings'),'Settings')),
-      h('button',{class:'cta quiet',id:'quit',onclick:press(()=>toMenu())},picto('exit'),'End this run')));
+      h('button',{class:'cta quiet',id:'quit',onclick:press(()=>G.pals?Room.back():toMenu())},picto('exit'),G.pals?'Leave this race':'End this run')));
 }
 function pause(){if(mode!='play')return;store();show('pause');pausePage()}
 function resume(){wholeScreen();U.view='race';$('shell').hidden=true;$('pad').dataset.steer=Save.set.steer;$('unit').textContent=paceUnit();setView(Save.set.cam);show('play');last=performance.now()}
@@ -388,7 +420,7 @@ function hourAt(z){
   let gap=mid(b)-mid(a);if(gap<=0)gap+=LAP;let h0=HOUR[ROUTE[a]],h1=HOUR[ROUTE[b]];while(h1<=h0)h1+=24;return h0+(h1-h0)*min(1,d/gap);
 }
 function layStrip(){
-  for(const k in shown)delete shown[k];const foe=RUN.mode=='rival';$('lap').hidden=!foe;$('mid2').className=$('hud').className=foe?'foe':'';if(foe)$('lap').replaceChildren(h('i',{id:'foe'}),h('i',{id:'here'}),picto('check_'));
+  for(const k in shown)delete shown[k];const crew=RUN.mode=='friends',foe=RUN.mode=='rival'||crew;$('lap').hidden=!foe;$('mid2').className=$('hud').className=foe?'foe':'';if(foe)$('lap').replaceChildren(...(crew?Net.others.map(p=>h('i',{id:'pal'+p.id,style:`background:${PCOL[p.id]}`})):[h('i',{id:'foe'})]),h('i',{id:'here',style:crew?`background:${PCOL[Net.me]}`:''}),picto('check_'));
   $('mini').replaceChildren(eightLogo({locked:ORDER.filter(w=>!ROUTE.includes(w)),key:'#fff',day:'#8fdcf0'}),h('i',{id:'dot'}));$('mini').hidden=$('hour').hidden=foe;
   $('lives').replaceChildren(...[0,1,2].map(()=>picto('life')));$('stars').replaceChildren(...[0,1,2,3,4].map(()=>picto('star')));$('rear').replaceChildren(...[0,1,2].map(()=>h('div',{hidden:true},picto('cop'),h('span'))));
   $('pows').replaceChildren(...['magnet','shield','slow','double'].map(k=>h('span',{id:'pow-'+k,hidden:true,style:`--c:${POWER[k][1]}`},picto(k))));
@@ -396,13 +428,14 @@ function layStrip(){
 function hud(){
   put('coins',num(G.coins));put('score',num(G.score));put('speed',String(pace(G.v)));
   if(G.riv){set('here','left',clamp(far()/FINISH*100,0,100).toFixed(1)+'%');set('foe','left',clamp((G.riv.z-G.z0)/FINISH*100,0,100).toFixed(1)+'%')}
+  else if(G.pals){set('here','left',clamp(far()/line()*100,0,100).toFixed(1)+'%');for(const p of G.pals)if($('pal'+p.id))set('pal'+p.id,'left',clamp((p.z-G.z0)/line()*100,0,100).toFixed(1)+'%')}
   else{const u=lapPos(G.z);let k=0;while(u>=START[k+1])k++;const p=eightSpot(ROUTE[k],(u-START[k])/(START[k+1]-START[k]));set('dot','left',((p[0]-8)/84*100).toFixed(1)+'%');set('dot','top',((p[1]-4)/114*100).toFixed(1)+'%');put('hour',clockText(floor(hourAt(G.z)*12)/12))}
   $('fill').style.transform=`scaleY(${G.nos.toFixed(3)})`;set('mult','className',G.chain?'on':'');put('mx',String(multi()));$('mt').style.transform=`scaleX(${clamp(G.chainT/4.5,0,1).toFixed(2)})`;
   const M=rules();set('lives','hidden',!M.lives);if(M.lives)[...$('lives').children].forEach((e,i)=>e.classList.toggle('off',i>=G.lives));
   /* what matters most right now, in the middle */
-  const cop=G.star>0,trial=RUN.mode=='trial',foe=!!G.riv,day=RUN.mode=='daily';set('cops','hidden',!cop);set('timer','hidden',!trial&&!foe&&!(day&&!cop));
+  const cop=G.star>0,trial=RUN.mode=='trial',foe=!!G.riv,crew=!!G.pals,day=RUN.mode=='daily';set('cops','hidden',!cop);set('timer','hidden',!trial&&!foe&&!crew&&!(day&&!cop));
   if(cop){[...$('stars').children].forEach((e,i)=>e.classList.toggle('on',i<G.star));put('hot',num(G.hot));const bust=G.bust>.05,c=$('chase').style;c.setProperty('--f',(bust?G.bust:G.flee).toFixed(2));c.setProperty('--fc',bust?'#d3222b':'#00a65a');c.setProperty('--g',clamp((G.near??999)/70,0,1).toFixed(2));put('fleet',bust?'Boxed in':G.flee>.02?'Losing them':G.near<200?`${round(G.near)} m behind`:'On the way')}
-  if(trial)put('timer',G.clock.toFixed(1));else if(foe){const d=round(G.z-G.riv.z);put('timer',d>=0?`+${d} m`:`−${-d} m`)}else if(day&&!cop){const q=RUN.daily.goal;put('timer',G.goalDone||RUN.daily.done?'Goal reached':`${q.ev=='km'?goalNow():num(goalNow())} / ${num(q.n)} ${q.u}`)}
+  if(trial)put('timer',G.clock.toFixed(1));else if(crew)put('timer',`${nth(1+G.pals.filter(p=>p.z>G.z).length)} of ${G.pals.length+1}`);else if(foe){const d=round(G.z-G.riv.z);put('timer',d>=0?`+${d} m`:`−${-d} m`)}else if(day&&!cop){const q=RUN.daily.goal;put('timer',G.goalDone||RUN.daily.done?'Goal reached':`${q.ev=='km'?goalNow():num(goalNow())} / ${num(q.n)} ${q.u}`)}
   set('timer','className',trial&&G.clock<6?'hot':day?'small':'');
   for(const k in G.pow){const on=G.pow[k]>0;set('pow-'+k,'hidden',!on);if(on)$('pow-'+k).style.setProperty('--p',(G.pow[k]/POWER[k][2]).toFixed(2))}
   const now=worldAt(G.z),bad=!inTunnel(G.z)&&wx.pay>.08;set('sky','hidden',!bad);if(bad){const ic=skyIcon(now)=='clear'?'rain':skyIcon(now),t=`+${round(wx.pay*100)}%`;if(shown.skyT!=ic+t){shown.skyT=ic+t;$('sky').replaceChildren(picto(ic),t,coin())}}
@@ -451,7 +484,7 @@ addEventListener('keydown',e=>{
 });
 addEventListener('keyup',e=>{if(KEY[e.code])keys[KEY[e.code]]=false});
 /* Safari zooms in on two quick taps, which is how anyone plays with nitro and steering; so taps on the road and the pedals never reach it */
-const noZoom=e=>{if(e.cancelable&&U.view=='race'&&mode!='pause'&&!e.target.closest?.('#pause,#camera,#panel'))e.preventDefault()};
+const noZoom=e=>{if(e.cancelable&&(U.view=='race'&&mode!='pause'||U.view=='open')&&!e.target.closest?.('#pause,#camera,#panel,.tapok'))e.preventDefault()};
 for(const t of['touchstart','touchend'])document.addEventListener(t,noZoom,{passive:false});
 for(const t of['gesturestart','dblclick'])document.addEventListener(t,e=>e.preventDefault(),{passive:false});
 /* Android keeps its own bars round a web page unless the page asks for the whole screen, and it may only ask during a tap. iPhones do not offer this */
@@ -463,12 +496,13 @@ function wholeScreen(){
 addEventListener('blur',()=>{if(performance.now()-wholeAt>1500)pause()});
 document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&performance.now()-wholeAt>1500)pause()});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
-let refilm=0;addEventListener('resize',()=>{if(U.view=='race'){size();dirty=true;clearTimeout(refilm);refilm=setTimeout(()=>{if(U.view=='race'){filmCar(MINE,FIT);dirty=true}},180)}else paint()});
+let refilm=0;addEventListener('resize',()=>{if(U.view=='open')Island.size();else if(U.view=='race'){size();dirty=true;clearTimeout(refilm);refilm=setTimeout(()=>{if(U.view=='race'){filmCar(MINE,FIT);dirty=true}},180)}else paint()});
 
 /* ================= THE LOOP ================= */
 function sing(){
+  if(U.view=='open'){Island.sing();return}
   const race=U.view=='race'&&(mode=='play'||mode=='over'||mode=='done'||mode=='pause');
-  const r0=Save.set.radio;Sound.play(preview??(race?(r0==='road'||!STATIONS[r0]?worldAt(G.z):r0):'menu'));Sound.tense(race&&mode=='play'?(G.star?.5+.1*G.star:G.riv?.6:0):0);
+  const r0=Save.set.radio;Sound.play(preview??(race?(r0==='road'||!STATIONS[r0]?worldAt(G.z):r0):'menu'));Sound.tense(race&&mode=='play'?(G.star?.5+.1*G.star:G.riv||G.pals?.6:0):0);
   Sound.drive(mode=='play'?{v:G.v,max:D.top+D.boost*.8,snd:MINE.snd,ev:MINE.ev,burn:G.burn,push:!G.braking,idle:G.count>0,rev:keys.nos?.9:.35+.35*sin(CLOCK*5),rain:inTunnel(G.z)||S?.snow>.5?0:wx.rain,skid:G.skid||abs(G.x)>7.25,siren:G.star&&G.near<150?clamp(1.05-G.near/110,.12,1):0,heli:!!G.heli}:null);
 }
 /* works out the shapes of the traffic while you are still in the menus, so none has to be made in the middle of a race */
@@ -477,8 +511,12 @@ function modelNext(){const m=MODELS.shift();if(m)lowCar(...m)}
 function frame(t){
   if(lite&&mode=='play'&&U.view=='race'&&t-last<10){requestAnimationFrame(frame);return}
   const raw=max(0,(t-last)/1000||0),dt=min(raw,.05);last=t;
-  if(mode=='play')update(dt);
-  else if(mode=='over'){G.v*=1-dt*2;G.z+=G.v*dt;CLOCK+=dt;move(dt);for(const c of cars)c.z+=(c.now||0)*dt}
+  if(U.view=='open'){Island.frame(min(raw,.1));sing();requestAnimationFrame(frame);return}
+  /* against friends a slow phone must not run in slow motion, so long frames are worked through in several steps */
+  if(mode=='play'&&G.pals){let left=min(raw,.5);do{const d=min(left,.05);update(d);if(G.count<=0&&!G.green&&G.time>=0)G.green=performance.now();left-=d}while(left>.001&&mode=='play');if(mode=='play')planned();crewCars(min(raw,.5))}
+  else if(mode=='play')update(dt);
+  else if((mode=='pause'||mode=='done')&&G?.pals&&U.view=='race'){crewCars(dt);dirty=mode=='done'?false:dirty}
+  else if(mode=='over'){if(G.pals)crewCars(dt);G.v*=1-dt*2;G.z+=G.v*dt;CLOCK+=dt;move(dt);for(const c of cars)c.z+=(c.now||0)*dt}
   if(U.view!='race'){
     if(spare%8==4)modelNext();
     const staged=STAGED.includes(U.view);if(!Studio.spin.drag&&++spare%3==0&&!thumbNext())shootCams();      /* pictures first, so the parked car is always drawn last */

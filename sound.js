@@ -70,6 +70,7 @@ const Sound=(()=>{
   const fx={
     stunt:(f,big)=>run((big?[1,1.25,1.5,2]:[1,1.5]).map(m=>f*m),'triangle',.13,.065,.2),
     coin:n=>{const f=880*2**(Math.min(n,12)/12);run([f,f*1.5],'sine',.075,.05,.13)},
+    horn:(v=1)=>run([392,494],'sawtooth',.07*v,0,.32),
     tap:()=>run([520],'triangle',.07,0,.06),
     cash:()=>run([660,878,1109,1320],'triangle',.11,.06,.24),
     good:()=>run([523,659,784,1047],'triangle',.13,.09,.34),

@@ -108,7 +108,8 @@ const Studio=(()=>{
   }
   const mixHex=(a,b)=>{const p=h=>[1,3,5].map(i=>parseInt(h.substr(i,2),16)),x=p(a),y=p(b);return '#'+x.map((v,i)=>Math.round(v*(.35+.65*y[i]/255)*1.2).toString(16).padStart(2,'0')).join('')};
   const SCALED={mesh:22,cross:16,slat:17,carbon:14};
-  function make(c,cfg){
+  /* the bare shapes of a car: bodywork, wheels and where the axles are. The island uses these too */
+  function shape(c,cfg,lod=1){
     const bufs={},wheels={},add=(mat,g,layer)=>{
       const set=layer==9?wheels:bufs,b=set[mat]??={p:[],n:[],u:[],i:[],c:[]},R=g.length,C=g[0].length,base=b.p.length/3,N=Array.from({length:R*C},()=>[0,0,0]);
       for(let i=0;i<R-1;i++)for(let j=0;j<C-1;j++){const a=i*C+j,q=a+1,d=a+C,e=d+1,P=k=>g[k/C|0][k%C];
@@ -120,7 +121,10 @@ const Studio=(()=>{
     };
     /* loose triangles, for the body once openings have been cut into it */
     add.mesh=(mat,tris)=>{const b=bufs[mat]??={p:[],n:[],u:[],i:[],c:[]};for(const t of tris)for(const k of t){const n=unit(k.n),s=lim((k.p[1]-.05)/.5,0,1),ao=.5+.5*s*(2-s);b.i.push(b.p.length/3);b.p.push(...k.p);b.n.push(...n);b.u.push(0,0);b.c.push(ao,ao,ao)}};
-    const info=buildCar(c,cfg,add,1),M=materials(c,cfg),G=new T.Group(),body=new T.Group(),low=[0,.014,.026][cfg.drop||0];
+    const info=buildCar(c,cfg,add,lod);return {bufs,wheels,info};
+  }
+  function make(c,cfg){
+    const {bufs,wheels,info}=shape(c,cfg),M=materials(c,cfg),G=new T.Group(),body=new T.Group(),low=[0,.014,.026][cfg.drop||0];
     for(const [set,to] of[[bufs,body],[wheels,G]])for(const m in set){const b=set[m],q=new T.BufferGeometry();q.setAttribute('position',new T.Float32BufferAttribute(b.p,3));q.setAttribute('normal',new T.Float32BufferAttribute(b.n,3));q.setAttribute('uv',new T.Float32BufferAttribute(b.u,2));if(m=='paint')q.setAttribute('color',new T.Float32BufferAttribute(b.c,3));q.setIndex(b.i);to.add(new T.Mesh(q,M[m]||M.dark))}
     body.position.y=-low;G.add(body);G.userData={M,L:c.L,W:c.W,H:c.H,info,c};return G;
   }
@@ -241,5 +245,5 @@ const Studio=(()=>{
     node.addEventListener('pointermove',e=>{if(!spin.drag)return;const d=(e.clientX-x)*.011;spin.a-=d;spin.v=-d*22;x=e.clientX;y=e.clientY;spin.idle=0});
     for(const t of['pointerup','pointercancel'])node.addEventListener(t,()=>{spin.drag=false;spin.idle=0;spin.v=lim(spin.v,-3,3)});
   }
-  return {init,setCar,tick:tick0,park,enter,thumb,hasThumb,prepare,shot,flat,hood,bakeNext,drag,spin,BOX,light,get ok(){return ok}};
+  return {init,shape,setCar,tick:tick0,park,enter,thumb,hasThumb,prepare,shot,flat,hood,bakeNext,drag,spin,BOX,light,get ok(){return ok}};
 })();

@@ -2,7 +2,7 @@
 'use strict';
 const U={view:'home',tab:'tune',look:'pip',foe:'marina',board:'s',try:null,item:null,was:''};
 const STAGED=['home','market','garage','rivals','daily'];
-const TITLES={market:'Car market',garage:'Garage',modes:'Where to?',missions:'Missions',licence:'Licence',code:'Highway code',daily:'Daily stop',rivals:'Rivals',board:'Leaderboard',settings:'Settings'};
+const TITLES={market:'Car market',garage:'Garage',modes:'Where to?',missions:'Missions',licence:'Licence',code:'Highway code',daily:'Daily stop',room:'Friends',rivals:'Rivals',board:'Leaderboard',settings:'Settings'};
 const WIDE=matchMedia('(min-width:760px),(max-height:480px)');
 const foe=()=>RIVALS.find(r=>r.id==U.foe);
 const shownCar=()=>U.view=='market'?CAR[U.look]:U.view=='rivals'?CAR[foe().car]:U.view=='daily'?CAR[challenge().car]:myCar();
@@ -11,7 +11,7 @@ const shownCfg=()=>{const c=shownCar();return U.view=='market'?(Save.own[c.id]||
 const press=(f,quiet)=>e=>{if(!quiet)Sound.tap();f(e)};
 
 function go(view){
-  if(view=='code')U.prev=U.view;U.view=view;U.try=U.item=null;if(view=='market'&&!CAR[U.look])U.look=Save.cur;if(view=='board')openBoard();
+  if(view=='code')U.prev=U.view;U.view=view;U.try=U.item=null;if(view=='market'&&!CAR[U.look])U.look=Save.cur;if(view=='board')openBoard();if(view=='room')Net.refresh();
   paint();const s=el('sheet');s.classList.remove('in');void s.offsetWidth;s.classList.add('in');Studio.spin.idle=0;
 }
 function goBack(){Sound.tap();stopPreview();if(U.view=='code')go(U.prev||'home');else if(mode=='pause'){U.view='race';$('shell').hidden=true;$('panel').hidden=false;$('hud').hidden=false;setView(Save.set.cam);store();pausePage()}else go('home')}
@@ -29,12 +29,12 @@ function stageSet(){
   Studio.park(setPark());U.dirty=2;
 }
 function paint(){
-  if(U.view=='race')return;
+  if(U.view=='race'||U.view=='open')return;
   const c=shownCar(),sh=el('shell'),staged=STAGED.includes(U.view);sh.dataset.view=U.view;sh.toggleAttribute('data-staged',staged);sh.toggleAttribute('data-page',!staged);sh.hidden=false;
   const home=U.view=='home';el('back').hidden=home;el('lv').hidden=!home;el('toSettings').hidden=!home;el('screen').textContent=TITLES[U.view]||'';el('stage').hidden=!staged;
   if(home){const l=levelOf(Save.xp),owned=CARS.filter(k=>Save.own[k.id]).length;el('lv').replaceChildren(picto('licence'),h('div',{},h('b',{},`Level ${l.l}`),h('i',{},h('u',{style:`width:${l.xp/l.need*100}%`}))));el('prev').hidden=el('next').hidden=owned<2}
   if(staged){stageSet();if(Studio.ok){Studio.setCar(c,shownCfg());const id=U.view+c.id;if(U.was&&U.was!=c.id)Studio.enter(1);U.was=c.id}}
-  const s=el('sheet'),y=s.querySelector('.body')?.scrollTop||0,key=U.view+U.tab,x=s.querySelector('.bays')?.scrollLeft,page={home:homePage,market:()=>market(c),garage:()=>garage(c),modes:modesPage,missions:missionsPage,licence:licencePage,code:codePage,daily:()=>dailyPage(c),rivals:rivalsPage,board:boardPage,settings:settingsPage}[U.view];
+  const s=el('sheet'),y=s.querySelector('.body')?.scrollTop||0,key=U.view+U.tab,x=s.querySelector('.bays')?.scrollLeft,page={home:homePage,market:()=>market(c),garage:()=>garage(c),modes:modesPage,missions:missionsPage,licence:licencePage,code:codePage,daily:()=>dailyPage(c),rivals:rivalsPage,board:boardPage,room:()=>Room.page(),settings:settingsPage}[U.view];
   s.replaceChildren(...page().filter(Boolean));
   const b=s.querySelector('.body'),same=s.dataset.key==key;if(b&&same)b.scrollTop=y;const st=s.querySelector('.bays');if(st&&x!=null&&same)st.scrollLeft=x;if(st)centre(st);s.dataset.key=key;
   SET.floor=WIDE.matches?innerHeight:s.getBoundingClientRect().top+(home?6:0);
@@ -61,9 +61,10 @@ function homePage(){
   const m=MODES[Save.mode],w=startWorld(),best=Save.mode=='trial'?(Save.rec.trial?`Best ${(Save.rec.trial/1000).toFixed(2)} km`:''):Save.mode=='twoway'?(Save.rec.twoway?`Best ${num(Save.rec.twoway)}`:''):Save.mode=='relax'?'':Save.best?`Best ${num(Save.best)}`:'';
   const s=(v,i,t,tag)=>h('button',{onclick:press(()=>{if(v=='market')U.look=Save.cur;go(v)})},h('span',{'data-tag':tag},picto(i)),t),beaten=RIVALS.filter(r=>Save.riv[r.id]).length;
   return [h('div',{class:'go'},h('button',{id:'play',class:'dir y',onclick:press(()=>start())},h('i',{class:'face'}),h('span',{},h('b',{},'Drive'),h('small',{},WORLDS[w].name),h('small',{class:'num'},clockText(HOUR[w])+(best?`. ${best}`:'')))),h('button',{class:'sign g mode','aria-label':`Mode: ${m.name}. Change mode or place`,onclick:press(()=>go('modes'))},picto(m.icon),h('span',{},m.name))),
+    h('button',{class:'sign g crew',onclick:press(()=>go('room'))},picto('friends'),h('b',{},Net.on?`Room ${Net.code}`:'Friends'),h('span',{},Net.on?`${Net.list.length} in the room`:'Live races and open world')),
     h('nav',{class:'services'},s('garage','garage','Garage'),s('market','market','Market'),s('missions','missions','Missions'),s('daily','daily','Daily',giftReady()?'Gift':null),s('rivals','rivals','Rivals',beaten&&beaten<RIVALS.length?`${beaten}/${RIVALS.length}`:null),s('board','board','Leaders'))];
 }
-function swapCar(d){const own=CARS.filter(k=>Save.own[k.id]),i=own.findIndex(k=>k.id==Save.cur);Save.cur=own[(i+d+own.length)%own.length].id;Sound.tap();keep(1);paint()}
+function swapCar(d){queueMicrotask(()=>Net.refresh());const own=CARS.filter(k=>Save.own[k.id]),i=own.findIndex(k=>k.id==Save.cur);Save.cur=own[(i+d+own.length)%own.length].id;Sound.tap();keep(1);paint()}
 
 /* ---------- what a car can do, drawn as five lanes ---------- */
 function lanes(c,cfg,now,was,wc,wcfg){
