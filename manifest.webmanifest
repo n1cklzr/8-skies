@@ -1,0 +1,15 @@
+{
+  "name": "8 Skies",
+  "short_name": "8 Skies",
+  "description": "A highway racing game through eight worlds.",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#17191d",
+  "theme_color": "#2a2d32",
+  "icons": [
+    {"src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png"}
+  ]
+}
