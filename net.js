@@ -1,10 +1,10 @@
 /* FRIENDS: a room is a four letter code. The phone that makes the room is the host; the others connect straight to it
-   and it passes on where everybody is. PeerJS only helps the phones find each other. */
+   and it passes on where everybody is. PeerJS only helps the phones find each other. Where that cannot work, Relay takes over. */
 'use strict';
 const PCOL=['#ffcb05','#ff5a8a','#45d0ff','#7bd94a','#ff8a3c','#b08cff','#f5f4ef','#38d3c4'];
 const Net=(()=>{
   const VER=1,MOST=8,LETTERS='BCDFGHJKLMNPQRSTVWXZ',SILENT=20000;
-  let peer=null,on=false,host=false,code='',me=0,ver=0,say='',busy=false,links=new Map(),up=null,timer=0,tries=0,beat=0,mine=null,rtt=0,leaving=false,seq=0;
+  let peer=null,on=false,host=false,code='',me=0,ver=0,say='',busy=false,links=new Map(),up=null,timer=0,tries=0,beat=0,mine=null,rtt=0,leaving=false,seq=0,relay=null,far=false,fin=null;
   let players=new Map(),game={kind:'lobby',n:0};
   const now=()=>performance.now(),fine=n=>typeof n=='number'&&Number.isFinite(n),text=(t,n)=>String(t??'').replace(/[\u0000-\u001f\u007f]/g,'').trim().slice(0,n);
   const tell=(t='')=>{say=t;if(U.view=='room')paint()};
@@ -38,7 +38,7 @@ const Net=(()=>{
     let left=5;const open=()=>{
       const c=Array.from(crypto.getRandomValues(new Uint32Array(4)),n=>LETTERS[n%LETTERS.length]).join(''),p=new Peer(address(c),options());peer=p;let ready=false;
       const late=setTimeout(()=>{if(!ready&&peer==p){close();tell('The meeting point is not answering. Try again in a minute.')}},15000);
-      p.on('open',()=>{clearTimeout(late);if(ready||peer!=p)return;ready=true;busy=false;on=host=true;code=c;me=0;ver=0;game={kind:'lobby',n:0};shownGame=0;players=new Map();put(person(0,self()));run();tell()});
+      p.on('open',()=>{clearTimeout(late);if(ready||peer!=p)return;ready=true;busy=false;on=host=true;code=c;me=0;ver=0;game={kind:'lobby',n:0};shownGame=0;players=new Map();put(person(0,self()));run();relay?.stop();relay=Relay.listen(code,welcome);tell()});
       p.on('connection',welcome);
       p.on('disconnected',()=>{if(on&&peer==p)setTimeout(()=>{if(on&&peer==p&&!p.destroyed)try{p.reconnect()}catch{}},1500)});
       p.on('error',e=>{if(e.type=='unavailable-id'&&left-->0){clearTimeout(late);p.destroy();open();return}if(!ready){clearTimeout(late);close();tell(trouble(e))}});
@@ -58,10 +58,11 @@ const Net=(()=>{
       }
       if(!l||l.c!=c)return;
       if(m.t=='p')heard(id,m);
-      else if(m.t=='ping'){send(c,{t:'pong',a:m.a});if(fine(m.r)&&players.has(id))players.get(id).rtt=Math.max(0,Math.min(2000,m.r))}
+      else if(m.t=='ping'){send(c,{t:'pong',a:m.a,v:ver});if(fine(m.r)&&players.has(id))players.get(id).rtt=Math.max(0,Math.min(2000,m.r))}
       else if(m.t=='who'){const p=person(id,m.who);p.fin=players.get(id)?.fin||0;put(p);spread()}
       else if(m.t=='fin'&&m.n===game.n&&game.kind=='race'&&fine(m.ms)&&m.ms>0){const p=players.get(id);if(p&&!p.fin){p.fin=m.ms;spread()}}
       else if(m.t=='honk'){Room.honk(id);for(const [k,o] of links)if(k!=id)send(o.c,{t:'honk',id})}
+      else if(m.t=='again')send(c,{t:'room',v:ver,you:id,players:roster(),game});
       else if(m.t=='bye'){gone();try{c.close()}catch{}}
     });
     c.on('close',gone);c.on('error',gone);
@@ -70,31 +71,39 @@ const Net=(()=>{
   async function join(text,again){
     const want=String(text||'').toUpperCase().replace(/[^A-Z]/g,'').slice(0,4);if(want.length<4)return tell('A room code has four letters.');
     if(!again&&(busy||on))return;busy=true;leaving=false;tell(again?'Connection lost. Getting back in…':'Looking for the room…');
-    try{await library()}catch{busy=false;return tell('Cannot load the friends part. Check your connection.')}
-    try{peer?.destroy()}catch{}const p=new Peer(options());peer=p;let ok=false;
-    const fail=t=>{if(ok||peer!=p)return;ok=true;clearTimeout(late);retry(want,t)};
-    const late=setTimeout(()=>fail('Could not connect to that phone. Try again, or both use the same wifi.'),again?9000:16000);
-    p.on('error',e=>fail(trouble(e)));
-    p.on('open',()=>{
-      const c=p.connect(address(want),{reliable:false,serialization:'json'});
-      c.on('open',()=>{up={c,seen:now()};send(c,{t:'hi',v:VER,key:KEY,who:self()})});
+    const hi=()=>({t:'hi',v:VER,key:KEY,who:self()});let ok=false,late=0,p=null,nobody=false;
+    /* first straight to the other device; if that is not up in a few seconds, through the message servers */
+    const direct=async()=>{
+      try{await library()}catch{return around()}
+      try{peer?.destroy()}catch{}p=new Peer(options());peer=p;const mine=p,miss=()=>{if(!ok&&peer==mine)around()};
+      late=setTimeout(miss,5000);p.on('error',e=>{if(e.type=='peer-unavailable')nobody=true;miss()});
+      p.on('open',()=>{if(peer!=mine)return;const c=mine.connect(address(want),{reliable:false,serialization:'json'});c.on('open',()=>{if(peer!=mine)return;up={c,seen:now()};send(c,hi())});listen(c,mine,miss)});
+    };
+    const around=()=>{
+      clearTimeout(late);far=true;up=null;const old=peer;const c=Relay.call(want,hi()),mine=p={destroy(){c.close()}};peer=mine;try{old?.destroy()}catch{}
+      const miss=()=>{if(ok||peer!=mine)return;ok=true;clearTimeout(late);const net=c.reached();far=false;retry(want,!net?'This internet blocks the friends part (B). Try another wifi or mobile data.':nobody?'No room with that code. Check it, and that the game is open on the other device.':'The other device does not answer (A). Close and reopen the game on both.')};
+      late=setTimeout(miss,nobody?7000:12000);if(!again)tell('Trying another way…');listen(c,mine,miss);
+    };
+    const listen=(c,p,miss)=>{
       c.on('data',m=>{
-        if(!m||typeof m!='object'||peer!=p)return;if(up)up.seen=now();
+        if(!m||typeof m!='object'||peer!=p)return;if(up)up.seen=now();else if(c.slow)up={c,seen:now()};
         if(m.t=='no'){leaving=true;ok=true;clearTimeout(late);const t=text2(m.why);close();return tell(t)}
         if(m.t=='room'&&Array.isArray(m.players)&&(!ok||m.v>ver)){
           const first=!ok;ok=true;clearTimeout(late);tries=0;busy=false;ver=m.v;me=m.you|0;code=want;host=false;
-          const ids=new Set();for(const o of m.players.slice(0,MOST)){if(!Number.isInteger(o?.id)||o.id<0||o.id>=MOST)continue;ids.add(o.id);const had=players.get(o.id);put(person(o.id,o));if(on&&!had)Room.note(`${players.get(o.id).name} joined`)}
+          const ids=new Set();for(const o of m.players.slice(0,MOST)){if(!Number.isInteger(o?.id)||o.id<0||o.id>=MOST)continue;ids.add(o.id);if(o.id==me&&o.fin)fin=null;const had=players.get(o.id);put(person(o.id,o));if(on&&!had)Room.note(`${players.get(o.id).name} joined`)}
           for(const [id,q] of players)if(!ids.has(id)){players.delete(id);Room.note(`${q.name} left`)}
           const g=m.game||{};game={kind:['race','world'].includes(g.kind)?g.kind:'lobby',n:g.n|0,world:ORDER.includes(g.world)?g.world:COAST,dist:[2400,4800].includes(g.dist)?g.dist:2400,seed:text2(g.seed),grid:Array.isArray(g.grid)?g.grid.filter(Number.isInteger).slice(0,MOST):[],over:!!g.over};
           if(first&&!on){on=true;say='';/* a race that is already under way is not joined halfway */if(game.kind=='race')shownGame=game.n;else shownGame=-1;run()}else say='';changed();
         }
         else if(m.t=='w'&&Array.isArray(m.p)){for(const q of m.p)if(q&&q.i!==me&&players.has(q.i))heard(q.i,q)}
-        else if(m.t=='pong'&&fine(m.a))rtt=rtt?rtt*.8+(now()-m.a)*.2:now()-m.a;
+        /* a message can get lost: whoever is behind asks for the state of the room again */
+        else if(m.t=='pong'){if(fine(m.a))rtt=rtt?rtt*.8+(now()-m.a)*.2:now()-m.a;if(on&&fine(m.v)&&m.v>ver)send(up?.c,{t:'again'})}
         else if(m.t=='honk')Room.honk(m.id);
         else if(m.t=='end'){leaving=true;close();Room.lost('The room was closed.')}
       });
-      const cut=()=>{if(peer!=p||leaving)return;if(!ok)return fail('Could not connect to that phone. Try again.');if(on)retry(want,'')};c.on('close',cut);c.on('error',cut);
-    });
+      const cut=()=>{if(peer!=p||leaving)return;if(!ok)return miss();if(on)retry(want,'')};c.on('close',cut);c.on('error',cut);
+    };
+    if(again&&far)around();else{far=false;direct()}
   }
   const text2=t=>text(t,90);
   function retry(want,why){
@@ -104,32 +113,33 @@ const Net=(()=>{
   /* m: i who, q number, a when it was sent on their clock, d the numbers */
   function heard(id,m){
     const p=players.get(id);if(!p||!Array.isArray(m.d)||m.d.length>8||!m.d.every(fine)||!fine(m.a)||!fine(m.q))return;if(p.last&&m.q<=p.last.q&&p.last.q-m.q<500)return;
-    const t=now(),gap=t-m.a;p.off=p.off==null||Math.abs(gap-p.off)>3000?gap:Math.min(gap,p.off+.4);p.last={q:m.q,a:m.a,d:m.d,n:m.n|0};p.seen=t;p.moved=true;
+    const t=now(),gap=t-m.a;p.off=p.off==null||Math.abs(gap-p.off)>3000?gap:Math.min(gap,p.off+.4);p.last={q:m.q,a:m.a,d:m.d,n:m.n|0};p.seen=t;p.moved=p.stir=true;
   }
   /* the latest news of a friend and how old it is in seconds */
   function news(id){const p=players.get(id);if(!p?.last||p.last.n!=(game.n&0xffff))return null;const far=(p.rtt+(host?0:rtt))/2;return {d:p.last.d,age:Math.min(.6,Math.max(0,(now()-p.off-p.last.a+far)/1000)),old:now()-p.seen}}
   function run(){clearInterval(timer);timer=setInterval(tick,66)}
   function tick(){
     if(!on)return;beat++;const t=now(),pos=Room.where();
-    if(pos){mine={i:me,q:++seq,a:Math.round(t),n:game.n&0xffff,d:pos.map(v=>Math.round(v*100)/100)};if(!host&&up)send(up.c,{t:'p',...mine})}else mine=null;
+    if(pos){mine={i:me,q:++seq,a:Math.round(t),n:game.n&0xffff,d:pos.map(v=>Math.round(v*100)/100)};if(!host&&up&&!(up.c.slow&&beat%2))send(up.c,{t:'p',...mine})}else mine=null;
     if(host){
-      const l=[...players.values()].filter(p=>p.id&&p.moved&&p.last).map(p=>({i:p.id,q:p.last.q,a:p.last.a,n:p.last.n,d:p.last.d}));if(mine)l.push(mine);
-      if(l.length)for(const [id,k] of links){const o=l.filter(q=>q.i!=id);if(o.length)send(k.c,{t:'w',p:o})}for(const p of players.values())p.moved=false;
+      const fresh=k=>{const l=[...players.values()].filter(p=>p.id&&p[k]&&p.last).map(p=>({i:p.id,q:p.last.q,a:p.last.a,n:p.last.n,d:p.last.d}));if(mine)l.push(mine);for(const p of players.values())p[k]=false;return l};
+      /* the long way round gets half as many messages */
+      const l=fresh('moved'),s=beat%2?[]:fresh('stir');for(const [id,k] of links){const o=(k.c.slow?s:l).filter(q=>q.i!=id);if(o.length)send(k.c,{t:'w',p:o})}
       if(beat%15==0){for(const [id,k] of links)if(t-k.seen>SILENT){const n=players.get(id)?.name;links.delete(id);players.delete(id);try{k.c.close()}catch{}Room.note(`${n} left`);spread()}Room.judge()}
-      if(beat%30==0)all({t:'pong',a:null});
-    }else if(up&&beat%15==0){send(up.c,{t:'ping',a:t,r:Math.round(rtt)});if(t-up.seen>SILENT){try{up.c.close()}catch{}up=null;retry(code,'')}}
+      if(beat%30==0)all({t:'pong',a:null,v:ver});
+    }else if(up&&beat%15==0){send(up.c,{t:'ping',a:t,r:Math.round(rtt)});if(fin?.n==game.n)send(up.c,fin);if(t-up.seen>SILENT){try{up.c.close()}catch{}up=null;retry(code,'')}}
   }
-  function close(){on=host=busy=false;clearInterval(timer);code='';players=new Map();links=new Map();up=null;tries=0;rtt=0;game={kind:'lobby',n:0};shownGame=0;const p=peer;peer=null;try{p?.destroy()}catch{}}
+  function close(){on=host=busy=false;clearInterval(timer);code='';players=new Map();links=new Map();up=null;tries=0;rtt=0;game={kind:'lobby',n:0};shownGame=0;far=false;relay?.stop();relay=null;const p=peer;peer=null;try{p?.destroy()}catch{}}
   function leave(){leaving=true;if(host)all({t:'end'});else if(up)send(up.c,{t:'bye'});const p=peer;peer=null;setTimeout(()=>{try{p?.destroy()}catch{}},400);close();say=''}
   /* host only: what everybody does next */
   function set(g){if(!host)return;game={...g,n:game.n+1};for(const p of players.values()){p.fin=0;p.last=null}spread()}
   addEventListener('pagehide',()=>{if(on)leave()});
   return {make,join,leave,set,news,tell,
     refresh(){if(!on)return;if(host){const f=players.get(0)?.fin;const p=person(0,self());p.fin=f||0;put(p);spread()}else if(up)send(up.c,{t:'who',who:self()})},
-    done(ms){const p=players.get(me);if(!p||p.fin)return;p.fin=ms;if(host)spread();else if(up)send(up.c,{t:'fin',n:game.n,ms})},
+    done(ms){const p=players.get(me);if(!p||p.fin)return;p.fin=ms;if(host)spread();else{fin={t:'fin',n:game.n,ms};if(up)send(up.c,fin)}},
     over(){if(host&&!game.over){game.over=true;spread()}},
     honk(){if(host)all({t:'honk',id:0});else if(up)send(up.c,{t:'honk'})},
-    get on(){return on},get host(){return host},get code(){return code},get me(){return me},get say(){return say},get busy(){return busy},get game(){return game},get list(){return [...players.values()].sort((a,b)=>a.id-b.id)},get others(){return [...players.values()].filter(p=>p.id!=me)},who:id=>players.get(id)};
+    get far(){return !!up?.c.slow},get on(){return on},get host(){return host},get code(){return code},get me(){return me},get say(){return say},get busy(){return busy},get game(){return game},get list(){return [...players.values()].sort((a,b)=>a.id-b.id)},get others(){return [...players.values()].filter(p=>p.id!=me)},who:id=>players.get(id)};
 })();
 
 /* ================= THE ROOM: its page in the menus, and what the game does when the host decides something ================= */
