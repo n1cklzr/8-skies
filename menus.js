@@ -256,12 +256,6 @@ function shootCams(){
   const k=Object.keys(CAMS).find(k=>!camPics.done[k]);if(!k)return false;
   const im=filmPreview(k,270,300);camPics.done[k]=im;for(const c of document.querySelectorAll(`canvas[data-cam="${k}"]`))c.getContext('2d').drawImage(im,0,0,180,200);return true;
 }
-/* the save as text, for taking it to the phone app */
-function movePage(){
-  if(!U.move)return [h('h3',{},'Take your save with you'),h('p',{class:'dim note',style:'margin-bottom:12px'},'Moves your cars, coins and level into the phone app.'),h('button',{class:'cta quiet',onclick:press(()=>{U.move=saveCode();paint()})},'Show my save code')];
-  const box=h('textarea',{class:'code',readonly:'',rows:4,'aria-label':'Your save code',onclick:e=>e.target.select()});box.value=U.move;const say=h('p',{class:'dim note',role:'status'},'Copy it, then paste it in the app under Settings.');
-  return [h('h3',{},'Your save code'),box,h('button',{class:'cta',onclick:press(async()=>{let ok=false;try{await navigator.clipboard.writeText(U.move);ok=true}catch{box.focus();box.select();try{ok=document.execCommand('copy')}catch{}}say.textContent=ok?'Copied. Paste it in the app under Settings.':'Press and hold the code, choose Select All, then Copy.'})},'Copy the code'),say];
-}
 function settingsPage(){
   const s=Save.set,pct=v=>v?Math.round(v*100)+'%':'Off';
   return [h('div',{class:'body'},
@@ -271,7 +265,7 @@ function settingsPage(){
     h('section',{},h('h3',{},'Radio'),radio(),slider('music','music','Music volume','music',0,1,.05,pct,()=>Sound.levels()),slider('sfx','sound','Engine and effects','sfx',0,1,.05,pct,()=>Sound.levels())),
     h('section',{},h('h3',{},'Speedometer'),h('div',{class:'limits'},[['km','km/h'],['mi','mph']].map(([v,t])=>h('button',{class:s.unit==v?'on':'','aria-pressed':String(s.unit==v),onclick:press(()=>{s.unit=v;store();paint()})},h('i',{},t))))),
     h('section',{},h('h3',{},'Feel'),flip('shake','Camera shake','When you crash or trade paint','shake'),flip('buzz','Vibration','On phones that support it','buzz',()=>buzz(60))),
-    h('section',{},h('h3',{},'Graphics'),h('div',{class:'seg'},[['low','Low'],['medium','Medium'],['high','High'],['ultra','Ultra']].map(([v,t])=>h('button',{class:s.gfx==v?'on':'','aria-pressed':String(s.gfx==v),onclick:press(()=>{s.gfx=v;store();setGraphics();paint()})},t))),h('p',{class:'dim note'},{low:'Smoothest. Nearly as sharp, with fewer effects.',medium:'Balanced. Right for most phones.',high:'Sharper, with every effect.',ultra:'As sharp as your screen can show. For fast phones.'}[s.gfx])),h('section',{},codeLink()),h('section',{},window.APP?APP.settings():movePage()))];
+    h('section',{},h('h3',{},'Graphics'),h('div',{class:'seg'},[['low','Low'],['medium','Medium'],['high','High'],['ultra','Ultra']].map(([v,t])=>h('button',{class:s.gfx==v?'on':'','aria-pressed':String(s.gfx==v),onclick:press(()=>{s.gfx=v;store();setGraphics();paint()})},t))),h('p',{class:'dim note'},{low:'Smoothest. Nearly as sharp, with fewer effects.',medium:'Balanced. Right for most phones.',high:'Sharper, with every effect.',ultra:'As sharp as your screen can show. For fast phones.'}[s.gfx])),h('section',{},codeLink()))];
 }
 
 /* ================= START UP ================= */

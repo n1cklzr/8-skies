@@ -156,14 +156,6 @@ async function push(){
     await cloud.ref.set({coins:c,best:b,g,gt});cloud.coins=c;cloud.best=b;cloud.gt=gt;Save.pending-=p;store()}}catch{}
   cloudBusy=false;
 }
-/* ---- a save as a line of text, to carry it from one copy of the game to another ---- */
-const saveSum=t=>{let a=7;for(let i=0;i<t.length;i++)a=(a*31+t.charCodeAt(i))>>>0;return a.toString(36)};
-function saveCode(){const o={coins:Save.coins,best:Save.best,from:Save.from,set:Save.set};for(const k of SHARED)o[k]=Save[k];const t=btoa(unescape(encodeURIComponent(JSON.stringify(o))));return `8SKIES3.${saveSum(t)}.${t}`}
-function readCode(text){
-  try{const [,sum,t]=String(text).replace(/\s+/g,'').match(/8SKIES3\.([a-z0-9]+)\.([A-Za-z0-9+/=]+)/);if(saveSum(t)!=sum)return null;
-    const o=JSON.parse(decodeURIComponent(escape(atob(t)))),out={};for(const k of [...SHARED,'coins','best','from','set'])if(o[k]!=null)out[k]=o[k];
-    return out.own&&typeof out.own=='object'&&Number.isFinite(out.coins)&&Number.isFinite(out.xp)?out:null}catch{return null}
-}
 const use=async n=>{try{return await window.claude?.use?.(n)??null}catch{return null}};
 (async()=>{try{
   const [db,user]=await Promise.all([use('db'),use('user')]);if(!db||!user)return;
