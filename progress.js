@@ -67,7 +67,7 @@ const newCfg=c=>({paint:c.paint,fin:'gloss',rim:c.rims,rimC:c.cfg?.rimC||'#c9ced
 const Save={coins:0,best:0,pending:0,cur:'pip',own:{},gt:0,xp:null,eco:0,miss:[],dl:{last:'',n:0,done:'',day:'',best:0},riv:{},st:{},rec:{},nick:'',mode:'endless',from:0,
   set:{steer:'buttons',sens:1,sfx:.9,music:.7,gfx:'medium',cam:'far',radio:'road',unit:'km',shake:1,buzz:1}};
 const early=(best,cars,coins)=>Math.min(6000,Math.round(best/40+120*Math.max(0,cars-1)+Math.max(0,coins)/60));   /* driver level for people who played before levels existed */
-{let old={};try{old=JSON.parse(localStorage.getItem('skiesSave2')||'{}');for(const k of['coastSave','coastBest','coastMute'])localStorage.removeItem(k)}catch{}   /* everybody started again from nothing with this version; saves from before it are thrown away */
+{let old={};try{old=JSON.parse(localStorage.getItem('skiesSave3')||'{}');for(const k of['coastSave','coastBest','coastMute','skiesSave2'])localStorage.removeItem(k)}catch{}   /* everybody started again from nothing with this version; saves from before it are thrown away */
  for(const k in Save)if(old[k]!=null)Save[k]=k=='best'?Math.max(old[k],Save[k]):k=='set'||k=='dl'?{...Save[k],...old[k]}:old[k];}
 function tidy(){
   if(!Save.own.pip)Save.own.pip=newCfg(CAR.pip);
@@ -147,7 +147,7 @@ function addCoins(n){Save.coins+=n;Save.pending+=n}
 function spend(n){if(Save.coins<n)return false;addCoins(-n);return true}
 let cloud=null,cloudBusy=false,Me={id:null,db:null};
 const SHARED=['cur','own','xp','miss','dl','riv','st','rec','nick','mode','eco'];
-const store=()=>{try{localStorage.setItem('skiesSave2',JSON.stringify(Save))}catch{}};
+const store=()=>{try{localStorage.setItem('skiesSave3',JSON.stringify(Save))}catch{}};
 function keep(touch){if(touch)Save.gt=Date.now();store();for(const e of document.querySelectorAll('.wallet'))e.textContent=num(Math.max(0,Save.coins));push()}
 async function push(){
   if(!cloud||cloudBusy)return;cloudBusy=true;
@@ -158,9 +158,9 @@ async function push(){
 }
 /* ---- a save as a line of text, to carry it from one copy of the game to another ---- */
 const saveSum=t=>{let a=7;for(let i=0;i<t.length;i++)a=(a*31+t.charCodeAt(i))>>>0;return a.toString(36)};
-function saveCode(){const o={coins:Save.coins,best:Save.best,from:Save.from,set:Save.set};for(const k of SHARED)o[k]=Save[k];const t=btoa(unescape(encodeURIComponent(JSON.stringify(o))));return `8SKIES2.${saveSum(t)}.${t}`}
+function saveCode(){const o={coins:Save.coins,best:Save.best,from:Save.from,set:Save.set};for(const k of SHARED)o[k]=Save[k];const t=btoa(unescape(encodeURIComponent(JSON.stringify(o))));return `8SKIES3.${saveSum(t)}.${t}`}
 function readCode(text){
-  try{const [,sum,t]=String(text).replace(/\s+/g,'').match(/8SKIES2\.([a-z0-9]+)\.([A-Za-z0-9+/=]+)/);if(saveSum(t)!=sum)return null;
+  try{const [,sum,t]=String(text).replace(/\s+/g,'').match(/8SKIES3\.([a-z0-9]+)\.([A-Za-z0-9+/=]+)/);if(saveSum(t)!=sum)return null;
     const o=JSON.parse(decodeURIComponent(escape(atob(t)))),out={};for(const k of [...SHARED,'coins','best','from','set'])if(o[k]!=null)out[k]=o[k];
     return out.own&&typeof out.own=='object'&&Number.isFinite(out.coins)&&Number.isFinite(out.xp)?out:null}catch{return null}
 }
