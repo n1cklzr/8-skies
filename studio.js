@@ -153,7 +153,7 @@ const Studio=(()=>{
     if(!spin.drag){spin.idle+=dt;spin.a+=spin.v*dt;spin.v+=((spin.idle>2.4&&!still?.16:0)-spin.v)*Math.min(1,dt*2.5)}
     roll-=roll*Math.min(1,dt*6.5);if(Math.abs(roll)<.002)roll=0;
     if(lite&&!spin.drag&&++skip%2&&size[0])return;      /* half the pictures while it only turns by itself */
-    const v=view;if(!v)return;const w=Math.max(1,v.W),h=Math.max(1,v.y1-v.y0),d=Math.min(devicePixelRatio||1,[2,1.5,1.25,1][ECO]);
+    const v=view;if(!v)return;const w=Math.max(1,v.W),h=Math.max(1,v.y1-v.y0),d=Math.min(devicePixelRatio||1,[2,1.5,1.25,1,1][ECO]);
     if(size[0]!=w||size[1]!=h||size[2]!=d){ren.setPixelRatio(d);ren.setSize(w,h,false);size=[w,h,d];cv.style.width=w+'px';cv.style.height=h+'px';cv.style.top=v.y0+'px'}
     if(look!==v.mood)light(v.mood);
     const near=.6,k=near/v.F,pc=stage;pc.projectionMatrix.makePerspective(-(v.cx??w/2)*k,(w-(v.cx??w/2))*k,(v.HOR-v.y0)*k,(v.HOR-v.y1)*k,near,60);pc.projectionMatrixInverse.copy(pc.projectionMatrix).invert();pc.position.set(0,v.y,v.back);pc.updateMatrixWorld();

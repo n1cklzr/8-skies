@@ -14,7 +14,7 @@ const KIND={car:[1.8,4.3],taxi:[1.8,4.4],van:[2,5],truck:[2.4,10],bus:[2.4,11]};
 const CHECK=600, FINISH=2400;                            /* metres between time-trial checkpoints, and the length of a rival race */
 
 let mode='idle',RUN={mode:'endless'},G=null,MINE=myCar(),FIT=myCfg(),D=driveOf(MINE,FIT);
-let idle=0,spare=0,cars=[],coins=[],things=[],sparks=[],keys={},shake=0,last=0,fade=0,flash=0,dirty=false,slowTime=0,quick=1,beats=0,raced=0;
+let idle=0,spare=0,cars=[],coins=[],things=[],sparks=[],keys={},shake=0,last=0,fade=0,flash=0,dirty=false,slowTime=0,quick=1,beats=0,raced=0,half=false;
 const fresh=()=>({z:0,z0:0,x:0,vx:0,push:0,v:0,steer:0,braking:false,score:0,lives:3,nos:.4,safe:0,time:0,burn:false,passes:0,skid:false,
   coins:0,hot:0,banked:0,chain:0,chainT:0,topMulti:1,log:{},stunts:0,draft:0,draftCar:null,draftPay:0,fast:0,wrong:0,weave:0,side:0,recent:[],hitKm:false,odo:0,
   nextCoins:0,nextPow:0,nextWx:0,nextOn:0,line:0,streak:0,streakT:0,world:null,worlds:new Set(),seen:{},pow:{magnet:0,shield:0,slow:0,double:0},flat:0,
@@ -28,7 +28,7 @@ function begin(run={}){
   const M=rules(),daily=RUN.mode=='daily'?challenge():null,rv=RUN.mode=='rival'?RIVALS.find(r=>r.id==RUN.rival):null;RUN.daily=daily;RUN.foe=rv;
   if(Save.miss.some(m=>m.done))freshMissions();
   MINE=daily?CAR[daily.car]:myCar();FIT=daily?newCfg(MINE):myCfg();D=driveOf(MINE,FIT);
-  buildRoute(daily?ORDER:openWorlds());const w=daily?daily.world:rv?rv.world:RUN.world>=0&&worldOpen(RUN.world)?RUN.world:startWorld();
+  forget();buildRoute(daily?ORDER:openWorlds());const w=daily?daily.world:rv?rv.world:RUN.world>=0&&worldOpen(RUN.world)?RUN.world:startWorld();
   G=fresh();G.z=G.z0=worldStart(w);G.lives=M.lives;cars=[];coins=[];things=[];sparks=[];shake=flash=0;ROAD.two=RUN.mode=='twoway';ROAD.marks.clear();
   wx.kind=daily?daily.sky:'clear';wx.flash=wx.boom=0;weather(0,w);G.nextWx=daily?1e9:G.z+650+random()*600;
   G.nextCoins=G.z+110;G.nextPow=G.z+(rv?700:380)+random()*150;G.nextBlock=1e9;
@@ -359,12 +359,12 @@ function resume(){U.view='race';$('shell').hidden=true;$('pad').dataset.steer=Sa
 function setView(id){Save.set.cam=CAMS[id]?id:'far';CAM=CAMS[Save.set.cam];size();if(U.view=='race'){filmCar(MINE,FIT);dirty=true}}
 function nextView(){const k=Object.keys(CAMS);setView(k[(k.indexOf(Save.set.cam)+1)%k.length]);store()}
 /* Auto starts at the level this phone needed last time, and tries one better on a new day */
-const ECOKEY='skiesEco',firstEco=()=>{try{const [n,d]=JSON.parse(localStorage.getItem(ECOKEY));return clamp(d==today()?n:n-1,0,3)}catch{const m=navigator.deviceMemory;return m<=2?2:m<=4?1:0}};
+const ECOKEY='skiesEco',firstEco=()=>{try{const [n,d]=JSON.parse(localStorage.getItem(ECOKEY));return clamp(d==today()?n:n-1,0,4)}catch{const m=navigator.deviceMemory;return m<=3?3:m<=4?2:0}};
 function ease(n){
-  setEco(min(3,ECO+n));slowTime=0;if(Save.set.gfx=='auto')try{localStorage.setItem(ECOKEY,JSON.stringify([ECO,today()]))}catch{}
+  setEco(min(4,ECO+n));slowTime=0;half=false;if(Save.set.gfx=='auto')try{localStorage.setItem(ECOKEY,JSON.stringify([ECO,today()]))}catch{}
   size();filmCar(MINE,FIT);
 }
-function setGraphics(){const v=Save.set.gfx;setEco(v=='low'?2:v=='high'?0:firstEco());slowTime=0;if(U.view=='race'){size();filmCar(MINE,FIT);dirty=true}}
+function setGraphics(){const v=Save.set.gfx;setEco(v=='low'?3:v=='high'?0:firstEco());slowTime=0;half=false;if(U.view=='race'){size();filmCar(MINE,FIT);dirty=true}}
 $('pause').onclick=pause;$('camera').onclick=()=>{nextView();feed(`${CAM.name} camera`,0,0,0,'camera')};
 /* one still from each camera, for the settings page. The race, if there is one, is put back exactly as it was */
 function filmPreview(k,w,h2){
@@ -462,6 +462,8 @@ function sing(){
   Sound.drive(mode=='play'?{v:G.v,max:D.top+D.boost*.8,snd:MINE.snd,ev:MINE.ev,burn:G.burn,push:!G.braking,idle:G.count>0,rev:keys.nos?.9:.35+.35*sin(CLOCK*5),rain:inTunnel(G.z)||S?.snow>.5?0:wx.rain,skid:G.skid||abs(G.x)>7.25,siren:G.star&&G.near<150?clamp(1.05-G.near/110,.12,1):0,heli:!!G.heli}:null);
 }
 function frame(t){
+  /* slower phones: never more than 60 pictures a second, and a steady 30 when 60 cannot be held, because an even pace looks smoother than a faster one that stumbles */
+  if(lite&&mode=='play'&&U.view=='race'&&t-last<(half?29:10)){requestAnimationFrame(frame);return}
   const raw=max(0,(t-last)/1000||0),dt=min(raw,.05);last=t;
   if(mode=='play')update(dt);
   else if(mode=='over'){G.v*=1-dt*2;G.z+=G.v*dt;CLOCK+=dt;move(dt);for(const c of cars)c.z+=(c.now||0)*dt}
@@ -474,7 +476,9 @@ function frame(t){
   /* if the phone struggles, leave a little more out. A phone that never goes above 30 pictures a second is saving power, not struggling */
   if(raw>0&&raw<.5){
     quick+=((raw<.024?1:0)-quick)*.02;
-    if(U.view=='race'&&mode=='play'&&(raced+=raw)>1.5&&Save.set.gfx!='high'&&ECO<3){slowTime=raw>(quick<.04?.041:.026)?slowTime+raw:max(0,slowTime-raw*2);if(slowTime>1.2)ease(raw>.05?2:1)}else if(mode!='play')raced=0;
+    if(U.view=='race'&&mode=='play'&&(raced+=raw)>1.5&&Save.set.gfx!='high'){
+      slowTime=raw>(quick<.04?.041:.0205)?slowTime+raw:max(0,slowTime-raw*2);
+      if(slowTime>1.2){if(ECO<4)ease(raw>.05?2:1);else if(!half&&quick>=.04){half=true;slowTime=0}}}else if(mode!='play')raced=0;
   }
   requestAnimationFrame(frame);
 }

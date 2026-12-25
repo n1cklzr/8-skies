@@ -4,7 +4,7 @@
 # Use the same key every time, or phones refuse to update the app. Never commit the key.
 # Raise VERSION for every new release.
 set -euo pipefail
-VERSION=2
+VERSION=3
 OUT=$(realpath -m "$1"); cd "$(dirname "$0")"
 T="$ANDROID_HOME/build-tools/34.0.0"; LIB="$ANDROID_HOME/platforms/android-34/android.jar"; W=$(mktemp -d); trap 'rm -rf "$W"' EXIT
 mkdir -p "$W/assets/game" "$W/classes" "$W/dex"

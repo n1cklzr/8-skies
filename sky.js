@@ -255,7 +255,7 @@ const Sky=(()=>{
     if(k==JUNGLE){flock(at(.42,pan)+(calm?0:CLOCK*5%(w*.5)),HZ*.42,HZ*.014,7,'rgba(40,76,70,.75)');flock(at(.2,pan)+(calm?0:CLOCK*3.4%(w*.6)),HZ*.6,HZ*.009,5,'rgba(50,90,84,.6)')}
     if(k==COAST)flock(at(.5,pan)-(calm?0:CLOCK*3%(w*.5)),HZ*.5,HZ*.012,5,'rgba(255,255,255,.9)');
     if(k==CITY||k==HARBOUR){
-      g.globalCompositeOperation='lighter';for(const [x,p,c] of k==CITY?[[.36,0,'150,180,255'],[.74,2,'150,180,255']]:[[.3,1,'255,95,168'],[.66,3,'69,208,255']]){const t=-PI/2+(calm?.25:sin(CLOCK*.23+p)*.55),X=at(x,pan),v=g.createRadialGradient(X,HZ,0,X,HZ,HZ*1.05);v.addColorStop(0,`rgba(${c},.34)`);v.addColorStop(1,`rgba(${c},0)`);g.fillStyle=v;g.beginPath();g.moveTo(X,HZ);g.lineTo(X+cos(t-.035)*HZ*1.1,HZ+sin(t-.035)*HZ*1.1);g.lineTo(X+cos(t+.035)*HZ*1.1,HZ+sin(t+.035)*HZ*1.1);g.fill()}g.globalCompositeOperation='source-over';
+      if(ECO<3){g.globalCompositeOperation='lighter';for(const [x,p,c] of k==CITY?[[.36,0,'150,180,255'],[.74,2,'150,180,255']]:[[.3,1,'255,95,168'],[.66,3,'69,208,255']]){const t=-PI/2+(calm?.25:sin(CLOCK*.23+p)*.55),X=at(x,pan),v=g.createRadialGradient(X,HZ,0,X,HZ,HZ*1.05);v.addColorStop(0,`rgba(${c},.34)`);v.addColorStop(1,`rgba(${c},0)`);g.fillStyle=v;g.beginPath();g.moveTo(X,HZ);g.lineTo(X+cos(t-.035)*HZ*1.1,HZ+sin(t-.035)*HZ*1.1);g.lineTo(X+cos(t+.035)*HZ*1.1,HZ+sin(t+.035)*HZ*1.1);g.fill()}g.globalCompositeOperation='source-over'}
       /* an airship with the name of the game on its side */
       if(k==CITY){const X=at(.46,pan)+(calm?0:sin(CLOCK*.05)*w*.09),Y=HZ*.3+(calm?0:sin(CLOCK*.4)*2),r=HZ*.13;g.fillStyle='#2f3d55';g.beginPath();g.ellipse(X,Y,r,r*.27,0,0,7);g.fill();g.fillStyle='rgba(160,185,225,.35)';g.beginPath();g.ellipse(X,Y-r*.09,r*.93,r*.14,0,0,7);g.fill();g.fillStyle='#263349';for(const m of[-1,1]){g.beginPath();g.moveTo(X+r*.72,Y+m*r*.1);g.lineTo(X+r*1.06,Y+m*r*.34);g.lineTo(X+r*1.06,Y+m*r*.1);g.fill()}g.fillRect(X-r*.18,Y+r*.25,r*.36,r*.09);g.fillStyle='#ffe2a0';g.font=`900 ${max(6,r*.27)}px Overpass,sans-serif`;g.textAlign='center';g.textBaseline='middle';g.fillText('8 SKIES',X-r*.06,Y+r*.03);if(blink){glowAt([X-r,Y],5,'#ff4a3c',.9);glowAt([X+r*1.06,Y-r*.34],4,'#9fd9ff',.9)}}
       const u=(CLOCK*.012+.2)%1,X=at(1.05-u*1.1,pan),Y=HZ*(.12+u*.1);if(!calm){g.fillStyle=floor(CLOCK*1.6)%2?'#ff5a4a':'#ffffff';g.beginPath();g.arc(X,Y,1.4,0,7);g.fill();g.fillStyle='#fff';g.globalAlpha=a*.5;g.fillRect(X+3,Y-.5,2,1)}
@@ -264,13 +264,25 @@ const Sky=(()=>{
     g.restore();
   }
 
+  /* slower phones: sky and clouds are laid together on one sheet, twice a second, so each frame only has one picture to draw */
+  let sheet=null,sheetKey='';
+  function flat(A,B,f,x){
+    const day=1-wx.dark*.85,k=[cur,A===B,round(f*40),round(day*30),calm?0:floor(CLOCK*2)].join()+[...sets.keys()].join('/');
+    if(k!==sheetKey||!sheet||sheet.of!==A){
+      const s=min(scale,sharp*1.1),W2=round(w*s),H2=round(h*s);if(!sheet)sheet=document.createElement('canvas');if(sheet.width!=W2||sheet.height!=H2){sheet.width=W2;sheet.height=H2}
+      const q=sheet.getContext('2d',{alpha:false}),lay=(im,o,dx=0)=>{if(im&&o>.01){q.globalAlpha=min(1,o);q.drawImage(im,dx,0,W2,H2)}},drift=(s,o)=>{if(!s.drift||o<.01)return;const d=calm?0:(CLOCK*s.speed)%w*W2/w;lay(s.drift,o,d);lay(s.drift,o,d-W2)};
+      lay(A.back,1);if(B)lay(B.back,f);drift(A,(1-f)*day);if(B)drift(B,f*day);sheetKey=k;sheet.of=A}
+    g.globalAlpha=1;g.drawImage(sheet,x,-PAD,w,h);
+  }
+
   /* ---------- painting it behind the road ----------
      a,b: neighbouring worlds; f: how far a has faded into b */
   function draw(a,b,f,pan){
     const x=-mg+pan,A=get(a),B=f>.004?get(b):null,HZ=h-PAD,put=(im,o,dx=0,dy=0)=>{if(im&&o>.01){g.globalAlpha=min(1,o);g.drawImage(im,x+dx,-PAD+dy,w,h)}};
+    if(lite)flat(A,B,f,x);else{
     put(A.back,1);if(B)put(B.back,f);
     const drift=(s,o)=>{if(!s.drift||o<.01)return;const d=calm?0:(CLOCK*s.speed)%w;put(s.drift,o,d);put(s.drift,o,d-w)};
-    const day=1-wx.dark*.85;drift(A,(1-f)*day);if(B)drift(B,f*day);
+    const day=1-wx.dark*.85;drift(A,(1-f)*day);if(B)drift(B,f*day)}
     /* storm cloud rolls over whatever sky was there */
     if(wx.dark>.02&&dark){const d=calm?0:(CLOCK*9)%w,o=min(1,wx.dark*1.5),n=S.night,snow=S.snow,sand=where(cz+6,SKYEASE).id==DESERT&&wx.kind!='rain';g.globalAlpha=o;g.drawImage(dark,x+d,-PAD,w+1,h);g.drawImage(dark,x+d-w,-PAD,w+1,h);
       const v=g.createLinearGradient(0,0,0,HZ),t=sand?[150,104,66]:mix([48,58,76],[214,224,238],snow*.6),k=(sand?.72:.3)+n*.42;v.addColorStop(0,rgb(mix(t,[8,10,24],n*.82),o*min(.9,k)));v.addColorStop(1,rgb(S.low,o*.86));g.fillStyle=v;g.globalAlpha=1;g.fillRect(-20,-PAD,W+40,h)}

@@ -1,5 +1,5 @@
 /* Everything on screen is made of things you would meet on this road: sign plates, tarmac, lane paint, parking bays, number plates. */
-:root{--tar:#2a2d32;--tar2:#373b42;--tar3:#4b505a;--paint:#f5f4ef;--dim:#bfc4cc;--ink:#14171c;--yellow:#ffcb05;--blue:#0b4f9e;--green:#00703c;--red:#c8141d;--brown:#6b3c1f;--orange:#ee7a0c;--grain:none;--safe-t:env(safe-area-inset-top,0px);--safe-b:env(safe-area-inset-bottom,0px);
+:root{--tar:#2a2d32;--tar2:#373b42;--tar3:#4b505a;--paint:#f5f4ef;--dim:#bfc4cc;--ink:#14171c;--yellow:#ffcb05;--blue:#0b4f9e;--green:#00703c;--red:#c8141d;--brown:#6b3c1f;--orange:#ee7a0c;--grain:none;--safe-t:env(safe-area-inset-top,0px);--safe-b:env(safe-area-inset-bottom,0px);--safe-l:env(safe-area-inset-left,0px);--safe-r:env(safe-area-inset-right,0px);
   --teeth:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='12'%3E%3Cpath d='M2 12L11 1l9 11z' fill='%23f5f4ef'/%3E%3C/svg%3E")}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;overflow:hidden;background:#17191d;color:var(--paint);font:600 16px/1.35 Overpass,"Trebuchet MS",system-ui,sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;overscroll-behavior:none;touch-action:manipulation}
@@ -290,3 +290,7 @@ h3{font-size:18px;font-weight:900;line-height:1.2;margin:0 0 11px}
 /* slower phones: no soft shadows over the moving road */
 .lite :is(#hud,#pad,#mid2,#feed,#rear) :is(.pic,.eight,.diamond),.lite :is(#mult,#nos) *{filter:none}.lite :is(#hud,#pad,#mid2) *{text-shadow:none}
 .lite :is(#pts,#hour,#clock){text-shadow:0 1px 0 #000}
+
+/* held sideways: buttons and text stay clear of the camera cutout, the road runs on behind it */
+#hud,#pad,#top,#sheet{border:0 solid transparent;border-right-width:var(--safe-r)}#hud,#pad,#top,#shell[data-page] #sheet{border-left-width:var(--safe-l)}
+@media(max-height:480px){#shell[data-view=home] #top{border-left-width:0}#snap{left:calc(12px + var(--safe-l))}}

@@ -1,6 +1,6 @@
 /* THE WORLD: road shape, eight worlds, weather, cameras, scenery, and how every car is drawn. */
 'use strict';
-const cv=el('c'),g=cv.getContext('2d',{alpha:false});
+const cv=el('c');let g=cv.getContext('2d',{alpha:false});      /* g is where things are drawn: the screen, or for a moment a small picture (see lite.js) */
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const {sin,cos,abs,min,max,floor,round,random,sign,PI}=Math;
 const clamp=(v,a,b)=>max(a,min(b,v)), pick=a=>a[floor(random()*a.length)];
@@ -78,15 +78,15 @@ const CAMS={far:{name:'Far',back:10,hor:.385,at:.7,lag:.78,lo:3.6,hi:8,f:.95},cl
 const ECHO=document.createElement('canvas');let TONGUES=null,F0=300,BACK=10,FAST=0,BURN=0,LENS=0;                   /* how fast it looks: 0 to 1, nitro 0 to 1, and how far the lens has opened */
 let W,H,F,HOR,CAMH,CAM=CAMS.far,NOSE={},sharp=1,lite=false;
 const bestSharp=()=>min(devicePixelRatio||1,2);
-/* how much is left out for slower phones. 0: nothing, 1: softer picture and less far away, 2: fewer effects too, 3: as light as it gets */
+/* how much is left out for slower phones. 0: nothing, 1: softer picture and less far away, 2: fewer effects too, 3: fewer still, 4: as light as it gets */
 let ECO=0,SIGHT=VIEW;
-const SHARPS=[2,1.5,1.15,.85];
-function setEco(n){ECO=n;lite=n>1;SIGHT=[VIEW,VIEW,64,48][n];sharp=min(bestSharp(),SHARPS[n]);document.documentElement.classList.toggle('lite',lite)}
+const SHARPS=[2,1.5,1.15,.92,.72];
+function setEco(n){ECO=n;lite=n>1;SIGHT=[VIEW,VIEW,64,56,46][n];sharp=min(bestSharp(),SHARPS[n]);document.documentElement.classList.toggle('lite',lite)}
 function size(w=innerWidth,h=innerHeight){
   W=w;H=h;cv.width=W*sharp;cv.height=H*sharp;g.setTransform(sharp,0,0,sharp,0,0);
   F=F0=min(W,H)*CAM.f;HOR=H*CAM.hor;BACK=CAM.back||0;
   if(CAM.hood){NOSE.dist??=1.2;CAMH=NOSE.y??=1.3}else CAMH=clamp((H*CAM.at-HOR)*CAM.back/F,CAM.lo,CAM.hi);
-  Sky.fit(W,HOR,F,sharp);
+  Sky.fit(W,HOR,F,sharp);forget();
 }
 /* tells the studio how the road is being filmed, so your car is photographed from the same place */
 function filmCar(c,cfg){
@@ -116,7 +116,7 @@ const GLOWS_={};
 function glowOf(c){if(GLOWS_[c])return GLOWS_[c];const k=document.createElement('canvas');k.width=k.height=64;const q=k.getContext('2d'),r=q.createRadialGradient(32,32,0,32,32,32);r.addColorStop(0,c);r.addColorStop(.22,c+'a8');r.addColorStop(.55,c+'38');r.addColorStop(1,c+'00');q.fillStyle=r;q.fillRect(0,0,64,64);return GLOWS_[c]=k}
 function glowAt(p,rx,c,a=.7,ry=rx){if(rx<.8)return;const o=g.globalAlpha;g.globalAlpha=o*a;g.drawImage(glowOf(c),p[0]-rx,p[1]-ry,rx*2,ry*2);g.globalAlpha=o}
 /* how clearly something can be seen at a distance, given the weather */
-const clear=z=>{const r=z-cz;return clamp((1-r/(SIGHT*SEG))*7,0,1)*(1-wx.fog*.92*clamp((r-22)/150,0,1))};
+const clear=z=>{if(CLEAR1)return 1;const r=z-cz;return clamp((1-r/(SIGHT*SEG))*7,0,1)*(1-wx.fog*.92*clamp((r-22)/150,0,1))};
 let CLOCK=0;                                             /* seconds, for anything that moves by itself */
 
 /* ================= SKY AND HORIZON (painted in sky.js) ================= */
@@ -207,22 +207,25 @@ function strip(i,A,B,far=B){
   const haze=tun?[74,58,50]:S.low, up1=(c,k)=>[min(255,c[0]*(1+k)),min(255,c[1]*(1+k)),min(255,c[2]*(1+k))], col=(c,k=0)=>css(mix(k?up1(c,k):c,haze,fog));
   const hx=(h,k)=>col(hex(h),k);
   const at=x=>[a[0]+x*a[2],a[1]], up=x=>[b[0]+x*b[2],b[1]-1], quad=(c,l,r)=>poly(c,at(l),at(r),up(r),up(l));
-  if(far!==B)dashes(i,quad,col,d);
+  if(far!==B&&!lite)dashes(i,quad,col,d);
   if(r0<(CAM.hood?1.6:3))return;
   const seen=clear(z);if(seen<.02)return;g.globalAlpha=seen;
-  const o={i,z,X:a[0],Y:a[1],s:a[2],sec:A,b,col,hx,w,
+  const o={i,z,X:a[0],Y:a[1],s:a[2],sec:A,col,hx,w,
     r(c,x,y,ww,h){g.fillStyle=c;g.fillRect(a[0]+x*a[2],a[1]-(y+h)*a[2],ww*a[2]+.5,h*a[2]+.5)},
     m(c,...p){poly(c,...p.map(q=>[a[0]+q[0]*a[2],a[1]-q[1]*a[2]]))},
     e(c,x,y,rx,ry){g.fillStyle=c;g.beginPath();g.ellipse(a[0]+x*a[2],a[1]-y*a[2],max(.1,rx*a[2]),max(.1,ry*a[2]),0,0,7);g.fill()},
     glow(c,x,y,rx,ry=rx,k=.7){glowAt([a[0]+x*a[2],a[1]-y*a[2]],rx*a[2],c,k,ry*a[2])},
     text(t,c,x,y,size,wide){if(size*a[2]<5)return;g.fillStyle=c;g.textAlign='center';g.textBaseline='middle';g.font=`900 ${size*a[2]}px Overpass,"Trebuchet MS",sans-serif`;g.fillText(t,a[0]+x*a[2],a[1]-y*a[2],wide?wide*a[2]:undefined)},
-    y:x=>heightAt(A,x), off:(x,k)=>{const sx=a[0]+x*a[2];return sx<-k*a[2]||sx>W+k*a[2]}};
+    y:x=>heightAt(A,x), off:(x,k)=>{const sx=a[0]+x*a[2];return sx<-k*a[2]-MARGIN||sx>W+k*a[2]+MARGIN},get b(){DEEP=true;return b},seen};
+  const scenery=()=>{
   if(tun){if(!inTunnel(z-SEG))portal(o)}
   else{SCENE[w.id](o,w.loc,v=>w.loc>=v&&w.loc<v+SEG);
     if(w.loc>=140&&w.loc<140+SEG)gantry(o,'#6b3c1f','#ffffff',WORLDS[w.id].name,false,false,'w'+w.id);
     if(((z-560)%800+800)%800<SEG&&z>0)gantry(o,'#ffcb05','#14171c','Speed camera',true,false,'cam')}
   /* marker posts: small, close and regular, so you feel every metre go by */
   if(!tun&&i%5==0&&w.id!=SNOW&&r0<150)for(const m of[-1,1]){const x=m*8.55;o.r(o.hx('#f1f0ea'),x-.07,0,.14,.95);o.r(o.hx('#23262b'),x-.07,.66,.14,.2);o.r(m<0?'#ffffff':'#ff7a3c',x-.035,.7,.07,.11)}
+  };
+  if(lite&&!tun&&r0>[0,0,40,32,26][ECO]){o.seen=1;stamp(o,seen,scenery);g.globalAlpha=seen}else scenery();
   const mark=ROAD.marks.get(i);if(mark)gantry(o,mark.bg,mark.ink,mark.text,false,mark.flag,mark.ic);
   g.globalAlpha=1;
 }
@@ -271,7 +274,7 @@ function palm(o,x){
     g.fillStyle=k<4?lo:hi;g.beginPath();g.moveTo(tx,ty);g.quadraticCurveTo(tx+cos(a)*L*.55,ty+sin(a)*L*.9-.35*s,ex,ey);g.quadraticCurveTo(tx+cos(a)*L*.5,ty+sin(a)*L*.5+.25*s,tx,ty);g.fill()}
 }
 /* a solid block standing beside the road; paints roof, the side facing the road, then the front */
-function block(o,x0,x1,y0,h,dep,front,side,roof){
+function block(o,x0,x1,y0,h,dep,front,side,roof){DEEP=true;
   const z=o.z,Q=(x,y,k)=>P(x,y,z+k),inner=abs(x0)<abs(x1)?x0:x1;
   poly(roof,Q(x0,y0+h,0),Q(x1,y0+h,0),Q(x1,y0+h,dep),Q(x0,y0+h,dep));
   poly(side,Q(inner,y0,0),Q(inner,y0+h,0),Q(inner,y0+h,dep),Q(inner,y0,dep));
@@ -390,7 +393,7 @@ function ropeBridge(o){
 function birds(o,j){for(let k=0;k<5;k++){const x=((CLOCK*7+j*13+k*5.4)%90)-45,y=13.5+hash(j+k)*7+sin(CLOCK*3+k)*.5,f=sin(CLOCK*9+k*2)*.7;o.m(o.hx(pick2(j+k,['#e2362b','#2f7fb5','#f4b821'])),[x-1.2,y+f],[x,y],[x+1.2,y+f],[x+.1,y+.36],[x-.5,y+.3])}}
 
 /* ---- desert at night ---- */
-function pole(o){
+function pole(o){DEEP=true;
   const x=13,y=o.y(x)-.3,c=o.hx('#3a2f38'),z=o.z;o.r(c,x-.14,y,.28,9);o.r(c,x-1.3,y+8,2.6,.2);o.r(c,x-1,y+7.1,2,.16);
   g.strokeStyle=o.hx('#20273f');g.lineWidth=max(.5,.045*o.s);
   for(const d of[-1.2,1.2]){const a=P(x+d,y+8.3,z),m=P(x+d,y+7,z+20),b=P(x+d,y+8.3,z+40);g.beginPath();g.moveTo(a[0],a[1]);g.quadraticCurveTo(2*m[0]-(a[0]+b[0])/2,2*m[1]-(a[1]+b[1])/2,b[0],b[1]);g.stroke()}
@@ -471,7 +474,7 @@ function lanterns(o,j){
 }
 function neonArch(o){
   const X=o.X,Y=o.Y-1.6*o.s,s=o.s;for(const m of[-1,1])o.r(o.hx('#363b58'),m*10.3-.8,0,1.6,1.9);
-  NEON.forEach((c,k)=>{const r=(10.9-k*.75)*s;for(const [w,a] of[[1.5,.16],[.75,.28],[.24,1]]){g.globalAlpha=a*clear(o.z);g.strokeStyle=c;g.lineWidth=max(.8,w*s);g.beginPath();g.ellipse(X,Y,r*.95,r*1.02,0,PI,0);g.stroke()}});g.globalAlpha=clear(o.z);
+  NEON.forEach((c,k)=>{const r=(10.9-k*.75)*s;for(const [w,a] of[[1.5,.16],[.75,.28],[.24,1]]){g.globalAlpha=a*o.seen;g.strokeStyle=c;g.lineWidth=max(.8,w*s);g.beginPath();g.ellipse(X,Y,r*.95,r*1.02,0,PI,0);g.stroke()}});g.globalAlpha=o.seen;
 }
 function ferris(o){
   const x=52,y=27,r=21,s=o.s,X=o.X+x*s,Y=o.Y-y*s,t=calm?0:CLOCK*.12;o.m(o.hx('#3b4062'),[x-10,0],[x-.8,y],[x+.8,y],[x-8,0]);o.m(o.hx('#3b4062'),[x+10,0],[x+.8,y],[x-.8,y],[x+8,0]);
@@ -618,13 +621,13 @@ function drawLow(c,id,col){
   else{const seen=x<cx?1:-1;
     for(const [a,R] of[[m.zf,m.rf],[m.zr,m.rr]]){for(const e of[-1,1])poly('#121317',Q(e*(w/2-.02),0,a-R*.8),Q(e*(w/2-m.tw),0,a-R*.8),Q(e*(w/2-m.tw),R*1.5,a-R*.6),Q(e*(w/2-.02),R*1.5,a-R*.6));
       if(sc>6)for(const [k,cc] of[[1,'#141519'],[.66,tint('#aab0b7',.9)]]){const p=[];for(let i=0;i<10;i++){const t=i/10*PI*2;p.push(Q(seen*(w/2-.01),R+sin(t)*R*k,a+cos(t)*R*k))}poly(cc,...p)}}}
-  g.lineWidth=.7;const tiny=[1.5,2.5,6,9][ECO]/(sc*sc);
+  g.lineWidth=.7;const tiny=[1.5,2.5,5,6,8][ECO]/(sc*sc);
   for(const f of m.faces){
     if(f.a<tiny)continue;
     const p=f.v,a=Q(p[0][0],p[0][1],p[0][2]),b=Q(p[1][0],p[1][1],p[1][2]),e=Q(p[2][0],p[2][1],p[2][2]),d=Q(p[3][0],p[3][1],p[3][2]);
     if((e[0]-a[0])*(d[1]-b[1])-(e[1]-a[1])*(d[0]-b[0])>-.02)continue;
     const paint=f.mat=='paint',l=paint?tint(c.cop?(f.mid?'#f4f6f8':'#20252e'):col,f.k):f.mat=='tail'?(NITE>.4?'#ff4336':LOWCOL.tail):f.mat=='drl'||f.mat=='head'&&NITE>.3?'#ffffff':tint(LOWCOL[f.mat]||'#222',f.k+.15);
-    g.fillStyle=l;g.beginPath();g.moveTo(a[0],a[1]);g.lineTo(b[0],b[1]);g.lineTo(e[0],e[1]);g.lineTo(d[0],d[1]);g.closePath();g.fill();if(paint&&(!lite||sc>30)){g.strokeStyle=l;g.stroke()}}
+    g.fillStyle=l;g.beginPath();g.moveTo(a[0],a[1]);g.lineTo(b[0],b[1]);g.lineTo(e[0],e[1]);g.lineTo(d[0],d[1]);g.closePath();g.fill();if(paint&&(!lite||sc>12)){g.strokeStyle=l;g.stroke()}}
   if(c.t=='taxi')box(x,z+m.L*.45,.8,.35,1.42,1.7,'#fff3c4');
   const B=(e,y,cc,r)=>lightAt(Q(e*(w/2-.26),y,-.02),r*sc,cc),blink=c.blink>0||c.to!=c.lane&&c.to!=null;
   if(turn!=90)for(const e of[-1,1]){
@@ -657,7 +660,7 @@ function drawMine(){
   if(!tun)for(const e of tx?[-1,1]:[0])reflect(P(x+e*tx+off,0,z-.1),s,'#ff4a34');
   if(Studio.ok){const at=im=>im&&g.drawImage(im,p[0]-B.w*s,p[1]-(B.hi+bob)*s,B.w*2*s,(B.hi-B.lo)*s);for(const [m,o] of lit){g.globalAlpha=o;at(Studio.shot(a,m))}if(wx.dark>.05&&TUN<.95){g.globalAlpha=wx.dark*.4*(1-TUN);at(Studio.flat(a))}g.globalAlpha=1}
   else drawLow({x,z,lane:0},c.id,FIT.paint);
-  if(lamp||NITE>.4)for(const e of tx?[-1,1]:[0]){const q=P(x+e*tx+off,ty,z),r=(lamp?.62:.4)*s,h2=g.createRadialGradient(q[0],q[1],0,q[0],q[1],r);h2.addColorStop(0,lamp?'rgba(255,90,70,.95)':'rgba(255,70,50,.45)');h2.addColorStop(1,'rgba(255,50,30,0)');g.fillStyle=h2;g.fillRect(q[0]-r,q[1]-r,r*2,r*2)}
+  if(lamp||NITE>.4)for(const e of tx?[-1,1]:[0]){const q=P(x+e*tx+off,ty,z),r=(lamp?.62:.4)*s;if(lite){glowAt(q,r*1.25,lamp?'#ff5a46':'#ff4632',lamp?1:.6);continue}const h2=g.createRadialGradient(q[0],q[1],0,q[0],q[1],r);h2.addColorStop(0,lamp?'rgba(255,90,70,.95)':'rgba(255,70,50,.45)');h2.addColorStop(1,'rgba(255,50,30,0)');g.fillStyle=h2;g.fillRect(q[0]-r,q[1]-r,r*2,r*2)}
   if(G.burn)TONGUES=()=>{const ex=c.ex||[[.55,.3,.06]],o=g.globalCompositeOperation,deep='#'+mix(hex(FIT.fire),[235,60,20],.5).map(v=>round(v).toString(16).padStart(2,'0')).join('');for(const [ex0,ey] of ex)for(const e of ex0?[-1,1]:[0]){
     const X=x+e*ex0+off,n=1.5+random()*.9,a=P(X,ey,z-.02),s=a[2];
     /* a soft glow, then three tongues inside each other, each shorter and hotter */
@@ -675,6 +678,7 @@ function drawBonnet(){
 }
 function drawCoin(c){
   if(c.got)return;const p=P(c.x,1,c.z),s=p[2],t=calm?.8:abs(cos(CLOCK*3.4+c.z*.12)),q=P(c.x,0,c.z);
+  if(lite)return coinPic(c,p,q,s,t);
   g.globalAlpha=clear(c.z);g.fillStyle='rgba(20,10,30,.28)';g.beginPath();g.ellipse(q[0],q[1],.5*s*t+.1,.14*s,0,0,7);g.fill();
   const e=(c,r,x)=>{g.fillStyle=c;g.beginPath();g.ellipse(p[0]+x*s,p[1],r*s*max(t,.12),r*s,0,0,7);g.fill()};
   e('#b8790a',.68,.08);e('#ffc62e',.68,0);if(s>7){g.strokeStyle='#a86a06';g.lineWidth=max(.7,.12*s);for(const [y,r] of[[-.2,.15],[.18,.2]]){g.beginPath();g.ellipse(p[0],p[1]+y*s,r*s*max(t,.12),r*s,0,0,7);g.stroke()}}else e('#e59a14',.3,0);g.globalAlpha=1;
@@ -752,7 +756,8 @@ const seaFill=(e,ty)=>{if(S.sl>.5||S.sr>.5){const q=g.createLinearGradient(0,ty,
 const secs=[];
 /* paints the road from the horizon towards you. On slower phones the far ground is laid in longer pieces, always cut at the same places so that it does not flicker */
 function layRoad(n0,after){
-  const a=[99,40,20,14][ECO],c=[99,99,40,28][ECO];
+  if(lite)return layRoadLite(n0,after);
+  const a=ECO?40:99,c=99;
   for(let j=VIEW-1;j>=0;j--){
     const i=n0+j,span=j>=c?4:j>=a?2:1;let far=secs[j+1];
     if(span>1){
@@ -817,7 +822,7 @@ function draw(dt){
   const near=cz+(CAM.hood?1.3:2.5),one=c=>{
     if(c.me)return G.safe&&CLOCK*12%2<.8&&mode=='play'?0:drawMine();
     if((CAM.hood?c.z+(c.l||0):c.z)<near||c.z-cz>SIGHT*SEG)return;
-    if(c.coin)drawCoin(c);else if(c.draw)c.draw(c);else if(c.model&&c.z-cz<(lite?70:125))drawLow(c,c.model,c.c);else drawCar(c);
+    if(c.coin)drawCoin(c);else if(c.draw)c.draw(c);else{const full=()=>c.model&&c.z-cz<125?drawLow(c,c.model,c.c):drawCar(c);lite?drawCarPic(c,full):full()}
   };
   let k=0;while(k<all.length&&all[k].z>=(n0+VIEW)*SEG)k++;
   layRoad(n0,i=>{for(;k<all.length&&all[k].z>=i*SEG;k++)one(all[k])});
