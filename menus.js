@@ -11,7 +11,7 @@ const shownCfg=()=>{const c=shownCar();return U.view=='market'?(Save.own[c.id]||
 const press=(f,quiet)=>e=>{if(!quiet)Sound.tap();f(e)};
 
 function go(view){
-  if(view=='code')U.prev=U.view;U.view=view;U.try=U.item=null;if(view=='market'&&!CAR[U.look])U.look=Save.cur;if(view=='board')openBoard();if(view=='room')Net.refresh();if(view=='rivals'&&nextRival())U.foe=nextRival().id;
+  if(view=='code')U.prev=U.view;U.view=view;U.try=U.item=null;if(view=='market'&&!CAR[U.look])U.look=Save.cur;if(view=='board')openBoard();if(view=='room'){Net.refresh();Social.pulse()}setTimeout(Social.offer,300);if(view=='rivals'&&nextRival())U.foe=nextRival().id;
   paint();const s=el('sheet');s.classList.remove('in');void s.offsetWidth;s.classList.add('in');Studio.spin.idle=0;
 }
 function goBack(){Sound.tap();stopPreview();if(U.view=='code')go(U.prev||'home');else if(mode=='pause'){U.view='race';$('shell').hidden=true;$('panel').hidden=false;$('hud').hidden=false;setView(Save.set.cam);store();pausePage()}else go('home')}
@@ -60,8 +60,8 @@ const centre=row=>requestAnimationFrame(()=>{const o=row.querySelector('.on');if
 function homePage(){
   const m=MODES[Save.mode],w=startWorld(),best=Save.mode=='trial'?(Save.rec.trial?`Best ${(Save.rec.trial/1000).toFixed(2)} km`:''):Save.mode=='twoway'?(Save.rec.twoway?`Best ${num(Save.rec.twoway)}`:''):Save.mode=='relax'?'':Save.best?`Best ${num(Save.best)}`:'';
   const s=(v,i,t,tag)=>h('button',{onclick:press(()=>{if(v=='market')U.look=Save.cur;go(v)})},h('span',{'data-tag':tag},picto(i)),t),beaten=RIVALS.filter(r=>Save.riv[r.id]).length;
-  return [h('div',{class:'go'},h('button',{id:'play',class:'dir y',onclick:press(()=>start())},h('i',{class:'face'}),h('span',{},h('b',{},'Drive'),h('small',{},WORLDS[w].name),h('small',{class:'num'},clockText(HOUR[w])+(best?`. ${best}`:'')))),h('button',{class:'sign g mode','aria-label':`Mode: ${m.name}. Change mode or place`,onclick:press(()=>go('modes'))},picto(m.icon),h('span',{},m.name))),
-    h('button',{class:'sign g crew',onclick:press(()=>go('room'))},picto('friends'),h('b',{},Net.on?`Room ${Net.code}`:'Friends'),h('span',{},Net.on?`${Net.list.length} in the room`:'Live races and open world')),
+  return [h('div',{class:'go'},h('button',{id:'play',class:'dir y',onclick:press(()=>start(Lesson.wanted()?{mode:'lesson'}:undefined))},h('i',{class:'face'}),h('span',{},h('b',{},'Drive'),h('small',{},WORLDS[w].name),h('small',{class:'num'},clockText(HOUR[w])+(best?`. ${best}`:'')))),h('button',{class:'sign g mode','aria-label':`Mode: ${m.name}. Change mode or place`,onclick:press(()=>go('modes'))},picto(m.icon),h('span',{},m.name))),
+    h('button',{class:'sign g crew',onclick:press(()=>go('room'))},picto('friends'),h('b',{},Net.on?`Room ${Net.code}`:'Friends'),h('span',{},Net.on?`${Net.list.length} in the room`:Social.asks?`${Social.asks} ${Social.asks==1?'wants':'want'} to be friends`:Social.online?h('b',{class:'live'},`${Social.online} online`):'Live races and open world')),
     h('nav',{class:'services'},s('garage','garage','Garage'),s('market','market','Market'),s('missions','missions','Missions'),s('daily','daily','Daily',giftReady()?'Gift':null),s('rivals','rivals','Rivals',beaten&&beaten<RIVALS.length?`${beaten}/${RIVALS.length}`:null),s('board','board','Leaders'))];
 }
 function swapCar(d){queueMicrotask(()=>Net.refresh());const own=CARS.filter(k=>Save.own[k.id]),i=own.findIndex(k=>k.id==Save.cur);Save.cur=own[(i+d+own.length)%own.length].id;Sound.tap();keep(1);paint()}
@@ -157,6 +157,7 @@ function codePage(){
     h('section',{style:'margin-top:22px'},h('h3',{},'If the police come'),h('p',{},'Wild driving brings them out. While they chase you, your coins go into a pot. Get far enough away and you keep the pot plus a bonus. Stop, or run out of cars, and they take it.')))];
 }
 const codeLink=()=>h('button',{class:'cta quiet',onclick:press(()=>go('code'))},picto('close'),'How every stunt works');
+const lessonLink=()=>h('button',{class:'cta quiet',style:'margin-top:10px',onclick:press(()=>start({mode:'lesson'}))},picto('buttons'),'Show me how to drive');
 
 /* ---------- licence ---------- */
 function licencePage(){
@@ -286,7 +287,7 @@ function settingsPage(){
     h('section',{},h('h3',{},'Radio'),radio(),slider('music','music','Music volume','music',0,1,.05,pct,()=>Sound.levels()),slider('sfx','sound','Engine and effects','sfx',0,1,.05,pct,()=>Sound.levels())),
     h('section',{},h('h3',{},'Speedometer'),h('div',{class:'limits'},[['km','km/h'],['mi','mph']].map(([v,t])=>h('button',{class:s.unit==v?'on':'','aria-pressed':String(s.unit==v),onclick:press(()=>{s.unit=v;store();paint()})},h('i',{},t))))),
     h('section',{},h('h3',{},'Feel'),flip('shake','Camera shake','When you crash or trade paint','shake'),flip('buzz','Vibration','On phones that support it','buzz',()=>buzz(60))),
-    h('section',{},h('h3',{},'Graphics'),h('div',{class:'seg'},[['low','Low'],['medium','Medium'],['high','High'],['ultra','Ultra']].map(([v,t])=>h('button',{class:s.gfx==v?'on':'','aria-pressed':String(s.gfx==v),onclick:press(()=>{s.gfx=v;store();setGraphics();paint()})},t))),h('p',{class:'dim note'},{low:'Smoothest. Nearly as sharp, with fewer effects.',medium:'Balanced. Right for most phones.',high:'Sharper, with every effect.',ultra:'As sharp as your screen can show. For fast phones.'}[s.gfx])),h('section',{},codeLink()),Account.settings())];
+    h('section',{},h('h3',{},'Graphics'),h('div',{class:'seg'},[['low','Low'],['medium','Medium'],['high','High'],['ultra','Ultra']].map(([v,t])=>h('button',{class:s.gfx==v?'on':'','aria-pressed':String(s.gfx==v),onclick:press(()=>{s.gfx=v;store();setGraphics();paint()})},t))),h('p',{class:'dim note'},{low:'Smoothest. Nearly as sharp, with fewer effects.',medium:'Balanced. Right for most phones.',high:'Sharper, with every effect.',ultra:'As sharp as your screen can show. For fast phones.'}[s.gfx])),h('section',{},codeLink(),mode=='pause'?null:lessonLink()),Account.settings())];
 }
 
 /* ================= START UP ================= */

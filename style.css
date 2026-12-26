@@ -343,3 +343,19 @@ h3{font-size:18px;font-weight:900;line-height:1.2;margin:0 0 11px}
 .isheet .say{text-align:center;font-weight:800}
 @media(max-height:480px){#iway{top:calc(58px + var(--safe-t))}#icard,#isle.chasing #inote{top:calc(104px + var(--safe-t))}#ipop{top:44%}#imenu.round{place-items:start center}.isheet.one{gap:9px}.result{padding:9px 18px 6px}.result .pic{display:none}}
 @media(prefers-reduced-motion:reduce){#ipop.on,#icard.on{animation-timing-function:step-end}}
+
+/* ---------- friends, invites, leaderboard ---------- */
+.crew .live{font-size:14px;color:#c9ffd6}.crew .live:before{content:"";display:inline-block;width:9px;height:9px;margin-right:6px;border-radius:50%;background:#45d06a}
+.people .cta{width:auto;min-height:40px;padding:5px 15px 2px;font-size:16px}.people .cta.red{--c:var(--red);--k:#fff}.people li:has(.cta){padding-block:6px 5px}.people .off b{color:var(--dim)}.people .more{display:grid;place-items:center;width:40px;height:40px;margin:-6px -8px -5px 0;color:var(--dim)}.people .more .pic{width:15px;height:15px}
+.people .ask{grid-template-columns:24px 1fr auto}.people .ask>.pic{grid-row:1/3;width:24px;height:24px}.people .ask span{grid-column:2;white-space:normal}.people .ask b{align-self:end}.people .ask div{grid-column:3;grid-row:1/3;display:flex;gap:7px}
+.mates .pairin{margin-top:10px}.mates .pairin input{text-transform:none;letter-spacing:0}.mates .note{margin:8px 0}
+#invite{position:fixed;z-index:25;left:14px;right:14px;top:calc(14px + var(--safe-t));max-width:420px;margin:0 auto;display:grid;grid-template-columns:34px 1fr;align-items:center;gap:10px;padding:15px 16px 13px;font-size:19px;line-height:1.15;box-shadow:inset 0 0 0 3px var(--c),inset 0 0 0 5.500px var(--k),0 10px 30px #000a;animation:drop .35s cubic-bezier(.2,1.3,.4,1) both}#invite>.pic{width:34px;height:34px}#invite .pair{grid-column:1/3}#invite .cta{min-height:48px}
+@keyframes drop{from{transform:translateY(-140%)}}
+.tabs2{flex:none;display:flex;gap:4px;overflow:auto hidden;scrollbar-width:none;padding:10px 12px 0;border-bottom:3px solid var(--paint);touch-action:pan-x}.tabs2::-webkit-scrollbar{display:none}.tabs2 button{flex:none;min-height:46px;padding:6px 14px 2px;border-radius:9px 9px 0 0;font-size:16px;font-weight:800;color:var(--dim)}.tabs2 .on{background:var(--yellow);color:var(--ink)}
+.ranks .top .plate-no i{background:var(--yellow);color:var(--ink)}.ranks .p2 .plate-no i{background:#c9d1d6}.ranks .p3 .plate-no i{background:#d79a5b}
+
+/* ---------- the first drive ---------- */
+#teach{position:fixed;z-index:4;left:12px;right:12px;top:calc(118px + var(--safe-t));max-width:400px;margin:0 auto;display:grid;grid-template-columns:62px 1fr;align-items:center;gap:12px;padding:12px 14px 10px;--c:var(--blue);--k:#fff;text-align:left;pointer-events:none}#teach .diamond{width:58px;height:58px}#teach b{display:block;font-size:20px;line-height:1.1}#teach span{display:block;font-size:15px;font-weight:700;line-height:1.2;margin-top:2px;opacity:.92}
+#teach .dots{display:flex;gap:6px;margin-top:8px}#teach .dots i{flex:1;height:8px;border-radius:4px;background:#0005;overflow:hidden}#teach .dots u{display:block;height:100%;background:var(--yellow);transform:scaleX(0);transform-origin:left;transition:transform .15s}
+body.teach :is(#mini,#hour){visibility:hidden}#teach button{position:absolute;right:0;top:calc(100% + 8px);padding:9px 16px 6px;border-radius:8px;background:#1b1e23d0;color:#fff;font-size:15px;font-weight:800;pointer-events:auto}#teach.in{animation:drop .35s cubic-bezier(.2,1.2,.4,1) both}
+@media(max-height:480px){#teach{top:10px;left:150px;right:150px;grid-template-columns:1fr;padding:8px 14px 7px}#teach .diamond{display:none}#teach b{font-size:17px}}

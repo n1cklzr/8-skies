@@ -7,7 +7,7 @@ const PAY={
   close:['Close pass',2],razor:['Razor pass',4],truck:['Truck squeeze',3],needle:['Split two cars',12],gap:['Through the gap',5],head:['Head-on pass',8],
   dodge:['Last second dodge',6],sling:['Slingshot',5],shoulder:['Shoulder pass',3],weave:['Weaver',6],triple:['Triple overtake',3],shred:['Traffic shredder',8],
   fast:['Flat out',4],line:['Perfect coin line',4],clean:['Clean kilometre',8],zone:['New world',10],cam:['Speed camera',0],draft:['Slipstream',1],wrong:['Wrong side of the road',1],
-  coin:['Coins picked up',1],cop:['Police car wrecked',10],block:['Roadblock beaten',14],spikes:['Spikes dodged',8],escape:['Escaped the police',0],check:['Checkpoint',8],goal:['Daily challenge',0],mission:['Missions',0]
+  coin:['Coins picked up',1],cop:['Police car wrecked',10],block:['Roadblock beaten',14],spikes:['Spikes dodged',8],escape:['Escaped the police',0],check:['Checkpoint',8],goal:['Daily challenge',0],mission:['Missions',0],lesson:['First lesson',0]
 };
 const PAINT=['#f2f0ea','#2e7fb8','#f0b429','#3b4048','#6fae9e','#d8794a','#a9b4bd','#8e2f3c','#4a6b8a','#e9e4d6'];
 const STREET=['pip','pip','dart','nami','nami','yoru','meister','meister','konsul','bison','arc','mesa','fjell'];
@@ -38,7 +38,8 @@ function begin(run={}){
   if(M.ready)G.count=3.3;else G.v=D.top*.62;
   if(RUN.mode=='trial'){G.clock=34;checkpoint(G.z+CHECK)}
   if(rv){const c=CAR[rv.car];G.riv={model:rv.car,c:rv.paint,tag:rv.name,x:4.3,tx:4.3,z:G.z,w:c.W,l:c.L,now:0,top:rv.speed,think:0,lane:0,style:rv.style,gas:0,rest:5};G.x=0;overhead(G.z0+line(),'Finish',1)}
-  if(crew)grid();else for(let z=G.z+90;z<G.z+320;z+=rv?64:42)spawn(z);
+  Lesson.stop();if(RUN.mode=='lesson')Lesson.begin();
+  if(crew)grid();else if(!Lesson.on)for(let z=G.z+90;z<G.z+320;z+=rv?64:42)spawn(z);
   keys={};swipe.to=G.x;tilt.zero=null;
 }
 /* a race with friends: places on the grid, and traffic that is the same on every phone because it is worked out from the same seed */
@@ -99,7 +100,7 @@ const jolt=v=>{shake=calm||!Save.set.shake?0:max(shake,v)},buzz=ms=>{if(Save.set
 /* while the police are after you, coins go into a pot that you only keep if you get away */
 function earn(k,c,points){const l=G.log[k]??={n:0,c:0};l.n++;l.c+=c;if(G.star)G.hot+=c;else G.coins+=c;G.score+=points??c*10}
 function stunt(k,label,base){
-  G.chain++;G.chainT=4.5;G.stunts++;
+  G.chain++;G.chainT=4.5;G.stunts++;Lesson.did(k);
   const b=base??PAY[k][1],w=max(1,b*multi()*extra()*D.bonus),c=share(w);
   earn(k,c,round(w)*32);G.nos=min(1,G.nos+.07+min(w,300)*.001);feed(label||PAY[k][0],c,c>=10,0,k=='zone'?'w'+G.world:k,k=='zone');Sound.stunt(480+min(G.chain,14)*45,b>=8);
   if(['close','razor','truck'].includes(k))tally('close');if(MISSIONS[k]&&k!='close')tally(k);
@@ -276,7 +277,7 @@ function update(raw){
   }
   cars=cars.filter(c=>c.z>G.z-30&&c.z<G.z+440);
   const front=cars.reduce((m,c)=>c.on?m:max(m,c.z),G.z+80),spread=RUN.mode=='rival'?62:max(24,47-far()/300);
-  if(RUN.mode!='friends')if(front<G.z+320-spread||random()<dt*(RUN.mode=='rival'?.15:.5))spawn(G.z+320);
+  if(Lesson.on)Lesson.tick(raw);else if(RUN.mode!='friends')if(front<G.z+320-spread||random()<dt*(RUN.mode=='rival'?.15:.5))spawn(G.z+320);
   if(ROAD.two&&(G.nextOn-=dt)<0){G.nextOn=.75+random()*max(.7,2-far()/5000);if(!inTunnel(G.z+335)&&!barrier(G.z+335))cars.push(vehicle(G.z+335,0,true,true))}
 
   G.score+=G.v*dt*(G.burn?2:1);
@@ -328,7 +329,7 @@ function move(dt){
 }
 function crash(c){
   if(G.safe)return;const d=G.x<c.x?-1:1,M=rules();c.hit=true;if(c.v){c.v*=c.on?.2:1;c.now=max(0,c.now)+9}
-  if(RUN.mode=='relax'){G.safe=.7;G.v=max(14,G.v*.62);G.push=d*5;Sound.thud();burst((G.x+c.x)/2,.7,G.z+3,6);feed('Bump',0,0,0,'crash');return}
+  if(RUN.mode=='relax'||Lesson.on){G.safe=.7;G.v=max(14,G.v*.62);G.push=d*5;Sound.thud();burst((G.x+c.x)/2,.7,G.z+3,6);feed('Bump',0,0,0,'crash');return}
   if(G.pow.shield>0){G.pow.shield=0;G.safe=1.3;G.push=d*4;G.v*=.85;Sound.thud();burst(G.x,1,G.z+3,18,'#78cdff');jolt(.5);feed('Shield saved you',0,1,0,'shield');return}
   G.safe=1.8;G.chain=0;G.hitKm=true;jolt(1);G.v=c.on?5:max(8,max(0,c.now-9)*.6);G.x=clamp(G.x+d*.7,-7,7);swipe.to=G.x;
   burst((G.x+c.x)/2,.7,G.z+3,24);Sound.crash();buzz(120)
@@ -372,7 +373,7 @@ function friendsResult(){
       G.prize?h('div',{class:'sum'},h('span',{},'Prize money'),h('b',{class:'num'},coin(),num(G.prize))):h('p',{class:'txt'},over?'':'Waiting for the others to finish.')),
     h('div',{class:'stack'},h('button',{class:'cta',id:'again',onclick:press(()=>Room.back())},picto('friends'),'Back to the room')));
 }
-const NOT_SHOWN={coin:'coin',draft:'draft',check:'check_',mission:'mission',goal:'daily'};
+const NOT_SHOWN={lesson:'check',coin:'coin',draft:'draft',check:'check_',mission:'mission',goal:'daily'};
 function results({title,line,lost,prize,got}){
   show('done');const fine=title=='Busted',item=(ic,t,n,v,cls)=>h('li',{class:cls||''},h('span',{},picto(ic),t),n?h('span',{},'×'+n):null,h('u'),h('b',{},v));
   const rows=Object.entries(G.log).filter(([,v])=>v.c).sort((a,b)=>b[1].c-a[1].c),top=rows.slice(0,prize?4:5).map(([k,v])=>item(NOT_SHOWN[k]||k,PAY[k][0],v.n,num(v.c))),rest=rows.slice(prize?4:5).reduce((n,[,v])=>n+v.c,0);
@@ -401,7 +402,7 @@ function start(run){wholeScreen();
   const hint=RUN.mode=='friends'?['First to the finish wins','friends']:RUN.mode=='rival'?[RUN.foe.wins&&!Save.riv[RUN.foe.id]?`Win ${RUN.row+1} of ${RUN.foe.wins} in a row`:`Beat ${RUN.foe.name} to the finish`,'rival']:RUN.mode=='daily'?[RUN.daily.text,'daily']:RUN.mode=='trial'?['Reach the checkpoint in time','trial']:RUN.mode=='twoway'?['Left lane is oncoming','twoway']:!Save.best?[Save.set.steer=='swipe'?'Slide your finger to steer':Save.set.steer=='tilt'?'Tilt to steer':'Hold the arrows to steer',Save.set.steer]:null;
   if(hint)setTimeout(()=>mode=='play'&&feed(hint[0],0,1,0,hint[1]),500);
 }
-function toMenu(view){if(G&&mode=='pause'){G.hot=0;bank()}show('idle');$('feed').textContent='';Sound.drive(null);freshMissions();go(view||'home')}
+function toMenu(view){Lesson.stop();if(G&&mode=='pause'){if(RUN.mode=='lesson')Save.st.lesson=1;G.hot=0;bank()}show('idle');$('feed').textContent='';Sound.drive(null);freshMissions();go(view||'home')}
 function pausePage(){
   $('card').replaceChildren(h('div',{class:'parked'},h('div',{class:'sq'},picto('parked')),h('div',{},h('h2',{id:'ttl'},'Parked'),h('p',{},`${WORLDS[worldAt(G.z)].name}, ${clockText(hourAt(G.z))}. `,G.pals?'The race goes on without you!':G.star?`The police are after you: ${num(G.hot)} coins at risk.`:`${num(G.coins)} coins so far.`))),
     h('div',{class:'stack'},h('button',{class:'cta',id:'again',onclick:press(resume)},picto('up'),'Drive on'),

@@ -160,15 +160,15 @@ const Room=(()=>{
     if(!Net.on){
       const name=h('input',{id:'nick',maxlength:14,autocomplete:'off',placeholder:'Your name',value:Save.nick,'aria-label':'Your name'}),codeIn=h('input',{id:'code',maxlength:4,autocomplete:'off',autocapitalize:'characters',spellcheck:'false',placeholder:'ABCD','aria-label':'Room code',value:typed,oninput:e=>{typed=e.target.value}});
       name.value=Save.nick;codeIn.value=typed;
-      return [h('div',{class:'body room'},h('p',{class:'dim'},'Play cops and robbers, race your friends live, or drive around one huge island together. One of you makes a room and the others join with its code.'),
+      return [h('div',{class:'body room'},Social.ready?null:h('p',{class:'dim'},'Play cops and robbers, race your friends live, or drive around one huge island together. One of you makes a room and the others join with its code.'),...Social.page(),
         Account.name?null:h('section',{},h('h3',{},'Your name'),plate('8',name)),
-        h('section',{},h('h3',{},'Join a friend'),h('form',{class:'pairin',onsubmit:e=>{e.preventDefault();Sound.tap();name.blur();codeIn.blur();if(named())Net.join(typed)}},plate('#',codeIn),h('button',{class:'cta',disabled:Net.busy},'Join'))),say),
+        h('section',{},h('h3',{},'Join with a code'),h('form',{class:'pairin',onsubmit:e=>{e.preventDefault();Sound.tap();name.blur();codeIn.blur();if(named())Net.join(typed)}},plate('#',codeIn),h('button',{class:'cta',disabled:Net.busy},'Join'))),say),
         h('div',{class:'foot'},h('button',{class:'cta',disabled:Net.busy,onclick:press(()=>{if(named())Net.make()})},picto('friends'),'Make a room'))];
     }
     const l=Net.list,g=Net.game,more=l.length>1,old=l.find(p=>!p.can),seg=(list,cur,f)=>h('div',{class:'seg'},list.map(([v,t])=>h('button',{class:v===cur?'on':'','aria-pressed':String(v===cur),onclick:press(()=>{f(v);paint()})},t)));
-    const people=h('ul',{class:'people'},l.map(p=>h('li',{style:`--p:${PCOL[p.id]}`},h('i'),h('b',{},p.name+(p.id==Net.me?' (you)':'')),h('span',{},`${CAR[p.car].name}, level ${p.lvl}`),p.id==0?h('em',{},'Host'):null)));
+    const people=h('ul',{class:'people'},l.map(p=>h('li',{style:`--p:${PCOL[p.id]}`},h('i'),h('b',{},p.name+(p.id==Net.me?' (you)':'')),h('span',{},`${CAR[p.car].name}, level ${p.lvl}`),p.id!=Net.me&&Social.ready&&/^[A-Za-z0-9_]{3,14}$/.test(p.name)&&!Social.mate(p.name)?h('button',{class:'cta quiet',onclick:press(()=>Social.ask(p.name))},'Add friend'):p.id==0?h('em',{},'Host'):null)));
     return [h('div',{class:'body room'},h('div',{class:'codebox'},h('small',{},'Room code'),h('strong',{},Net.code),h('button',{class:'cta quiet',onclick:press(share)},'Send it to friends')),say,
-      h('section',{},h('h3',{},`In the room: ${l.length} of 8`),people),
+      h('section',{},h('h3',{},`In the room: ${l.length} of 8`),people),l.length<8?Social.page():null,
       Net.host?h('section',{},h('h3',{},'Cops and robbers'),h('p',{class:'dim note',style:'margin:0 0 10px'},'One of you is the police, the others rob the city. Everybody gets a turn, and all cars are equally fast.'),seg(Chase.LENGTHS,round,v=>round=v),
           h('button',{class:'cta chase',disabled:!more||!!old,onclick:press(()=>Chase.start(round))},picto('cop'),'Start the chase'),old?h('p',{class:'dim note'},`${old.name} has an older version of the game. Close it and open it twice.`):null):null,
       Net.host?h('section',{},h('h3',{},'Race'),h('div',{class:'raceset'},h('label',{},'Start in',h('select',{onchange:e=>{world=+e.target.value},'aria-label':'Where to race'},ORDER.map(w=>{const o=h('option',{value:String(w)},WORLDS[w].name);o.selected=w==world;return o})))),seg(LONG,dist,v=>dist=v),

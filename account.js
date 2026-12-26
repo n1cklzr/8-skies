@@ -93,5 +93,7 @@ const Account=(()=>{
     addEventListener('online',sync);setInterval(()=>{if(!document.hidden&&!(live&&me.dirty))sync()},45000);
     document.addEventListener('visibilitychange',()=>{if(document.hidden)push();else sync()});addEventListener('pagehide',push);
   }
-  return {start,changed,settings,get active(){return active},get name(){return active&&me?me.name:''},get live(){return live},push};
+  /* a player_ function for somebody who is logged in, used by friends.js */
+  const call=(what,o)=>me&&live?ask(what,{p_token:me.token,...o}).catch(e=>{if(e.code=='session')out(KICKED);throw e}):Promise.reject(fail('offline'));
+  return {start,changed,settings,call,get active(){return active},get name(){return active&&me?me.name:''},get live(){return live},push};
 })();
