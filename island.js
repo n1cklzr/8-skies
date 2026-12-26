@@ -372,7 +372,7 @@ const Island=(()=>{
   const COINS=[],taken=new Map();
   function mint(){if(COINS.length)return;for(const r of roads){const e=r.street?24:46;for(let i=r.id*5%e+4;i<r.x.length-6;i+=e){const side=((i*7+r.id)%3-1)*r.w*.28;for(let k=0;k<5;k++){const q=(i+k)%r.x.length;COINS.push([r.x[q]-r.tz[q]*side,r.y[q]+1,r.z[q]+r.tx[q]*side])}}}}
   let nearCoins=[],coinT=0;
-  function collect(){for(const i of nearCoins){const c=COINS[i];if(taken.has(i))continue;if((c[0]-me.x)**2+(c[2]-me.z)**2<7&&abs(c[1]-1-me.y)<3){taken.set(i,clock);earned+=2;me.nos=min(1,me.nos+.04);addCoins(2);Sound.coin(3);put('icoins',num(Save.coins))}}}
+  function collect(){for(const i of nearCoins){const c=COINS[i];if(taken.has(i))continue;if((c[0]-me.x)**2+(c[2]-me.z)**2<7&&abs(c[1]-1-me.y)<3){taken.set(i,clock);earned+=1;me.nos=min(1,me.nos+.04);addCoins(1);Sound.coin(3);put('icoins',num(Save.coins))}}}
   function coinage(){if((coinT-=1)<0){coinT=20;nearCoins=[];for(let i=0;i<COINS.length;i++){const c=COINS[i];if(abs(c[0]-me.x)<260&&abs(c[2]-me.z)<260)nearCoins.push(i)}for(const [i,t] of taken)if(clock-t>150)taken.delete(i)}
     const M=coinage.m||=new T.Matrix4(),q=coinage.q||=new T.Quaternion(),e=coinage.e||=new T.Euler(),p=coinage.p||=new T.Vector3(),o=coinage.o||=new T.Vector3(1,1,1);let n=0;for(const i of nearCoins){if(taken.has(i)||n>=90)continue;const c=COINS[i];e.set(0,clock*2.6+i,0);M.compose(p.set(c[0],c[1]+.15,c[2]),q.setFromEuler(e),o);coinsMesh.setMatrixAt(n++,M)}coinsMesh.count=n;coinsMesh.instanceMatrix.needsUpdate=true}
 

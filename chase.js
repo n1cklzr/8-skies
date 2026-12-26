@@ -3,7 +3,7 @@
    what happened to them (claim) and it sends the state of the round to all (Net.share). One round follows another until everybody was police. */
 'use strict';
 const Chase=(()=>{
-  const AREA=[760,400],HEAD=5,EDGE=5,STUN=3,SEEN=320,PAY={bag:50,free:200,caught:150,all:100,win:250},LENGTHS=[[120,'2 minutes'],[240,'4 minutes']];
+  const AREA=[760,400],HEAD=5,EDGE=5,STUN=3,SEEN=320,PAY={bag:15,free:70,caught:50,all:35,win:90},LENGTHS=[[120,'2 minutes'],[240,'4 minutes']];
   /* all cars are the same here, so that it is about driving; the police are a little quicker */
   const SPEC={robber:{top:46,acc:17,brk:36,lat:13,boost:15,drain:.34},police:{top:49,acc:19,brk:36,lat:13,boost:15,drain:.34}},TINT={robber:'#ffcb05',police:'#4aa3ff'};
   const now=()=>performance.now(),zeros=()=>Array(8).fill(0),dist=(a,b,c,d)=>Math.hypot(a-c,b-d);
