@@ -48,7 +48,7 @@ const Tricks=(()=>{
   function hit(v){if(pot>150&&v<-6){pot=time=links=0;mult=1;show('Crash!','Drift lost',1);flash('bad')}else if(v<-6)pot=0}
 
   /* ================= JUMPS ================= */
-  function takeOff(me){const r=onRamp(me);fly={x:me.x,z:me.z,t:0,r,h:me.y};if(r){const g=21,drop=r.H,t=(me.vy+Math.sqrt(me.vy**2+2*g*drop))/g;fly.long=t;if(t>1.15&&!Chase.on){slowT=.95;swing=Math.random()<.5?1:-1}Sound.whoosh?.()}}
+  function takeOff(me){const r=onRamp(me);fly={x:me.x,z:me.z,t:0,r,h:me.y};if(r){const g=21,drop=r.H,t=(me.vy+Math.sqrt(me.vy**2+2*g*drop))/g;fly.long=t;if(t>1.15&&!Island.busy){slowT=.95;swing=Math.random()<.5?1:-1}Sound.whoosh?.()}}
   const onRamp=me=>{for(const r of cells.get(key(Math.floor(me.x/CELL),Math.floor(me.z/CELL)))||[]){const dx=me.x-r.x,dz=me.z-r.z,u=dx*r.tx+dz*r.tz;if(u>-2&&u<r.L+6&&Math.abs(dx*-r.tz+dz*r.tx)<r.w/2+2)return r}return null};
   function land(me,ok=true){const f=fly;fly=null;slowT=0;swing=0;if(!f)return;const d=Math.hypot(me.x-f.x,me.z-f.z);if(!ok||d<(f.r?14:32)||f.t<.5)return;
     let k=1;if(f.r){const was=back.get(f.r.id);k=was!=null&&W().clock-was<75?.25:1;back.set(f.r.id,W().clock)}
@@ -60,7 +60,7 @@ const Tricks=(()=>{
     beat++;if(slowT>0){slowT-=dt;slow+=((calm?.6:.32)-slow)*Math.min(1,dt*9)}else slow+=(1-slow)*Math.min(1,dt*5);
     if(fly)fly.t+=dt*slow;
     /* drifting: points grow with speed and angle, and faster the longer it lasts */
-    const d=me.drift;if(d&&!Chase.on&&d.t>.25){if(rest<0){rest=0;if(pot>0)links++}rest=0;time+=dt;pot+=Math.hypot(me.vx,me.vz)*Math.min(1,d.beta)*12*mult*dt;mult=Math.min(6,1+Math.floor(time/2)+Math.min(2,links));if(pot>40)show(num(pot),'Drift',mult)}
+    const d=me.drift;if(d&&!Island.busy&&d.t>.25){if(rest<0){rest=0;if(pot>0)links++}rest=0;time+=dt;pot+=Math.hypot(me.vx,me.vz)*Math.min(1,d.beta)*12*mult*dt;mult=Math.min(6,1+Math.floor(time/2)+Math.min(2,links));if(pot>40)show(num(pot),'Drift',mult)}
     else if(pot>0){rest-=dt;if(rest<-1.5)bankDrift()}
     if(gone>0&&(gone-=dt)<=0){const e=$('itrick');if(e&&!pot)e.className=''}
     smoke(dt,me);treasure(dt,me);watch(me);
@@ -82,7 +82,7 @@ const Tricks=(()=>{
   /* ---- treasures ---- */
   function treasure(dt,me){
     if(!chest)return;if(beat%15==0||!near){near=null;let d=1e9;for(const c of chests){if(Save.tr.includes(c.id))continue;const q=Math.hypot(c.x-me.x,c.z-me.z);if(q<d){d=q;near=c}}if(near){near.d=d;near.y??=W().floorAt(near.x,near.z).y}}
-    chest.visible=!!near&&near.d<420&&!Chase.on;if(!chest.visible)return;if(near.d<140)near.y=W().floorAt(near.x,near.z).y;const t=W().clock;chest.position.set(near.x,near.y+.25+Math.abs(Math.sin(t*2.6))*.35,near.z);chest.children[0].rotation.y=t*1.3;
+    chest.visible=!!near&&near.d<420&&!Island.busy;if(!chest.visible)return;if(near.d<140)near.y=W().floorAt(near.x,near.z).y;const t=W().clock;chest.position.set(near.x,near.y+.25+Math.abs(Math.sin(t*2.6))*.35,near.z);chest.children[0].rotation.y=t*1.3;
     if(Math.hypot(near.x-me.x,near.z-me.z)<5&&Math.abs(near.y-me.y)<4)open(near)
   }
   function open(c){Save.tr.push(c.id);near=null;const n=got(),extra=PRIZES[n]||0,x=pay(40+extra);tally('chest');show(`${n} of ${MOST}`,extra?`Treasure ${n}! +${x}`:`Treasure! +${x}`,1);flash('best');Sound.cash();buzz(60);secret();keep(1)}
@@ -103,7 +103,7 @@ const Tricks=(()=>{
     if(!Save.rec.drift&&Net.game.kind!='cops')setTimeout(()=>{if(box==b&&!pot)Island.note('Tap Brake in a bend to drift')},9000)}
   function end(){for(const p of puffs){p.s.removeFromParent();p.s.material.dispose()}tex?.dispose();for(const o of[marks,chest])if(o){o.removeFromParent();o.traverse(e=>{e.geometry?.dispose();e.material?.dispose()})}puffs=[];marks=chest=tex=null;if(pot>150)bankDrift();pot=0;box=null}
   /* the maps */
-  function draw(q,at,k,big){if(Chase.on)return;const me=W().me;q.save();q.textAlign='center';q.textBaseline='middle';
+  function draw(q,at,k,big){if(Island.busy)return;const me=W().me;q.save();q.textAlign='center';q.textBaseline='middle';
     for(const r of ramps){if(r.k<2&&(big||r.k<1))continue;const [x,y]=at(r.x,r.z),s=big?9:r.k>1?11:7;q.save();q.translate(x,y);q.rotate(Math.atan2(r.tx,-r.tz));q.fillStyle='#ffcb05';q.strokeStyle='#14171c';q.lineWidth=big?3:3.500;q.beginPath();q.moveTo(-s*.7,s*.7);q.lineTo(0,-s*.8);q.lineTo(s*.7,s*.7);q.closePath();q.stroke();q.fill();q.restore()}
     for(const c of cams){const [x,y]=at(c.x,c.z),s=big?4:5;q.fillStyle='#14171c';q.fillRect(x-s-1.5,y-s-1.5,s*2+3,s*2+3);q.fillStyle=Save.cams[c.id]?'#7bd94a':'#e8f4ff';q.fillRect(x-s,y-s,s*2,s*2)}
     for(const c of chests){const f=Save.tr.includes(c.id);if(big?!f:f||Math.hypot(c.x-me.x,c.z-me.z)>430)continue;const [x,y]=at(c.x,c.z),s=big?5:9;q.fillStyle='#14171c';q.beginPath();q.arc(x,y,s+2,0,7);q.fill();q.fillStyle=f?'#b98d45':'#ffcb05';q.beginPath();q.arc(x,y,s,0,7);q.fill();if(!f){q.fillStyle='#14171c';q.font='900 14px Overpass,sans-serif';q.fillText('?',x,y+1)}}q.restore()}

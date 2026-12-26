@@ -38,7 +38,7 @@ function begin(run={}){
   if(M.ready)G.count=3.3;else G.v=D.top*.62;
   if(RUN.mode=='trial'){G.clock=34;checkpoint(G.z+CHECK)}
   if(rv){const c=CAR[rv.car];G.riv={model:rv.car,c:rv.paint,tag:rv.name,x:4.3,tx:4.3,z:G.z,w:c.W,l:c.L,now:0,top:rv.speed,think:0,lane:0,style:rv.style,gas:0,rest:5};G.x=0;overhead(G.z0+line(),'Finish',1)}
-  if(RUN.mode=='boss')Chiefs.begin();Chiefs.draw();
+  $('chat').hidden=RUN.mode!='friends';Talk.close();if(RUN.mode=='boss')Chiefs.begin();Chiefs.draw();
   Lesson.stop();if(RUN.mode=='lesson')Lesson.begin();
   if(crew)grid();else if(!Lesson.on)for(let z=G.z+90;z<G.z+320;z+=rv||G.boss?64:42)spawn(z);
   keys={};swipe.to=G.x;tilt.zero=null;
@@ -418,7 +418,7 @@ function nextView(){const k=Object.keys(CAMS);setView(k[(k.indexOf(Save.set.cam)
 /* four levels: how sharp the picture is, and how much is left out. The names are the ones on the settings page */
 const GRADE={low:3,medium:1,high:0,ultra:0};
 function setGraphics(){if(!(Save.set.gfx in GRADE))Save.set.gfx='medium';setEco(Save.set.gfx);if(U.view=='race'){size();filmCar(MINE,FIT);dirty=true}}
-$('pause').onclick=pause;$('camera').onclick=()=>{nextView();feed(`${CAM.name} camera`,0,0,0,'camera')};
+$('pause').onclick=pause;$('chat').onclick=()=>Talk.open();$('camera').onclick=()=>{nextView();feed(`${CAM.name} camera`,0,0,0,'camera')};
 /* one still from each camera, for the settings page. The race, if there is one, is put back exactly as it was */
 function filmPreview(k,w,h2){
   const was=[G,MINE,FIT,D,cars,coins,things,sparks,CAM,sharp,CLOCK,{...wx},TUN,flash,fade,shake];G=fresh();MINE=myCar();FIT=myCfg();D=driveOf(MINE,FIT);coins=[];things=[];sparks=[];wx.kind='clear';wx.flash=0;
@@ -550,6 +550,6 @@ function frame(t){
   sing();
   requestAnimationFrame(frame);
 }
-$('sl').append(picto('buttonL'));$('sr').append(picto('buttonR'));$('nos').insertBefore(picto('nos'),$('nlabel'));$('camera').append(picto('camera'));$('pause').append(picto('parked'));
+$('sl').append(picto('buttonL'));$('sr').append(picto('buttonR'));$('nos').insertBefore(picto('nos'),$('nlabel'));$('camera').append(picto('camera'));$('chat').append(picto('chat'));$('pause').append(picto('parked'));
 document.fonts?.load?.('900 20px Overpass').then(()=>{SET.label='';if(U.view!='race')paint()}).catch(()=>{});
 setGraphics();paint();keep();onStore=Account.changed;Account.start();if(window.THREE)on3D();requestAnimationFrame(frame);

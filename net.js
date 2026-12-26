@@ -13,10 +13,12 @@ const Net=(()=>{
     const c=CAR[id]||CAR.pip,b=newCfg(c),o=k&&typeof k=='object'?k:{},col=(v,d)=>/^#[0-9a-f]{6}$/i.test(v)?v:d,int=(v,d,m)=>Number.isInteger(v)&&v>=0&&v<=m?v:d,one=(v,l,d)=>l.includes(v)?v:d;
     return {car:c.id,cfg:{...b,paint:col(o.paint,b.paint),fin:one(o.fin,['gloss','metal','pearl','matte','chrome'],'gloss'),rim:int(o.rim,b.rim,RIMS.length-1),rimC:col(o.rimC,b.rimC),cal:col(o.cal,b.cal),wing:one(o.wing,WINGS.map(w=>w[0]),'stock'),drop:int(o.drop,0,2),tint:int(o.tint,0,3),glow:o.glow?col(o.glow,''):'',stripe:text(o.stripe,12)||b.stripe,stripeC:col(o.stripeC,b.stripeC),fire:col(o.fire,b.fire)}};
   }
-  const self=()=>{const {has,up:u,...k}=myCfg();return {name:Save.nick||'Driver',car:Save.cur,cfg:k,lvl:level(),can:1}};
-  const person=(id,o)=>{const c=cleanCar(o?.car,o?.cfg);return {id,name:text(o?.name,14)||'Driver',...c,lvl:fine(o?.lvl)?Math.max(1,Math.min(60,o.lvl|0)):1,fin:fine(o?.fin)?o.fin:0,rtt:fine(o?.rtt)?o.rtt:0,can:o?.can?1:0,look:c.car+JSON.stringify(c.cfg)}};
+  const self=()=>{const {has,up:u,...k}=myCfg();return {name:Save.nick||'Driver',car:Save.cur,cfg:k,lvl:level(),can:2}};
+  const person=(id,o)=>{const c=cleanCar(o?.car,o?.cfg);return {id,name:text(o?.name,14)||'Driver',...c,lvl:fine(o?.lvl)?Math.max(1,Math.min(60,o.lvl|0)):1,fin:fine(o?.fin)?o.fin:0,rtt:fine(o?.rtt)?o.rtt:0,can:fine(o?.can)?Math.max(0,Math.min(9,o.can|0)):0,look:c.car+JSON.stringify(c.cfg)}};
   /* keeps what is known about somebody's movements when their details change */
   const put=p=>{const was=players.get(p.id);if(was){p.last=was.last;p.off=was.off;p.seen=was.seen}players.set(p.id,p)};
+  /* small things that happen between two phones: a message, a hit, a kick. Numbers only, and only sensible ones */
+  const event=m=>{const tri=v=>Array.isArray(v)&&v.length==3&&v.every(x=>fine(x)&&Math.abs(x)<200);if(m.k=='say')return Number.isInteger(m.i)&&m.i>=0&&m.i<8?{k:'say',i:m.i}:null;if(m.k=='bump')return Number.isInteger(m.to)&&fine(m.x)&&fine(m.z)&&fine(m.s)?{k:'bump',to:m.to,x:m.x,z:m.z,s:m.s}:null;if(m.k=='kick')return tri(m.p)&&tri(m.v)?{k:'kick',p:m.p,v:m.v}:null;return null};
   const send=(c,m)=>{try{if(c&&c.open)c.send(m)}catch{}};
   const all=m=>{for(const l of links.values())send(l.c,m)};
   const roster=()=>[...players.values()].map(({id,name,car,cfg,lvl,fin,rtt,can})=>({id,name,car,cfg,lvl,fin,rtt,can}));
@@ -64,7 +66,8 @@ const Net=(()=>{
       else if(m.t=='who'){const p=person(id,m.who);p.fin=players.get(id)?.fin||0;put(p);spread()}
       else if(m.t=='fin'&&m.n===game.n&&game.kind=='race'&&fine(m.ms)&&m.ms>0){const p=players.get(id);if(p&&!p.fin){p.fin=m.ms;spread()}}
       else if(m.t=='honk'){Room.honk(id);for(const [k,o] of links)if(k!=id)send(o.c,{t:'honk',id})}
-      else if(m.t=='claim'&&m.n===game.n)Chase.claim(id,m);
+      else if(m.t=='claim'&&m.n===game.n)(game.kind=='cops'?Chase:Party).claim(id,m);
+      else if(m.t=='ev'&&l){const e=event(m),s=Math.floor(now()/1000);if(l.sec!=s){l.sec=s;l.said=0}if(e&&l.said++<30){Room.event(id,e);if(e.k!='kick')for(const [k,o] of links)if(k!=id&&(e.k!='bump'||e.to==k))send(o.c,{t:'ev',id,...e})}}
       else if(m.t=='again')send(c,{t:'room',v:ver,you:id,players:roster(),game:pack()});
       else if(m.t=='bye'){gone();try{c.close()}catch{}}
     });
@@ -95,13 +98,14 @@ const Net=(()=>{
           const first=!ok;ok=true;clearTimeout(late);tries=0;busy=false;ver=m.v;me=m.you|0;code=want;host=false;
           const ids=new Set();for(const o of m.players.slice(0,MOST)){if(!Number.isInteger(o?.id)||o.id<0||o.id>=MOST)continue;ids.add(o.id);if(o.id==me&&o.fin)fin=null;const had=players.get(o.id);put(person(o.id,o));if(on&&!had)Room.note(`${players.get(o.id).name} joined`)}
           for(const [id,q] of players)if(!ids.has(id)){players.delete(id);Room.note(`${q.name} left`)}
-          const g=m.game||{};game=g.kind=='cops'?{...Chase.clean(g),kind:'cops',n:g.n|0,ends:now()+(fine(g.left)?g.left:0)-rtt/2}:{kind:['race','world'].includes(g.kind)?g.kind:'lobby',n:g.n|0,world:ORDER.includes(g.world)?g.world:COAST,dist:[2400,4800].includes(g.dist)?g.dist:2400,seed:text2(g.seed),grid:Array.isArray(g.grid)?g.grid.filter(Number.isInteger).slice(0,MOST):[],over:!!g.over};
+          const g=m.game||{};game=g.kind=='cops'?{...Chase.clean(g),kind:'cops',n:g.n|0,ends:now()+(fine(g.left)?g.left:0)-rtt/2}:g.kind=='derby'||g.kind=='ball'?{...Party.clean(g),kind:g.kind,n:g.n|0,ends:now()+(fine(g.left)?g.left:0)-rtt/2}:{kind:['race','world'].includes(g.kind)?g.kind:'lobby',n:g.n|0,world:ORDER.includes(g.world)?g.world:COAST,dist:[2400,4800].includes(g.dist)?g.dist:2400,seed:text2(g.seed),grid:Array.isArray(g.grid)?g.grid.filter(Number.isInteger).slice(0,MOST):[],over:!!g.over};
           if(first&&!on){on=true;say='';/* a race that is already under way is not joined halfway */if(game.kind=='race')shownGame=game.n;else shownGame=-1;run()}else say='';changed();
         }
-        else if(m.t=='w'&&Array.isArray(m.p)){for(const q of m.p)if(q&&q.i!==me&&players.has(q.i))heard(q.i,q)}
+        else if(m.t=='w'&&Array.isArray(m.p)){for(const q of m.p)if(q&&q.i!==me&&players.has(q.i))heard(q.i,q);if(m.b)Party.ballNews(m.b)}
         /* a message can get lost: whoever is behind asks for the state of the room again */
         else if(m.t=='pong'){if(fine(m.a))rtt=rtt?rtt*.8+(now()-m.a)*.2:now()-m.a;if(on&&fine(m.v)&&m.v>ver)send(up?.c,{t:'again'})}
         else if(m.t=='honk')Room.honk(m.id);
+        else if(m.t=='ev'){const e=event(m);if(e&&players.has(m.id)&&m.id!==me)Room.event(m.id,e)}
         else if(m.t=='end'){leaving=true;close();Room.lost('The room was closed.')}
       });
       const cut=()=>{if(peer!=p||leaving)return;if(!ok)return miss();if(on)retry(want,'')};c.on('close',cut);c.on('error',cut);
@@ -127,9 +131,9 @@ const Net=(()=>{
     if(host){
       const fresh=k=>{const l=[...players.values()].filter(p=>p.id&&p[k]&&p.last).map(p=>({i:p.id,q:p.last.q,a:p.last.a,n:p.last.n,d:p.last.d}));if(mine)l.push(mine);for(const p of players.values())p[k]=false;return l};
       /* the long way round gets half as many messages */
-      const l=fresh('moved'),s=beat%2?[]:fresh('stir');for(const [id,k] of links){const o=(k.c.slow?s:l).filter(q=>q.i!=id);if(o.length)send(k.c,{t:'w',p:o})}
+      const l=fresh('moved'),s=beat%2?[]:fresh('stir'),b=Party.ballNow();for(const [id,k] of links){const o=(k.c.slow?s:l).filter(q=>q.i!=id);if(o.length||b&&!(k.c.slow&&beat%2))send(k.c,b?{t:'w',p:o,b}:{t:'w',p:o})}
       if(beat%15==0){for(const [id,k] of links)if(t-k.seen>SILENT){const n=players.get(id)?.name;links.delete(id);players.delete(id);try{k.c.close()}catch{}Room.note(`${n} left`);spread()}Room.judge()}
-      if(beat%5==0)Chase.judge();
+      if(beat%5==0){Chase.judge();Party.judge()}
       if(beat%30==0)all({t:'pong',a:null,v:ver});
     }else if(up&&beat%15==0){send(up.c,{t:'ping',a:t,r:Math.round(rtt)});if(fin?.n==game.n)send(up.c,fin);if(t-up.seen>SILENT){try{up.c.close()}catch{}up=null;retry(code,'')}}
   }
@@ -141,16 +145,21 @@ const Net=(()=>{
   return {make,join,leave,set,news,tell,
     refresh(){if(!on)return;if(host){const f=players.get(0)?.fin;const p=person(0,self());p.fin=f||0;put(p);spread()}else if(up)send(up.c,{t:'who',who:self()})},
     done(ms){const p=players.get(me);if(!p||p.fin)return;p.fin=ms;if(host)spread();else{fin={t:'fin',n:game.n,ms};if(up)send(up.c,fin)}},
-    share:spread,claim(m){if(host)Chase.claim(me,m);else if(up)send(up.c,{t:'claim',n:game.n,...m})},
+    share:spread,ev(m){if(host){if(m.k=='bump'){const l=links.get(m.to);if(l)send(l.c,{t:'ev',id:0,...m})}else all({t:'ev',id:0,...m})}else if(up)send(up.c,{t:'ev',...m})},
+    claim(m){if(host)(game.kind=='cops'?Chase:Party).claim(me,m);else if(up)send(up.c,{t:'claim',n:game.n,...m})},
     over(){if(host&&!game.over){game.over=true;spread()}},
     honk(){if(host)all({t:'honk',id:0});else if(up)send(up.c,{t:'honk'})},
-    get far(){return !!up?.c.slow},get on(){return on},get host(){return host},get code(){return code},get me(){return me},get say(){return say},get busy(){return busy},get game(){return game},get list(){return [...players.values()].sort((a,b)=>a.id-b.id)},get others(){return [...players.values()].filter(p=>p.id!=me)},who:id=>players.get(id)};
+    get lag(){return host?0:rtt},get far(){return !!up?.c.slow},get on(){return on},get host(){return host},get code(){return code},get me(){return me},get say(){return say},get busy(){return busy},get game(){return game},get list(){return [...players.values()].sort((a,b)=>a.id-b.id)},get others(){return [...players.values()].filter(p=>p.id!=me)},who:id=>players.get(id)};
 })();
 
 /* ================= THE ROOM: its page in the menus, and what the game does when the host decides something ================= */
 const Room=(()=>{
   const LONG=[[2400,'Short, 2.4 km'],[4800,'Long, 4.8 km']];
-  let world=COAST,dist=2400,round=120,firstAt=0,typed='',alone=0;
+  const ISLE=['world','cops','derby','ball'];
+  let world=COAST,dist=2400,round=120,firstAt=0,typed='',alone=0,game='cops';
+  /* everything friends can play together: icon, name, what it is about */
+  const GAMES={cops:['cop','Cops and robbers','One of you is the police, the others rob the city. Everybody gets a turn, and all cars are equally fast.'],zombie:['zombie','Infection','One of you is infected. Everybody they touch is infected too. The last one left wins.'],derby:['derby','Crash derby','A platform high above the sea. Push the others off! The more damage a car has, the further it flies.'],ball:['ball','Car football','Two teams, one giant ball. First to 5 goals, or the best after 3 minutes.'],race:['rival','Race','Everybody in their own car, against each other.'],world:['globe','Drive the island','One huge island with all eight skies. No traffic, no police, no finish line.']};
+  const begin=k=>{if(k=='cops'||k=='zombie')Chase.start(round,k);else if(k=='derby'||k=='ball')Party.start(k);else if(k=='race'){firstAt=0;Net.set({kind:'race',world,dist,seed:Math.random().toString(36).slice(2,10),grid:Net.list.map(p=>p.id).sort(()=>Math.random()-.5)})}else Net.set({kind:'world'})};
   const link=()=>location.origin+location.pathname+'?room='+Net.code;
   function named(){const v=(el('nick')?.value||Save.nick||'').trim().slice(0,14);if(!v){Net.tell('Choose a name first, so your friends know who you are.');el('nick')?.focus();return false}if(v!=Save.nick){Save.nick=v;keep(1)}return true}
   const plate=(tag,...kids)=>h('div',{class:'plate-no'},h('i',{},tag),...kids);
@@ -160,29 +169,26 @@ const Room=(()=>{
     if(!Net.on){
       const name=h('input',{id:'nick',maxlength:14,autocomplete:'off',placeholder:'Your name',value:Save.nick,'aria-label':'Your name'}),codeIn=h('input',{id:'code',maxlength:4,autocomplete:'off',autocapitalize:'characters',spellcheck:'false',placeholder:'ABCD','aria-label':'Room code',value:typed,oninput:e=>{typed=e.target.value}});
       name.value=Save.nick;codeIn.value=typed;
-      return [h('div',{class:'body room'},Social.ready?null:h('p',{class:'dim'},'Play cops and robbers, race your friends live, or drive around one huge island together. One of you makes a room and the others join with its code.'),...Social.page(),
+      return [h('div',{class:'body room'},Social.ready?null:h('p',{class:'dim'},'Cops and robbers, infection, crash derby, car football, races, or just one huge island together. One of you makes a room and the others join with its code.'),...Social.page(),
         Account.name?null:h('section',{},h('h3',{},'Your name'),plate('8',name)),
         h('section',{},h('h3',{},'Join with a code'),h('form',{class:'pairin',onsubmit:e=>{e.preventDefault();Sound.tap();name.blur();codeIn.blur();if(named())Net.join(typed)}},plate('#',codeIn),h('button',{class:'cta',disabled:Net.busy},'Join'))),say),
         h('div',{class:'foot'},h('button',{class:'cta',disabled:Net.busy,onclick:press(()=>{if(named())Net.make()})},picto('friends'),'Make a room'))];
     }
-    const l=Net.list,g=Net.game,more=l.length>1,old=l.find(p=>!p.can),seg=(list,cur,f)=>h('div',{class:'seg'},list.map(([v,t])=>h('button',{class:v===cur?'on':'','aria-pressed':String(v===cur),onclick:press(()=>{f(v);paint()})},t)));
+    const l=Net.list,g=Net.game,more=l.length>1,old=l.find(p=>p.can<2),seg=(list,cur,f)=>h('div',{class:'seg'},list.map(([v,t])=>h('button',{class:v===cur?'on':'','aria-pressed':String(v===cur),onclick:press(()=>{f(v);paint()})},t)));
     const people=h('ul',{class:'people'},l.map(p=>h('li',{style:`--p:${PCOL[p.id]}`},h('i'),h('b',{},p.name+(p.id==Net.me?' (you)':'')),h('span',{},`${CAR[p.car].name}, level ${p.lvl}`),p.id!=Net.me&&Social.ready&&/^[A-Za-z0-9_]{3,14}$/.test(p.name)&&!Social.mate(p.name)?h('button',{class:'cta quiet',onclick:press(()=>Social.ask(p.name))},'Add friend'):p.id==0?h('em',{},'Host'):null)));
     return [h('div',{class:'body room'},h('div',{class:'codebox'},h('small',{},'Room code'),h('strong',{},Net.code),h('button',{class:'cta quiet',onclick:press(share)},'Send it to friends')),say,
       h('section',{},h('h3',{},`In the room: ${l.length} of 8`),people),l.length<8?Social.page():null,
-      Net.host?h('section',{},h('h3',{},'Cops and robbers'),h('p',{class:'dim note',style:'margin:0 0 10px'},'One of you is the police, the others rob the city. Everybody gets a turn, and all cars are equally fast.'),seg(Chase.LENGTHS,round,v=>round=v),
-          h('button',{class:'cta chase',disabled:!more||!!old,onclick:press(()=>Chase.start(round))},picto('cop'),'Start the chase'),old?h('p',{class:'dim note'},`${old.name} has an older version of the game. Close it and open it twice.`):null):null,
-      Net.host?h('section',{},h('h3',{},'Race'),h('div',{class:'raceset'},h('label',{},'Start in',h('select',{onchange:e=>{world=+e.target.value},'aria-label':'Where to race'},ORDER.map(w=>{const o=h('option',{value:String(w)},WORLDS[w].name);o.selected=w==world;return o})))),seg(LONG,dist,v=>dist=v),
-          h('button',{class:'cta',disabled:!more,onclick:press(()=>{firstAt=0;Net.set({kind:'race',world,dist,seed:Math.random().toString(36).slice(2,10),grid:l.map(p=>p.id).sort(()=>Math.random()-.5)})})},picto('rival'),'Start the race')):
-        h('p',{class:'sign w say'},g.kind=='race'&&!g.over?'A race is running. You are in the next one.':`Waiting for ${Net.who(0)?.name||'the host'} to start.`),
-      Net.host?h('section',{},h('h3',{},'Open world'),h('p',{class:'dim note',style:'margin:0 0 10px'},'One huge island with all eight skies. No traffic, no police, no finish line.'),h('button',{class:'cta world',disabled:!more,onclick:press(()=>Net.set({kind:'world'}))},picto('globe'),'Drive the island')):null,
-      Net.host&&!more?h('p',{class:'dim note'},'You need at least one friend in the room. Keep the game open while you wait.'):null),
-      h('div',{class:'foot'},h('button',{class:'cta quiet',onclick:press(()=>{Net.leave();paint()})},picto('exit'),'Leave the room'))];
+      Net.host?h('section',{},h('h3',{},'What do you want to play?'),h('div',{class:'games',role:'listbox','aria-label':'Games'},Object.entries(GAMES).map(([k,[ic,t]])=>h('button',{class:k==game?'on':'',role:'option','aria-selected':String(k==game),onclick:press(()=>{game=k;paint()})},picto(ic),h('b',{},t)))),h('p',{class:'dim note',style:'margin:12px 0 10px'},GAMES[game][2]),
+          game=='cops'||game=='zombie'?seg(Chase.LENGTHS,round,v=>round=v):null,game!='race'?null:[h('div',{class:'raceset'},h('label',{},'Start in',h('select',{onchange:e=>{world=+e.target.value},'aria-label':'Where to race'},ORDER.map(w=>{const o=h('option',{value:String(w)},WORLDS[w].name);o.selected=w==world;return o})))),seg(LONG,dist,v=>dist=v)],
+          !more?h('p',{class:'dim note'},'You need at least one friend in the room. Keep the game open while you wait.'):old?h('p',{class:'dim note'},`${old.name} has an older version of the game. Close it and open it twice.`):null):
+        h('p',{class:'sign w say'},g.kind=='race'&&!g.over?'A race is running. You are in the next one.':`Waiting for ${Net.who(0)?.name||'the host'} to start.`)),
+      h('div',{class:'foot'+(Net.host?' two':'')},Net.host?h('button',{class:'cta',disabled:!more||!!old,onclick:press(()=>begin(game))},picto(GAMES[game][0]),'Start'):null,h('button',{class:'cta quiet',onclick:press(()=>{Net.leave();paint()})},picto('exit'),Net.host?'Leave':'Leave the room'))];
   }
   /* the host started something */
   function play(g){
     stopPreview();
     if(g.kind=='race'){if(!g.grid.includes(Net.me)){backToRoom();return}Island.leave();start({mode:'friends',world:g.world,dist:g.dist,seed:g.seed})}
-    else if(g.kind=='world'||g.kind=='cops'){if(g.kind=='world')Chase.end();if(U.view=='race')quitRace();if(!Island.on)Island.enter();else if(Island.ready&&g.kind=='cops')Chase.begin()}
+    else if(ISLE.includes(g.kind)){if(g.kind!='cops')Chase.end();if(g.kind=='world'||g.kind=='cops')Party.end();if(U.view=='race')quitRace();if(!Island.on)Island.enter();else if(Island.ready){if(g.kind=='cops')Chase.begin();else if(g.kind!='world')Party.begin()}}
     else if(U.view=='race'||U.view=='open')backToRoom();
   }
   const quitRace=()=>{if(G)bank();show('idle');$('feed').textContent='';Sound.drive(null)};
@@ -196,19 +202,20 @@ const Room=(()=>{
   function judge(){
     const g=Net.game,l=Net.list;
     if(g.kind=='race'&&!g.over){const r=l.filter(p=>g.grid.includes(p.id));if(r.some(p=>p.fin))firstAt||=performance.now();if(r.length&&r.every(p=>p.fin)||firstAt&&performance.now()-firstAt>45000)Net.over()}
-    if(g.kind=='world'||g.kind=='cops'){if(l.length>1)alone=0;else if(!alone)alone=performance.now();else if(performance.now()-alone>25000){alone=0;Net.set({kind:'lobby'});Net.tell('Everybody left the island.')}}
+    if(ISLE.includes(g.kind)){if(l.length>1)alone=0;else if(!alone)alone=performance.now();else if(performance.now()-alone>25000){alone=0;Net.set({kind:'lobby'});Net.tell('Everybody left the island.')}}
   }
   /* finishing order: those who are home by time, the rest by how far they got */
   function order(){
     const g=Net.game,d=p=>p.id==Net.me?(G?G.z-G.z0:0):p.last&&p.last.d?.[0]||0;
     return Net.list.filter(p=>g.grid?.includes(p.id)).sort((a,b)=>a.fin&&b.fin?a.fin-b.fin:a.fin?-1:b.fin?1:d(b)-d(a));
   }
-  function update(){if(U.view=='race'&&RUN.mode=='friends'){if(mode=='done')friendsResult();else if(mode=='play'&&Net.game.over)finish('late')}if(U.view=='open'){Island.people();Chase.news()}}
+  function update(){if(U.view=='race'&&RUN.mode=='friends'){if(mode=='done')friendsResult();else if(mode=='play'&&Net.game.over)finish('late')}if(U.view=='open'){Island.people();Chase.news();Party.news()}}
+  function event(id,m){if(m.k=='say')Talk.show(id,m.i);else Party.heard(id,m)}
   /* a link with a code in it opens the room page with the code filled in */
   const at=new URL(location.href);let q=at.searchParams.get('room');at.searchParams.delete('room');
   /* a friend's code is still there after logging in */
   try{q=q||sessionStorage.getItem('skiesRoom');sessionStorage.removeItem('skiesRoom')}catch{}if(q){typed=q.toUpperCase().replace(/[^A-Z]/g,'').slice(0,4);U.view='room';history.replaceState(null,'',at)}
   /* the island without a room */
   const solo=()=>{if(Net.on)return go('room');stopPreview();Island.enter(true)};
-  return {page,solo,play,lost,note,where,honk,judge,order,update,back:backToRoom,get typed(){return typed}};
+  return {page,solo,event,play,lost,note,where,honk,judge,order,update,back:backToRoom,get typed(){return typed}};
 })();
