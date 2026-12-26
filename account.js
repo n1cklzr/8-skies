@@ -9,6 +9,8 @@ const Account=(()=>{
   /* me: name, token, rev (which save is on this phone), dirty (something here is newer), got (gift coins already added here), mark (a save on its way) */
   let me=null,live=false,busy=false,turn=0,timer=0,lastPush=0,gate=null;
   try{me=JSON.parse(localStorage.getItem('skiesAccount')||'null');if(!me?.name||!me.token)me=null}catch{}
+  /* logged in, but the progress on this phone is gone, broken or somebody else's: rev -1 brings the online copy back and keeps this one from being saved over it */
+  if(me){let s=null;try{s=JSON.parse(localStorage.getItem('skiesSave3'))}catch{}if(s?.nick!==me.name){me.rev=-1;me.got=0;me.mark='';me.dirty=false}}
   const note=()=>{try{me?localStorage.setItem('skiesAccount',JSON.stringify(me)):localStorage.removeItem('skiesAccount')}catch{}};
   const fail=code=>Object.assign(new Error(code),{code}),fresh=()=>Array.from(crypto.getRandomValues(new Uint8Array(8)),b=>b.toString(16).padStart(2,'0')).join('');
   /* one of the player_ functions; what it refuses comes back as an error with a short code */
@@ -23,8 +25,8 @@ const Account=(()=>{
   /* puts what is saved online in place of what is on this phone. How the game looks and steers stays as it is on this phone */
   function adopt(r){
     const s=r.save&&typeof r.save=='object'?r.save:{};s.coins=+r.coins||0;s.set=Save.set;s.nick=me.name=r.name;s.pending=0;
-    me.rev=r.rev;me.got=0;me.mark='';me.dirty=false;note();saveOff=true;
-    try{localStorage.setItem('skiesSave3',JSON.stringify(s));if(U.view=='room'&&Room.typed)sessionStorage.setItem('skiesRoom',Room.typed)}catch{}location.reload();
+    try{localStorage.setItem('skiesSave3',JSON.stringify(s));if(U.view=='room'&&Room.typed)sessionStorage.setItem('skiesRoom',Room.typed)}catch{throw fail('store')}
+    me.rev=r.rev;me.got=0;me.mark='';me.dirty=false;note();saveOff=true;location.reload();
   }
   /* compares this phone with what is saved online */
   async function sync(){
@@ -56,7 +58,7 @@ const Account=(()=>{
   const shut=()=>{gate?.remove();gate=null};
   function open(...kids){shut();gate=h('div',{id:'gate',class:'tapok'},h('div',{class:'gatebox'},h('img',{src:'icons/icon-192.png',alt:''}),...kids));document.body.append(gate)}
   function out(why){const n=me?.name;me=null;live=false;note();saveOff=true;try{if(why)sessionStorage.setItem('skiesName',n||'');localStorage.setItem('skiesSave3',JSON.stringify({set:Save.set}));why?sessionStorage.setItem('skiesWhy',why):0}catch{}location.reload()}
-  const WORDS={taken:'That name is taken. Pick another one, or log in if it is yours.',wrong:'Wrong name or password.',name:'The name needs 3 to 14 letters or numbers, without spaces.',pass:'The password needs at least 6 characters.',wait:'Too many tries. Wait a few minutes.',offline:'No internet, or the login service is not answering. Try again.'};
+  const WORDS={taken:'That name is taken. Pick another one, or log in if it is yours.',wrong:'Wrong name or password.',name:'The name needs 3 to 14 letters or numbers, without spaces.',pass:'The password needs at least 6 characters.',wait:'Too many tries. Wait a few minutes.',store:'This browser does not let the game save anything. Leave private browsing and try again.',offline:'No internet, or the login service is not answering. Try again.'};
   const words=e=>WORDS[e.code]||'That did not work. Try again.';
   function login(isNew=true,why='',known=''){
     const name=h('input',{id:'who',name:'username',maxlength:14,autocomplete:'username',autocapitalize:'off',spellcheck:'false',placeholder:'Player name','aria-label':'Player name'}),pass=h('input',{id:'pass',name:'password',type:'password',maxlength:64,autocomplete:isNew?'new-password':'current-password',placeholder:'Password','aria-label':'Password'});
@@ -66,7 +68,7 @@ const Account=(()=>{
       e.preventDefault();const n=name.value.trim(),p=pass.value;if(!/^[A-Za-z0-9_]{3,14}$/.test(n)){say.textContent=WORDS.name;return}if(p.length<6){say.textContent=WORDS.pass;return}
       go.disabled=true;say.textContent=isNew?'Making your account…':'Logging in…';
       try{const r=await ask(isNew?'signup':'login',{p_name:n,p_pass:p});me={name:r.name,token:r.token};adopt(r)}
-      catch(x){go.disabled=false;say.textContent=words(x)}
+      catch(x){me=null;go.disabled=false;say.textContent=words(x)}
     };
     open(h('h1',{},'8 Skies'),h('form',{onsubmit:send},h('div',{class:'seg'},tab(true,'New player'),tab(false,'Log in')),h('div',{class:'plate-no'},h('i',{},'8'),name),h('div',{class:'plate-no'},h('i',{},'#'),pass,eye),say,go,
       h('p',{class:'fine'},isNew?'Remember your password, and do not use one you use elsewhere.':'Your cars, coins and level come with you. Forgot your password? Ask the owner of the game.')));name.value=known;
