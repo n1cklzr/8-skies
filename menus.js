@@ -162,7 +162,7 @@ const codeLink=()=>h('button',{class:'cta quiet',onclick:press(()=>go('code'))},
 function licencePage(){
   const l=levelOf(Save.xp),st=Save.st,c=myCar(),facts=[['Runs',num(st.runs||0)],['Driven',`${num(st.km||0)} km`],['Close passes',num(st.close||0)],['Cars split',num(st.needle||0)],['Police escaped',num(st.escape||0)],['Missions done',num(st.missions||0)]];
   return [h('div',{class:'body'},h('section',{class:'card'},h('h3',{},picto('licence'),'Driving licence'),h('div',{class:'who'},h('div',{class:'photo'},picture(c,myCfg())),h('dl',{},h('div',{},h('dt',{},'Name'),h('dd',{},Save.nick||'Driver')),h('div',{},h('dt',{},'Level'),h('dd',{},String(l.l))),h('div',{},h('dt',{},'Vehicle'),h('dd',{},c.name)))),
-      h('div',{class:'bar'},h('i',{style:`width:${l.xp/l.need*100}%`})),h('small',{class:'num'},`${num(l.need-l.xp)} XP to level ${l.l+1}`)),
+      h('div',{class:'bar'},h('i',{style:`width:${l.xp/l.need*100}%`})),h('small',{class:'num'},l.l<60?`${num(l.need-l.xp)} XP to level ${l.l+1}`:'Highest level reached')),
     h('section',{},h('h3',{},'Stamps'),h('div',{class:'stamps'},EIGHT.map(([w,col],i)=>{const got=st['w'+w];return h('div',{class:got?'':'no',style:`--c:${w==SNOW?'#8fa6cc':col};--a:${[-9,6,-4,11,-12,5,-7,9][i]}deg`},h('i',{},picto('w'+w)),WORLDS[w].name)})),h('p',{class:'dim note'},'Drive through a world to have its stamp.')),
     h('section',{},h('h3',{},'So far'),h('dl',{class:'career'},facts.map(([a,b])=>h('div',{},h('dt',{},a),h('dd',{},b))))))];
 }

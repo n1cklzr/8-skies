@@ -78,7 +78,7 @@ tidy();if(Save.xp==null)Save.xp=early(Save.best,Object.keys(Save.own).length,Sav
 
 /* ---- driver level ---- */
 const needFor=l=>320+190*(l-1);                            /* XP from level l to the next */
-function levelOf(xp){let l=1;while(l<60&&xp>=needFor(l)){xp-=needFor(l);l++}return {l,xp,need:needFor(l)}}
+function levelOf(xp){let l=1;while(l<60&&xp>=needFor(l)){xp-=needFor(l);l++}return l<60?{l,xp,need:needFor(l)}:{l,xp:1,need:1}}   /* 60 is the highest level: its bar stays full */
 /* levels used to come quicker. Older progress is carried over so that nobody's level goes down */
 /* saves made with an older, quicker scale keep their level: eco says which scale a save's XP is in */
 function carryXp(xp,eco){if(eco>=3)return xp;const old=n=>eco==2?220+115*(n-1):150+75*(n-1);let l=1;while(l<60&&xp>=old(l)){xp-=old(l);l++}let t=0;for(let i=1;i<l;i++)t+=needFor(i);return Math.round(t+Math.min(1,xp/old(l))*(needFor(l)-1))}
