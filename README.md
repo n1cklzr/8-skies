@@ -12,6 +12,12 @@ The game is hosted on GitHub Pages at https://n1cklzr.github.io/8-skies/.
 2. When the game appears, tap **Share > Add to Home Screen > Add**.
 3. Open the game from its icon once while online. After that it works offline.
 
+## Accounts
+
+Players choose a name and password the first time they open the game. Progress is saved in a free Supabase database;
+`supabase/accounts.sql` is everything in it, with the owner's commands (give coins, new password, everybody from zero) at the end.
+A free database goes to sleep after about a week in which nobody plays, and is woken up from the Supabase site.
+
 ## Android app
 
 `android/` turns the game into an Android app (Android 8 or newer) with all files inside, so it needs no internet.

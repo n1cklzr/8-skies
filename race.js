@@ -530,4 +530,4 @@ function frame(t){
 }
 $('sl').append(picto('buttonL'));$('sr').append(picto('buttonR'));$('nos').insertBefore(picto('nos'),$('nlabel'));$('camera').append(picto('camera'));$('pause').append(picto('parked'));
 document.fonts?.load?.('900 20px Overpass').then(()=>{SET.label='';if(U.view!='race')paint()}).catch(()=>{});
-onStore=Account.changed;setGraphics();paint();keep();Account.start();if(window.THREE)on3D();requestAnimationFrame(frame);
+setGraphics();paint();keep();onStore=Account.changed;Account.start();if(window.THREE)on3D();requestAnimationFrame(frame);
