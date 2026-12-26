@@ -11,17 +11,17 @@ const Net=(()=>{
   /* nothing another phone sends is trusted: every car is rebuilt from known parts */
   function cleanCar(id,k){
     const c=CAR[id]||CAR.pip,b=newCfg(c),o=k&&typeof k=='object'?k:{},col=(v,d)=>/^#[0-9a-f]{6}$/i.test(v)?v:d,int=(v,d,m)=>Number.isInteger(v)&&v>=0&&v<=m?v:d,one=(v,l,d)=>l.includes(v)?v:d;
-    return {car:c.id,cfg:{...b,paint:col(o.paint,b.paint),fin:one(o.fin,['gloss','metal','pearl','matte','chrome'],'gloss'),rim:int(o.rim,b.rim,RIMS.length-1),rimC:col(o.rimC,b.rimC),cal:col(o.cal,b.cal),wing:one(o.wing,WINGS.map(w=>w[0]),'stock'),drop:int(o.drop,0,2),tint:int(o.tint,0,3),glow:o.glow?col(o.glow,''):'',stripe:text(o.stripe,12)||b.stripe,stripeC:col(o.stripeC,b.stripeC),fire:col(o.fire,b.fire)}};
+    return {car:c.id,cfg:{...b,paint:col(o.paint,b.paint),fin:one(o.fin,['gloss','metal','pearl','matte','chrome'],'gloss'),rim:int(o.rim,b.rim,RIMS.length-1),rimC:col(o.rimC,b.rimC),cal:col(o.cal,b.cal),wing:one(o.wing,WINGS.map(w=>w[0]),'stock'),drop:int(o.drop,0,2),tint:int(o.tint,0,3),glow:o.glow?col(o.glow,''):'',stripe:text(o.stripe,12)||b.stripe,stripeC:col(o.stripeC,b.stripeC),pat:Pattern.has(o.pat)?o.pat:'none',patC:col(o.patC,b.patC),no:int(o.no,27,99),fire:col(o.fire,b.fire)}};
   }
-  const self=()=>{const {has,up:u,...k}=myCfg();return {name:Save.nick||'Driver',car:Save.cur,cfg:k,lvl:level(),can:2}};
-  const person=(id,o)=>{const c=cleanCar(o?.car,o?.cfg);return {id,name:text(o?.name,14)||'Driver',...c,lvl:fine(o?.lvl)?Math.max(1,Math.min(60,o.lvl|0)):1,fin:fine(o?.fin)?o.fin:0,rtt:fine(o?.rtt)?o.rtt:0,can:fine(o?.can)?Math.max(0,Math.min(9,o.can|0)):0,look:c.car+JSON.stringify(c.cfg)}};
+  const self=()=>{const {has,up:u,...k}=myCfg();return {name:Save.nick||'Driver',car:Save.cur,cfg:k,lvl:level(),star:Save.star,gear:Save.gear,can:2}};
+  const person=(id,o)=>{const c=cleanCar(o?.car,o?.cfg);return {id,name:text(o?.name,14)||'Driver',...c,lvl:fine(o?.lvl)?Math.max(1,Math.min(60,o.lvl|0)):1,star:fine(o?.star)?Math.max(0,Math.min(10,o.star|0)):0,gear:gearOf(o?.gear),fin:fine(o?.fin)?o.fin:0,rtt:fine(o?.rtt)?o.rtt:0,can:fine(o?.can)?Math.max(0,Math.min(9,o.can|0)):0,look:c.car+JSON.stringify(c.cfg)}};
   /* keeps what is known about somebody's movements when their details change */
   const put=p=>{const was=players.get(p.id);if(was){p.last=was.last;p.off=was.off;p.seen=was.seen}players.set(p.id,p)};
   /* small things that happen between two phones: a message, a hit, a kick. Numbers only, and only sensible ones */
   const event=m=>{const tri=v=>Array.isArray(v)&&v.length==3&&v.every(x=>fine(x)&&Math.abs(x)<200);if(m.k=='say')return Number.isInteger(m.i)&&m.i>=0&&m.i<8?{k:'say',i:m.i}:null;if(m.k=='bump')return Number.isInteger(m.to)&&fine(m.x)&&fine(m.z)&&fine(m.s)?{k:'bump',to:m.to,x:m.x,z:m.z,s:m.s}:null;if(m.k=='kick')return tri(m.p)&&tri(m.v)?{k:'kick',p:m.p,v:m.v}:null;return null};
   const send=(c,m)=>{try{if(c&&c.open)c.send(m)}catch{}};
   const all=m=>{for(const l of links.values())send(l.c,m)};
-  const roster=()=>[...players.values()].map(({id,name,car,cfg,lvl,fin,rtt,can})=>({id,name,car,cfg,lvl,fin,rtt,can}));
+  const roster=()=>[...players.values()].map(({id,name,car,cfg,lvl,star,gear,fin,rtt,can})=>({id,name,car,cfg,lvl,star,gear,fin,rtt,can}));
   /* clocks differ from phone to phone, so the end of a round travels as the time that is left */
   const pack=()=>{if(game.ends==null)return game;const {ends,...g}=game;return {...g,left:Math.round(ends-now())}};
   function spread(){if(!host)return;ver++;for(const [id,l] of links)send(l.c,{t:'room',v:ver,you:id,players:roster(),game:pack()});changed()}
@@ -175,7 +175,7 @@ const Room=(()=>{
         h('div',{class:'foot'},h('button',{class:'cta',disabled:Net.busy,onclick:press(()=>{if(named())Net.make()})},picto('friends'),'Make a room'))];
     }
     const l=Net.list,g=Net.game,more=l.length>1,old=l.find(p=>p.can<2),seg=(list,cur,f)=>h('div',{class:'seg'},list.map(([v,t])=>h('button',{class:v===cur?'on':'','aria-pressed':String(v===cur),onclick:press(()=>{f(v);paint()})},t)));
-    const people=h('ul',{class:'people'},l.map(p=>h('li',{style:`--p:${PCOL[p.id]}`},h('i'),h('b',{},p.name+(p.id==Net.me?' (you)':'')),h('span',{},`${CAR[p.car].name}, level ${p.lvl}`),p.id!=Net.me&&Social.ready&&/^[A-Za-z0-9_]{3,14}$/.test(p.name)&&!Social.mate(p.name)?h('button',{class:'cta quiet',onclick:press(()=>Social.ask(p.name))},'Add friend'):p.id==0?h('em',{},'Host'):null)));
+    const people=h('ul',{class:'people'},l.map(p=>h('li',{style:`--p:${PCOL[p.id]}`},h('i'),h('b',{},p.name+(p.id==Net.me?' (you)':'')),h('span',{},`${CAR[p.car].name}, level ${p.lvl}${Star.text(p.star)}`),p.id!=Net.me&&Social.ready&&/^[A-Za-z0-9_]{3,14}$/.test(p.name)&&!Social.mate(p.name)?h('button',{class:'cta quiet',onclick:press(()=>Social.ask(p.name))},'Add friend'):p.id==0?h('em',{},'Host'):null)));
     return [h('div',{class:'body room'},h('div',{class:'codebox'},h('small',{},'Room code'),h('strong',{},Net.code),h('button',{class:'cta quiet',onclick:press(share)},'Send it to friends')),say,
       h('section',{},h('h3',{},`In the room: ${l.length} of 8`),people),l.length<8?Social.page():null,
       Net.host?h('section',{},h('h3',{},'What do you want to play?'),h('div',{class:'games',role:'listbox','aria-label':'Games'},Object.entries(GAMES).map(([k,[ic,t]])=>h('button',{class:k==game?'on':'',role:'option','aria-selected':String(k==game),onclick:press(()=>{game=k;paint()})},picto(ic),h('b',{},t)))),h('p',{class:'dim note',style:'margin:12px 0 10px'},GAMES[game][2]),

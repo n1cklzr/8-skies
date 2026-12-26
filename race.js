@@ -38,6 +38,7 @@ function begin(run={}){
   if(M.ready)G.count=3.3;else G.v=D.top*.62;
   if(RUN.mode=='trial'){G.clock=34;checkpoint(G.z+CHECK)}
   if(rv){const c=CAR[rv.car];G.riv={model:rv.car,c:rv.paint,tag:rv.name,x:4.3,tx:4.3,z:G.z,w:c.W,l:c.L,now:0,top:rv.speed,think:0,lane:0,style:rv.style,gas:0,rest:5};G.x=0;overhead(G.z0+line(),'Finish',1)}
+  if(perk('start'))G.nos=1;if(perk('shield')&&M.lives)G.pow.shield=POWER.shield[2];Ribbon.clear();
   $('chat').hidden=RUN.mode!='friends';Talk.close();if(RUN.mode=='boss')Chiefs.begin();Chiefs.draw();
   Lesson.stop();if(RUN.mode=='lesson')Lesson.begin();
   if(crew)grid();else if(!Lesson.on)for(let z=G.z+90;z<G.z+320;z+=rv||G.boss?64:42)spawn(z);
@@ -87,7 +88,7 @@ function layCoins(){
 
 /* ================= COINS AND STUNTS ================= */
 const multi=()=>min(5,1+floor(G.chain/4));
-const extra=()=>(1+(G.burn?1:0)+(G.pow.double>0?1:0)+(inTunnel(G.z)?0:wx.pay))*rules().pay;
+const extra=()=>Star.pay()*(1+(G.burn?1:0)+(G.pow.double>0?1:0)+(inTunnel(G.z)?0:wx.pay))*rules().pay;
 /* the part of a stunt that is paid out. What is lost by rounding down is kept for the next one */
 function share(w){const v=w*SHARE+(G.bits||0),c=floor(v);G.bits=v-c;return c}
 /* one small sign at a time, always in the same spot: a new one slides over the last. A red warning gets most of a second to itself first */
@@ -101,9 +102,9 @@ const jolt=v=>{shake=calm||!Save.set.shake?0:max(shake,v)},buzz=ms=>{if(Save.set
 /* while the police are after you, coins go into a pot that you only keep if you get away */
 function earn(k,c,points){const l=G.log[k]??={n:0,c:0};l.n++;l.c+=c;if(G.star)G.hot+=c;else G.coins+=c;G.score+=points??c*10}
 function stunt(k,label,base){
-  G.chain++;G.chainT=4.5;G.stunts++;Lesson.did(k);
-  const b=base??PAY[k][1],w=max(1,b*multi()*extra()*D.bonus),c=share(w);
-  earn(k,c,round(w)*32);G.nos=min(1,G.nos+.07+min(w,300)*.001);feed(label||PAY[k][0],c,c>=10,0,k=='zone'?'w'+G.world:k,k=='zone');Sound.stunt(480+min(G.chain,14)*45,b>=8);
+  G.chain++;G.chainT=4.5*(perk('chain')||1);G.stunts++;Lesson.did(k);
+  const b=(base??PAY[k][1])*(k=='razor'&&perk('razor')||1),w=max(1,b*multi()*extra()*D.bonus),c=share(w);
+  earn(k,c,round(w)*32);G.nos=min(1,G.nos+(.07+min(w,300)*.001)*(['close','razor','truck'].includes(k)&&perk('fill')||1));feed(label||PAY[k][0],c,c>=10,0,k=='zone'?'w'+G.world:k,k=='zone');Sound.stunt(480+min(G.chain,14)*45,b>=8);
   if(['close','razor','truck'].includes(k))tally('close');if(MISSIONS[k]&&k!='close')tally(k);
   if(multi()>G.topMulti){G.topMulti=multi();reach('mult',G.topMulti)}
   if(!['cop','block','spikes','check','clean','zone'].includes(k))heatUp(b/38);
@@ -123,7 +124,7 @@ function passed(c,gap,dx){
   if(close&&random()<.22)Sound.horn(c.l>9?190:360);
   if(c.ttc<.55)stunt('dodge');
   if(abs(G.x)>6&&gap<1.9&&G.time-(G.edge??-9)>6){G.edge=G.time;stunt('shoulder')}          /* sitting on the edge of the road is not a way to get rich */
-  if(G.draftCar===c&&G.draft>.6){stunt('sling');G.nos=min(1,G.nos+.12);G.v+=5}
+  if(G.draftCar===c&&G.draft>.6){stunt('sling');G.nos=min(1,G.nos+.12*(perk('sling')||1));G.v+=5*(perk('sling')||1)}
   if(close){const s=sign(dx);G.weave=s!=G.side?G.weave+1:1;G.side=s;if(G.weave==4){stunt('weave');G.weave=1}}
   G.recent=G.recent.filter(t=>G.time-t<2.4);G.recent.push(G.time);
   if(G.recent.length==3)stunt('triple');if(G.recent.length==5){stunt('shred');G.recent=[]}
@@ -132,16 +133,16 @@ function passed(c,gap,dx){
 /* ================= POWER-UPS ================= */
 function layPower(){
   const kinds={trial:['clock','clock','clock','shield'],rival:['shield'],relax:['magnet','double','slow']}[RUN.mode]||['magnet','shield','slow','double'];
-  things.push({kind:'power',k:pick(kinds),z:G.nextPow,x:pick(LANES),draw:drawPower});G.nextPow+=540+random()*380;
+  things.push({kind:'power',k:pick(kinds),z:G.nextPow,x:pick(LANES),draw:drawPower});G.nextPow+=(540+random()*380)*(perk('luck')||1);
 }
 function take(p){
-  p.gone=true;tally('power');Sound.power();if(p.k=='bolt'){Chiefs.zap();return}feed(POWER[p.k][0],0,1,0,p.k);if(p.k=='clock')G.clock+=5;else G.pow[p.k]=POWER[p.k][2];
+  p.gone=true;tally('power');Sound.power();if(p.k=='bolt'){Chiefs.zap();return}feed(POWER[p.k][0],0,1,0,p.k);if(p.k=='clock')G.clock+=5;else G.pow[p.k]=POWER[p.k][2]*(perk('long')||1);
   burst(G.x,1.2,G.z+3,10,POWER[p.k][1]);
 }
 function burst(x,y,z,n,c){for(let i=0;i<n;i++)sparks.push({x,y,z,c,r:.16,vx:random()*8-4,vy:2+random()*5,vz:G.v+random()*4,t:.4+random()*.3})}
 
 /* ================= POLICE ================= */
-function heatUp(x){if(!rules().cops||G.chill>0)return;G.heat=min(5.9,G.heat+x*(G.star?.45:1));if(!G.star&&G.heat>=1&&!inTunnel(G.z))wanted()}
+function heatUp(x){if(!rules().cops||G.chill>0)return;G.heat=min(5.9,G.heat+x*(G.star?.45:perk('quiet')||1));if(!G.star&&G.heat>=1&&!inTunnel(G.z))wanted()}
 function wanted(){
   G.star=1;G.heat=1.05;G.flee=G.bust=G.hot=G.hunt=0;G.copT=.2;G.nextBlock=G.z+800;feed('Police!',0,1,1,'cop');if(!G.seen.cops){G.seen.cops=1;setTimeout(()=>mode=='play'&&feed('Get away to keep your coins',0,0,0,'escape'),700)}
 }
@@ -189,7 +190,7 @@ function police(dt){
     if(!c.dead&&c.z<G.z+D.l&&c.z+c.l>G.z&&abs(c.x-G.x)<(c.w+D.w)/2){
       const d=sign(G.x-c.x)||1,into=G.vx*-d>3;Sound.thud();jolt(.4);burst((c.x+G.x)/2,.7,G.z+1,7);
       if(dz<-2.4){G.v+=2;G.push+=d*1.6;c.now=G.v-6;c.cool=1.6}
-      else{G.push=d*(into?2:5.2);c.push=-d*(into?9.5:5);G.v*=.95;c.cool=2.4}
+      else{G.push=d*(into?2:5.2);c.push=-d*(perk('ram')?17:into?9.5:5);G.v*=.95;c.cool=2.4}
       c.x-=d*.25;c.ram=0;
     }
   }
@@ -197,7 +198,7 @@ function police(dt){
   G.cops=G.cops.filter(c=>c.z>G.z-(c.dead||c.quit?40:170)&&c.z<G.z+300);G.near=near;
   if(!G.star)return;
   let lit=false;if(G.heli){const q=G.heli;q.lz=G.z+3+sin(CLOCK*.8)*3;q.lx+=clamp(G.x-q.lx,-3.4*dt,3.4*dt);q.x+=(q.lx*.5-q.x)*min(1,dt);lit=abs(q.lx-G.x)<2.6;}
-  G.flee=near>48&&G.hunt>6?G.flee+dt/(5.5+G.star)*(lit?.5:1):max(0,G.flee-dt*.12);if(G.flee>=1){escaped();return}
+  G.flee=near>48&&G.hunt>6?G.flee+dt/(5.5+G.star)*(lit?.5:1)*(perk('lose')||1):max(0,G.flee-dt*.12);if(G.flee>=1){escaped();return}
   if(near<9&&G.v<21){G.bust+=dt/2.3;if(!G.seen.bust){G.seen.bust=1;feed('Boxed in! Get moving',0,1,1,'bust')}if(G.bust>=1)finish('busted')}else G.bust=max(0,G.bust-dt*.7);
 }
 function layBlock(){
@@ -208,7 +209,7 @@ function layBlock(){
 function meetBlock(b){
   b.done=true;const spikes=b.kind=='spikes',hit=[0,1,2].find(l=>l!=b.gap&&abs(G.x-LANES[l])<(spikes?2.05:2.35)+D.w/2-.3);
   if(hit==null){stunt(spikes?'spikes':'block');if(spikes)tally('block');return}
-  if(spikes){if(G.safe)return;G.flat=7;G.v*=.7;Sound.tyre();feed('Tyres gone!',0,1,1,'tyr')}else crash({x:LANES[hit],z:b.z,now:0,w:4.7,l:2});
+  if(spikes&&perk('spikes')){feed('Your tyres laugh at spikes',0,0,0,'spikes');return}if(spikes){if(G.safe)return;G.flat=7;G.v*=.7;Sound.tyre();feed('Tyres gone!',0,1,1,'tyr')}else crash({x:LANES[hit],z:b.z,now:0,w:4.7,l:2});
 }
 
 /* ================= THE RIVAL ================= */
@@ -237,13 +238,13 @@ function update(raw){
   for(const k in G.pow)if(G.pow[k]>0)G.pow[k]=max(0,G.pow[k]-raw);
   const slow=G.pow.slow>0,dt=raw*(slow?.5:1),side=raw*(slow?.8:1),z0=G.z,M=rules(),tun=inTunnel(G.z),w=worldAt(G.z);
   CLOCK+=dt;G.time+=dt;weather(dt,w);
-  const grip=(tun?1:wx.grip)*(G.flat>0?.7:1);G.flat=max(0,G.flat-dt);
+  const grip=(tun||perk('wet')?1:wx.grip)*(G.flat>0?.7:1);G.flat=max(0,G.flat-dt);
   const easy=['rival','trial','friends'].includes(RUN.mode)?1:.72+.28*min(1,far()/2600),cruise=D.top*easy*(G.flat>0?.72:1);
-  G.braking=!!keys.brake;{const was=G.burn;G.burn=!!(keys.nos&&G.nos>0&&!G.flat);if(G.burn&&!was&&G.nos>.08){Sound.whoosh();jolt(.16);buzz(25)}}if(G.burn)G.nos=max(0,G.nos-dt*D.drain);
+  G.braking=!!keys.brake;{const was=G.burn;G.burn=!!(keys.nos&&G.nos>0&&!G.flat);if(G.burn&&!was&&G.nos>.08){Sound.whoosh();jolt(.16);buzz(25)}}if(G.burn)G.nos=max(0,G.nos-dt*D.drain*(perk('burn')||1));else if(perk('regen'))G.nos=min(1,G.nos+dt*perk('regen'));
   let want=cruise+(G.burn?D.boost:0);if(keys.brake)want=12;
-  const scrape=abs(G.x)>7.25;if(scrape)want=min(want,24);
+  const scrape=abs(G.x)>7.25;if(scrape&&!perk('edge'))want=min(want,24);
   G.v+=clamp(want-G.v,-(keys.brake?D.brk*grip:18)*dt,(G.burn?D.acc*2:D.acc)*(.5+.5*grip)*dt);
-  if(D.ev&&keys.brake&&G.v>16)G.nos=min(1,G.nos+dt*.16);
+  if(D.ev&&keys.brake&&G.v>16)G.nos=min(1,G.nos+dt*.16*(perk('brake')||1));
   G.z+=G.v*dt;
   /* steering: the tyres need a moment to answer when the road is wet */
   const s=steerInput();G.steer+=(clamp(s,-1.5,1.5)-G.steer)*min(1,side*D.quick);
@@ -284,7 +285,7 @@ function update(raw){
   G.score+=G.v*dt*(G.burn?2:1);
   /* slipstream */
   if(ahead){if(G.draftCar!==ahead){G.draftCar=ahead;G.draft=0;G.draftPay=0}
-    G.draft+=dt;G.nos=min(1,G.nos+dt*.12);if((G.draftPay+=dt)>.8){G.draftPay=0;earn('draft',1,multi()*25);if(!G.seen.draft){G.seen.draft=1;feed('Slipstream: now swing out and pass',0,0,0,'draft')}}}
+    G.draft+=dt;G.nos=min(1,G.nos+dt*.12*(perk('draft')||1));if((G.draftPay+=dt)>.8){G.draftPay=0;earn('draft',1,multi()*25);if(!G.seen.draft){G.seen.draft=1;feed('Slipstream: now swing out and pass',0,0,0,'draft')}}}
   /* flat out, or on the wrong side */
   G.fast=G.v>66.7?G.fast+dt:0;if(G.fast>6){G.fast=0;stunt('fast')}
   if(ROAD.two&&G.x<-2.6){if((G.wrong+=dt)>.4){G.wrong=0;{const w=PAY.wrong[1]*multi()*extra();earn('wrong',share(w),round(w)*10)}if(!G.seen.wrong){G.seen.wrong=1;feed('Wrong side pays every second',0,0,0,'wrong')}}}
@@ -301,7 +302,7 @@ function update(raw){
   /* coins and power-ups on the road */
   if(G.nextCoins<G.z+310)layCoins();if(G.nextPow<G.z+310)layPower();
   for(const c of coins)if(!c.got){
-    if(G.pow.magnet>0&&c.z<G.z+32)c.x+=(G.x-c.x)*min(1,dt*7);
+    if(G.pow.magnet>0&&c.z<G.z+32)c.x+=(G.x-c.x)*min(1,dt*7);else if(perk('reach')&&c.z<G.z+13&&abs(c.x-G.x)<3.6)c.x+=(G.x-c.x)*min(1,dt*9);
     if(c.z>z0-1&&c.z<G.z+4.4&&abs(c.x-G.x)<1.5){
       c.got=true;G.streak++;G.streakT=.9;earn('coin',G.pow.double>0?2:1);Sound.coin(G.streak);if(coins.filter(o=>o.id==c.id&&o.got).length==c.n)stunt('line');
       for(let i=0;i<3;i++)sparks.push({gold:1,x:c.x,y:1,z:c.z+1,vx:random()*4-2,vy:2+random()*4,vz:G.v,t:.35});
@@ -368,7 +369,7 @@ function finishFriends(why){
 const nth=n=>n+(['th','st','nd','rd'][n%100>10&&n%100<14?0:n%10]||'th');
 function friendsResult(){
   const l=Room.order(),at=l.findIndex(p=>p.id==Net.me),over=Net.game.over,me=l[at];
-  if(over&&!G.paid){G.paid=true;const beaten=me?.fin?l.length-1-at:0;G.prize=beaten*45+(me?.fin&&l.length>1?25:0);addCoins(G.prize);addXp(G.prize*1.2);if(!at&&beaten)Save.st.friendWins=(Save.st.friendWins||0)+1;Save.st.runs=(Save.st.runs||0)+1;keep(1)}
+  if(over&&!G.paid){G.paid=true;tally('friend');const beaten=me?.fin?l.length-1-at:0;G.prize=beaten*45+(me?.fin&&l.length>1?25:0);addCoins(G.prize);addXp(G.prize*1.2);if(!at&&beaten)Save.st.friendWins=(Save.st.friendWins||0)+1;Save.st.runs=(Save.st.runs||0)+1;keep(1)}
   const best=l[0]?.fin;
   $('card').replaceChildren(h('div',{class:'slip'},h('div',{class:'head'},eightLogo({key:'#1c1f24'}),h('div',{},h('h2',{id:'ttl'},!over?me?.fin?`${nth(at+1)} so far`:'Finished':at==0&&me?.fin?'You win!':me?.fin?`${nth(at+1)} place`:'Out of time'),h('small',{},`Friends race, ${(line()/1000).toFixed(1)} km`))),
       h('ul',{},l.map((p,i)=>h('li',{},h('span',{},h('i',{class:'pdot',style:`background:${PCOL[p.id]}`}),`${i+1}. ${p.name}`),h('u'),h('b',{},p.fin?i?`+${((p.fin-best)/1000).toFixed(2)} s`:(p.fin/1000).toFixed(2)+' s':over?'No time':'Driving…')))),
@@ -459,7 +460,7 @@ function hud(){
   if(cop){[...$('stars').children].forEach((e,i)=>e.classList.toggle('on',i<G.star));put('hot',num(G.hot));const bust=G.bust>.05,c=$('chase').style;c.setProperty('--f',(bust?G.bust:G.flee).toFixed(2));c.setProperty('--fc',bust?'#d3222b':'#00a65a');c.setProperty('--g',clamp((G.near??999)/70,0,1).toFixed(2));put('fleet',bust?'Boxed in':G.flee>.02?'Losing them':G.near<200?`${round(G.near)} m behind`:'On the way')}
   if(trial)put('timer',G.clock.toFixed(1));else if(crew)put('timer',`${nth(1+G.pals.filter(p=>p.z>G.z).length)} of ${G.pals.length+1}`);else if(foe){const d=round(G.z-G.riv.z);put('timer',d>=0?`+${d} m`:`−${-d} m`)}else if(day&&!cop){const q=RUN.daily.goal;put('timer',G.goalDone||RUN.daily.done?'Goal reached':`${q.ev=='km'?goalNow():num(goalNow())} / ${num(q.n)} ${q.u}`)}
   set('timer','className',trial&&G.clock<6||G.boss?.clock<10?'hot':day?'small':'');
-  for(const k in G.pow){const on=G.pow[k]>0;set('pow-'+k,'hidden',!on);if(on)$('pow-'+k).style.setProperty('--p',(G.pow[k]/POWER[k][2]).toFixed(2))}
+  for(const k in G.pow){const on=G.pow[k]>0;set('pow-'+k,'hidden',!on);if(on)$('pow-'+k).style.setProperty('--p',min(1,G.pow[k]/POWER[k][2]).toFixed(2))}
   const now=worldAt(G.z),bad=!inTunnel(G.z)&&wx.pay>.08;set('sky','hidden',!bad);if(bad){const ic=skyIcon(now)=='clear'?'rain':skyIcon(now),t=`+${round(wx.pay*100)}%`;if(shown.skyT!=ic+t){shown.skyT=ic+t;$('sky').replaceChildren(picto(ic),t,coin())}}
   const n=G.count>0?Math.ceil(G.count):M.ready&&G.time<.7?0:-1;set('ready','hidden',n<0);if(shown.lamp!=n){shown.lamp=n;$('ready').dataset.n=n}
   /* police behind you, which the camera cannot see */

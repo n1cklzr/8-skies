@@ -34,7 +34,7 @@ function paint(){
   const home=U.view=='home';el('back').hidden=home;el('lv').hidden=!home;el('toSettings').hidden=!home;el('screen').textContent=TITLES[U.view]||'';el('stage').hidden=!staged;
   if(home){const l=levelOf(Save.xp),owned=CARS.filter(k=>Save.own[k.id]).length;el('lv').replaceChildren(picto('licence'),h('div',{},h('b',{},`Level ${l.l}`),h('i',{},h('u',{style:`width:${l.xp/l.need*100}%`}))));el('prev').hidden=el('next').hidden=owned<2}
   if(staged){stageSet();if(Studio.ok){Studio.setCar(c,shownCfg());const id=U.view+c.id;if(U.was&&U.was!=c.id)Studio.enter(1);U.was=c.id}}
-  const s=el('sheet'),y=s.querySelector('.body')?.scrollTop||0,key=U.view+U.tab,x=s.querySelector('.bays')?.scrollLeft,page={home:homePage,market:()=>market(c),garage:()=>garage(c),modes:modesPage,missions:missionsPage,licence:licencePage,code:codePage,daily:()=>dailyPage(c),rivals:rivalsPage,badges:()=>Goals.page(),board:boardPage,room:()=>Room.page(),settings:settingsPage}[U.view];
+  const s=el('sheet'),y=s.querySelector('.body')?.scrollTop||0,key=U.view+U.tab+(U.day||''),x=s.querySelector('.bays')?.scrollLeft,page={home:homePage,market:()=>market(c),garage:()=>garage(c),modes:modesPage,missions:missionsPage,licence:licencePage,code:codePage,daily:()=>dailyPage(c),rivals:rivalsPage,badges:()=>Goals.page(),board:boardPage,room:()=>Room.page(),settings:settingsPage}[U.view];
   s.replaceChildren(...page().filter(Boolean));
   const b=s.querySelector('.body'),same=s.dataset.key==key;if(b&&same)b.scrollTop=y;const st=s.querySelector('.bays');if(st&&x!=null&&same)st.scrollLeft=x;if(st)centre(st);s.dataset.key=key;
   SET.floor=WIDE.matches?innerHeight:s.getBoundingClientRect().top+(home?6:0);
@@ -63,7 +63,7 @@ function homePage(){
   return [h('div',{class:'go'},h('button',{id:'play',class:'dir y',onclick:press(()=>start(Lesson.wanted()?{mode:'lesson'}:undefined))},h('i',{class:'face'}),h('span',{},h('b',{},'Drive'),h('small',{},WORLDS[w].name),h('small',{class:'num'},clockText(HOUR[w])+(best?`. ${best}`:'')))),h('button',{class:'sign g mode','aria-label':`Mode: ${m.name}. Change mode or place`,onclick:press(()=>go('modes'))},picto(m.icon),h('span',{},m.name))),
     h('div',{class:'two'},h('button',{class:'sign g crew',onclick:press(()=>go('room'))},picto('friends'),h('b',{},Net.on?`Room ${Net.code}`:'Friends'),h('span',{},Net.on?`${Net.list.length} in the room`:Social.asks?`${Social.asks} new request${Social.asks==1?'':'s'}`:Social.online?h('b',{class:'live'},`${Social.online} online`):'Play together')),
       h('button',{class:'sign y crew',onclick:press(()=>Room.solo())},picto('globe'),h('b',{},'Island'),h('span',{},Save.tr.length?`${Save.tr.length} of 50 found`:'Drive freely'))),
-    h('nav',{class:'services'},s('garage','garage','Garage'),s('market','market','Market'),s('missions','missions','Missions'),s('daily','daily','Daily',giftReady()?'Gift':null),s('rivals','rivals','Rivals',beaten&&beaten<RIVALS.length?`${beaten}/${RIVALS.length}`:null),s('board','board','Leaders'))];
+    h('nav',{class:'services'},s('garage','garage','Garage'),s('market','market','Market'),s('missions','missions','Missions'),s('daily','daily','Daily',giftReady()?'Gift':Wheel.ready?'Spin':Season.ready>0?'Reward':null),s('rivals','rivals','Rivals',beaten&&beaten<RIVALS.length?`${beaten}/${RIVALS.length}`:null),s('board','board','Leaders'))];
 }
 function swapCar(d){queueMicrotask(()=>Net.refresh());const own=CARS.filter(k=>Save.own[k.id]),i=own.findIndex(k=>k.id==Save.cur);Save.cur=own[(i+d+own.length)%own.length].id;Sound.tap();keep(1);paint()}
 
@@ -88,24 +88,28 @@ function market(c){
   else if(lock)act=h('button',{class:'cta',disabled:true},picto('lock'),`Opens at level ${c.lvl}`);
   else if(can)act=h('button',{class:'cta',onclick:()=>{if(!spend(c.price))return;Save.own[c.id]=newCfg(c);Save.cur=c.id;keep(1);paint();cheer(`${c.brand} ${c.name} is yours`);Sound.cash()}},'Buy for ',coin(),num(c.price));
   else act=h('button',{class:'cta',disabled:true},coin(),`${num(c.price-Save.coins)} more to buy`);
-  return [row,h('div',{class:'body'},h('div',{class:'name'},h('div',{},h('h2',{},`${c.brand} ${c.name}`),h('p',{},`${c.kind}. ${c.spec}.`)),rate(rating(s))),lanes(c,own||newCfg(c),s,mine?null:m,myCar(),myCfg()),
+  return [row,h('div',{class:'body'},h('div',{class:'name'},h('div',{},h('h2',{},`${c.brand} ${c.name}`),h('p',{},`${c.kind}. ${c.spec}.`)),rate(rating(s))),perkRow(c),lanes(c,own||newCfg(c),s,mine?null:m,myCar(),myCfg()),
     h('p',{class:'dim note'},[c.bonus?`Stunts pay ${Math.round(c.bonus*100)}% more in this car.`:'Your first car.',c.ev?'Braking recharges the boost.':'',mine?'':`The pale car on each lane is your ${myCar().name}.`].filter(Boolean).join(' '))),h('div',{class:'foot'},act)];
 }
 
+/* what this car is especially good at */
+const perkRow=c=>{const p=PERKS[c.id];return p?h('div',{class:'perk'},picto(p[2]),h('div',{},h('b',{},p[0]),h('span',{},p[1]))):null};
 /* ---------- garage ---------- */
-const TABS=[['tune','Tune'],['paint','Paint'],['wheels','Wheels'],['body','Body'],['cars','My cars']];
+const TABS=[['tune','Tune'],['paint','Paint'],['wheels','Wheels'],['body','Body'],['extras','Extras'],['cars','Cars']];
 function choose(k,v,name,price){
   const cfg=myCfg(),key=k+':'+v;Sound.tap();
-  if(!price||cfg.has[key]){cfg[k]=v;U.try=U.item=null;keep(1)}else{U.try={[k]:v};U.item={k,v,name,price,key}}
+  if(price<0&&!owned(key)){cheer('Win it: reach step 30 of this season');return}
+  if(!price||cfg.has[key]||owned(key)){cfg[k]=v;U.try=U.item=null;keep(1)}else{U.try={[k]:v};U.item={k,v,name,price,key}}
   paint();
 }
 /* every option is shown on your own car */
-const SHOW_AS={rim:'rim',wing:'wing',fin:'fin',stripe:'stripe',tint:'tint',drop:'drop'};
+const SHOW_AS={pat:'stripe',rim:'rim',wing:'wing',fin:'fin',stripe:'stripe',tint:'tint',drop:'drop'};
 function options(k,list,title){
   const c=myCar(),cfg=myCfg(),cur=U.try&&k in U.try?U.try[k]:cfg[k];
-  return h('section',{},h('h3',{},title),h('div',{class:'opts'},list.map(([v,name,price])=>{const own=!price||cfg.has[k+':'+v],on=String(cur)==String(v);
-    return h('button',{class:'opt'+(on?' on':''),'aria-pressed':String(on),onclick:()=>choose(k,v,name,price)},SHOW_AS[k]&&Studio.ok?picture(c,{...cfg,[k]:v},SHOW_AS[k]):k=='glow'||k=='fire'?h('i',{class:'dot',style:`--d:${v||'#1b1d21'}`}):null,h('b',{},name),h('small',{},cfg[k]==v?'Fitted':own?(price?'Yours':'Free'):[coin(),' ',num(price)]))})));
+  return h('section',{},h('h3',{},title),h('div',{class:'opts'},list.map(([v,name,price])=>{const own=!price||cfg.has[k+':'+v]||owned(k+':'+v),on=String(cur)==String(v);
+    return h('button',{class:'opt'+(on?' on':''),'aria-pressed':String(on),onclick:()=>choose(k,v,name,price)},SHOW_AS[k]&&Studio.ok?picture(c,{...cfg,[k]:v},SHOW_AS[k]):k=='glow'||k=='fire'?h('i',{class:'dot',style:`--d:${v||'#1b1d21'}`}):null,h('b',{},name),h('small',{},cfg[k]==v?'Fitted':own?(price?'Yours':'Free'):price<0?'Win it':[coin(),' ',num(price)]))})));
 }
+function numberPick(cfg){const set=n=>{cfg.no=(n+98)%99+1;keep(1);paint()},b=(d,t,a)=>h('button',{class:'cta quiet','aria-label':a,onclick:press(()=>set(cfg.no+d))},t);return h('section',{},h('h3',{},'Your number'),h('div',{class:'numpick'},b(-10,'−10','Ten less'),b(-1,'−1','One less'),h('b',{class:'num'},String(cfg.no)),b(1,'+1','One more'),b(10,'+10','Ten more')))}
 function swatches(k,list,title,custom){
   const cfg=myCfg(),set=v=>{cfg[k]=v;keep(1);paint()};
   return h('section',{},h('h3',{},title),h('div',{class:'sw'},list.map(v=>h('button',{class:cfg[k]==v?'on':'',style:`background:${v}`,'aria-label':`Colour ${v}`,'aria-pressed':String(cfg[k]==v),onclick:press(()=>set(v))})),
@@ -118,16 +122,17 @@ function garage(c){
     h('button',{class:'cta quiet',style:'margin-top:14px',onclick:press(()=>{U.look=CARS.find(k=>!Save.own[k.id]&&!k.prize)?.id||c.id;go('market')})},picto('market'),'Buy another car'));
   if(U.tab=='tune'){
     const s=statsOf(c,cfg);
-    body.append(h('div',{class:'name'},h('div',{},h('h2',{},`${c.brand} ${c.name}`),h('p',{},`${c.spec}.`)),rate(rating(s))),lanes(c,cfg,s,c.stats,c,newCfg(c)),h('p',{class:'dim note',style:'margin-bottom:12px'},'The pale car is the same model fresh from the factory.'),h('div',{},UPGRADES.map(u=>{
+    body.append(h('div',{class:'name'},h('div',{},h('h2',{},`${c.brand} ${c.name}`),h('p',{},`${c.spec}.`)),rate(rating(s))),perkRow(c),lanes(c,cfg,s,c.stats,c,newCfg(c)),h('p',{class:'dim note',style:'margin-bottom:12px'},'The pale car is the same model fresh from the factory.'),h('div',{},UPGRADES.map(u=>{
       const l=cfg.up[u.id]||0,names=c.ev&&u.evParts||u.parts,p=l<4?upPrice(c,l):0,need=l<4&&level()<PART_LEVEL[l]?PART_LEVEL[l]:0,ok=Save.coins>=p,name=c.ev&&u.ev||u.name;
       return h('div',{class:'upg'},h('span',{class:'ico'},picto(c.ev&&u.id=='eng'?'mot':c.ev&&u.id=='tur'?'bat':c.ev&&u.id=='nos'?'bat':u.id)),h('div',{},h('b',{},name),h('span',{class:'dim'},l<4?`Next: ${names[l]}`:names[3]),h('div',{class:'steps',role:'img','aria-label':`Stage ${l} of 4`},[0,1,2,3].map(i=>h('i',{class:i<l?'on':''})))),
         l>3?h('span',{class:'got'},picto('check'),'Full'):need?h('span',{class:'got'},picto('lock'),`Level ${need}`):h('button',{class:'price',disabled:!ok,'aria-label':`Upgrade ${name} for ${p} coins`,onclick:()=>{if(!spend(p))return;cfg.up={...cfg.up,[u.id]:l+1};tally('upg');keep(1);paint();cheer(`${names[l]} fitted`);Sound.cash()}},coin(),' '+num(p)))})));
   }
-  if(U.tab=='paint')body.append(swatches('paint',COLORS,'Colour, free to change',1),options('fin',FINISHES,'Finish'),options('stripe',STRIPES,'Stripes'),swatches('stripeC',['#ffffff','#0f1115','#d7263d','#f2c230','#1fb7d6','#f2643d'],'Stripe colour',1));
+  if(U.tab=='paint')body.append(swatches('paint',COLORS,'Colour, free to change',1),options('fin',FINISHES,'Finish'),options('stripe',STRIPES,'Stripes'),swatches('stripeC',['#ffffff','#0f1115','#d7263d','#f2c230','#1fb7d6','#f2643d'],'Stripe colour',1),cfg.stripe=='number'?numberPick(cfg):'',options('pat',patList(),'Pattern'),swatches('patC',['#17191d','#ffffff','#d7263d','#ffcb05','#1fb7d6','#f2643d','#7bd94a','#ff6fb8','#6336d6'],'Pattern colour',1));
   if(U.tab=='wheels')body.append(options('rim',RIMS.map(([n,p],i)=>[i,n,i==c.rims?0:p]),'Rims'),swatches('rimC',RIMCOLS,'Rim colour',1),swatches('cal',CALS,'Brake callipers',1),options('drop',DROPS,'Ride height'));
+  if(U.tab=='extras')body.append(h('p',{class:'dim',style:'margin-bottom:14px'},'Horn, smoke and light trail work with every car you own, and your friends see and hear them.'),wearOptions('horn',hornList(),'Horn'),wearOptions('smoke',SMOKES,'Tyre smoke'),wearOptions('trail',TRAILS,'Light trail'));
   if(U.tab=='body')body.append(options('wing',WINGS,'Rear wing'),options('tint',TINTS,'Window tint'),options('glow',GLOWS,'Underglow'),options('fire',FLAMES,c.ev?'Boost colour':'Nitro flame'),h('p',{class:'dim'},'Splitters, skirts and canards come with the Aerodynamics upgrade under Tune.'));
-  if(U.item){const {k,v,name,price,key}=U.item,ok=Save.coins>=price;
-    foot=h('div',{class:'foot'},h('button',{class:'cta quiet',style:'flex:0 0 104px',onclick:press(()=>{U.try=U.item=null;paint()})},'Undo'),h('button',{class:'cta',disabled:!ok,onclick:()=>{if(!spend(price))return;cfg.has={...cfg.has,[key]:1};cfg[k]=v;U.try=U.item=null;keep(1);paint();cheer(`${name} fitted`);Sound.cash()}},ok?['Buy for ',coin(),num(price)]:[coin(),`${num(price-Save.coins)} more to buy`]))}
+  if(U.item){const {k,v,name,price,key,gear}=U.item,ok=Save.coins>=price;
+    foot=h('div',{class:'foot'},h('button',{class:'cta quiet',style:'flex:0 0 104px',onclick:press(()=>{U.try=U.item=null;paint()})},'Undo'),h('button',{class:'cta',disabled:!ok,onclick:()=>{if(!spend(price))return;if(gear)give(k,v);else{cfg.has={...cfg.has,[key]:1};cfg[k]=v}U.try=U.item=null;keep(1);paint();cheer(`${name} fitted`);Sound.cash()}},ok?['Buy for ',coin(),num(price)]:[coin(),`${num(price-Save.coins)} more to buy`]))}
   return [tabs,body,foot];
 }
 
@@ -166,13 +171,17 @@ const lessonLink=()=>h('button',{class:'cta quiet',style:'margin-top:10px',oncli
 function licencePage(){
   const l=levelOf(Save.xp),st=Save.st,c=myCar(),facts=[['Runs',num(st.runs||0)],['Driven',`${num(st.km||0)} km`],['Close passes',num(st.close||0)],['Cars split',num(st.needle||0)],['Police escaped',num(st.escape||0)],['Missions done',num(st.missions||0)]];
   return [h('div',{class:'body'},h('section',{class:'card'},h('h3',{},picto('licence'),'Driving licence'),h('div',{class:'who'},h('div',{class:'photo'},picture(c,myCfg())),h('dl',{},h('div',{},h('dt',{},'Name'),h('dd',{},Save.nick||'Driver')),h('div',{},h('dt',{},'Level'),h('dd',{},String(l.l))),h('div',{},h('dt',{},'Vehicle'),h('dd',{},c.name)))),
-      h('div',{class:'bar'},h('i',{style:`width:${l.xp/l.need*100}%`})),h('small',{class:'num'},l.l<60?`${num(l.need-l.xp)} XP to level ${l.l+1}`:'Highest level reached')),
+      h('div',{class:'bar'},h('i',{style:`width:${l.xp/l.need*100}%`})),h('small',{class:'num'},l.l<60?`${num(l.need-l.xp)} XP to level ${l.l+1}`:'Highest level reached')),Star.card(),
     h('section',{},h('h3',{},'Stamps'),h('div',{class:'stamps'},EIGHT.map(([w,col],i)=>{const got=st['w'+w];return h('div',{class:got?'':'no',style:`--c:${w==SNOW?'#8fa6cc':col};--a:${[-9,6,-4,11,-12,5,-7,9][i]}deg`},h('i',{},picto('w'+w)),WORLDS[w].name)})),h('p',{class:'dim note'},'Drive through a world to have its stamp.')),
     h('section',{},h('h3',{},'So far'),h('dl',{class:'career'},facts.map(([a,b])=>h('div',{},h('dt',{},a),h('dd',{},b))))))];
 }
 
 /* ---------- daily: a punch card, and today's diversion ---------- */
+const DAYTABS=[['today','Today'],['wheel','Wheel'],['season','Season']];
 function dailyPage(c){
+  const t=U.day||'today';return [h('div',{class:'tabs2 three',role:'tablist'},DAYTABS.map(([k,n])=>h('button',{role:'tab',class:k==t?'on':'','aria-selected':String(k==t),onclick:press(()=>{U.day=k;paint()})},n,(k=='today'?giftReady():k=='wheel'?Wheel.ready:Season.ready>0)?h('i',{class:'new','aria-label':'Something to collect'}):null))),...(t=='wheel'?Wheel.page():t=='season'?Season.page():todayPage(c))];
+}
+function todayPage(c){
   const ready=giftReady(),n=Math.max(1,giftDay()),at=(n-1)%7,q=challenge(),sky=q.world==HARBOUR&&(q.sky=='clear'||q.sky=='fog')?'rain':q.sky,wic=q.world==DESERT&&sky=='storm'?'sand':q.world==SNOW&&(sky=='rain'||sky=='storm')?'snow':sky;
   return [h('div',{class:'body'},Goals.card(),h('section',{class:'sign o divert'},h('h2',{},q.text),h('ul',{class:'facts'},[['cars',`${c.brand} ${c.name}`],['w'+q.world,WORLDS[q.world].name],[wic,skyName(q.world,sky)]].map(([i,t])=>h('li',{},picto(i),t))),
       h('p',{},q.done?'You reached today’s goal. You can still improve your score.':['Pays ',coin(),` ${num(q.coins)} and ${q.xp} XP. The car is on loan. Try as often as you like.`]),Save.dl.day==today()&&Save.dl.best?h('p',{class:'num'},`Your best today: ${num(Save.dl.best)} points`):null),

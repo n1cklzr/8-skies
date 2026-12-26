@@ -814,14 +814,14 @@ function lens(dt){
 const airHex=c=>'#'+mix(c,[255,255,255],.45).map(v=>round(v).toString(16).padStart(2,'0')).join('');
 /* mist, grit and wind that stand still in the world, so they rush past you */
 function rushing(inside){
-  const k=FAST*.75+BURN*.6;if(k<.06||calm)return;const id=where(cz+20,EASE).id,c=airHex(WORLDS[id].mist),wet=1+wx.rain*.7+wx.fog*.6,dim=1-.45*S.night,n=ECO>2?8:ECO?20:44;
+  const k=FAST*.75+BURN*.6;if(k<.06||calm)return;const id=where(cz+20,EASE).id,c=airHex(WORLDS[id].mist),wet=1+wx.rain*.7+wx.fog*.6,dim=1-.45*S.night,n=ECO>2?8:ECO?20:44,smoke=Save.gear.smoke&&shimmer(Save.gear.smoke);
   /* streaks of grit on the tarmac */
   g.lineCap='butt';for(let i=0,m=ECO>2?6:ECO?16:30;i<m;i++){const L=70,z=cz+2.4+(((hash(i+4)*L-cz)%L)+L)%L,x=(hash(i+60)-.5)*15.6,a=P(x,.02,z),b=P(x,.02,z+1.2+G.v*.035);if(a[1]>H+60)continue;g.strokeStyle=`rgba(255,255,255,${(.05+.2*hash(i+9))*k*dim})`;g.lineWidth=max(.6,.05*a[2]);g.beginPath();g.moveTo(a[0],a[1]);g.lineTo(b[0],b[1]);g.stroke()}
   if(!inside)for(let i=0;i<n;i++){
     const L=120,z=cz+3+(((hash(i)*L-cz*1.12)%L)+L)%L,r=z-cz,m=hash(i+30)>.5?1:-1,x=m*(3.4+hash(i+20)*8.5),p=P(x,.25+hash(i+50)*1.5,z),fade=min(1,(r-2)/7)*min(1,(L-r)/50),w=(3.2+hash(i+70)*5);
     glowAt(p,w*p[2],c,min(.95,.9*k*fade*wet)*dim,w*.3*p[2])}
   /* spray thrown up behind the wheels */
-  if(!CAM.hood&&!inside)for(const e of[-1,1])for(let j=0;j<6;j++){const u=(CLOCK*4+j/6+(e>0?.09:0))%1,z=G.z-.2-u*3.4;if(z<cz+1.6)continue;const p=P(G.x+e*(.72+u*.5),.18+u*.4,z);glowAt(p,(.5+u*1.5)*p[2],BURN>.4&&j%3==0?FIT.fire:c,.8*k*(1-u)*wet*dim,(.3+u*.75)*p[2])}
+  if(!CAM.hood&&!inside)for(const e of[-1,1])for(let j=0;j<6;j++){const u=(CLOCK*4+j/6+(e>0?.09:0))%1,z=G.z-.2-u*3.4;if(z<cz+1.6)continue;const p=P(G.x+e*(.72+u*.5),.18+u*.4,z);glowAt(p,(.5+u*1.5)*p[2],smoke||(BURN>.4&&j%3==0?FIT.fire:c),(smoke?min(1,1.5*k):.8*k*wet*dim)*(1-u),(.3+u*.75)*p[2])}
 }
 /* smears the edges of the picture away from the point you are driving towards; the road ahead stays sharp */
 function smear(){
@@ -849,7 +849,8 @@ function draw(dt){
   seaFill(e,ty);
   const all=[...cars,...coins,...things,...G.cops,{x:G.x,z:G.z,me:true}];if(G.riv)all.push(G.riv);if(G.pals)all.push(...G.pals);if(G.heli)all.push({z:G.heli.lz-3.4,draw:()=>drawPool(G.heli)});all.sort((a,b)=>b.z-a.z);
   const near=cz+(CAM.hood?1.3:2.5),one=c=>{
-    if(c.me)return G.safe&&CLOCK*12%2<.8&&mode=='play'?0:drawMine();
+    if(c.me){if(!(G.safe&&CLOCK*12%2<.8&&mode=='play'))drawMine();return Ribbon.road(0,G.x,G.z-.05,MINE.W*.4,MINE.H*.5,Save.gear.trail,G.burn)}
+    if(c.id!=null&&c.tag){const t=Net.who(c.id)?.gear?.trail;if(t)Ribbon.road(c.id,c.x,c.z-.05,c.w*.4,.7,t,c.burn)}
     if((CAM.hood?c.z+(c.l||0):c.z)<near||c.z-cz>SIGHT*SEG)return;
     if(c.coin)drawCoin(c);else if(c.draw)c.draw(c);else{const full=()=>c.model&&(c.tag||c.z-cz<125)?drawLow(c,c.model,c.c):drawCar(c);lite?drawCarPic(c,full):full()}
   };

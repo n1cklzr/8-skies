@@ -92,6 +92,12 @@ const Studio=(()=>{
   }
 
   /* ---------- materials ---------- */
+  /* a pattern in a second colour, laid over the paint before light falls on it */
+  function paintOver(p,c,cfg){
+    const two={value:new T.Color(cfg.patC||'#17191d')},map={value:Pattern.texture(T,cfg.pat,'studio')},size={value:new T.Vector2(c.W/2,c.L)};p.userData.two=two.value;p.customProgramCacheKey=()=>'pattern';
+    p.onBeforeCompile=s=>{Object.assign(s.uniforms,{patC:two,patM:map,patS:size});s.vertexShader='varying vec3 vCar,vCarN;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvCar=position;vCarN=normal;');
+      s.fragmentShader='uniform vec3 patC;uniform sampler2D patM;uniform vec2 patS;varying vec3 vCar,vCarN;\n'+Pattern.GLSL+'\n'+s.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\ndiffuseColor.rgb=mix(diffuseColor.rgb,patC,texture2D(patM,onCar(vCar,normalize(vCarN),patS)).r);')};
+  }
   const FIN={gloss:[.05,.34,1],metal:[.55,.34,1],pearl:[.3,.28,1],matte:[.08,.66,0],chrome:[1,.06,0]};
   function materials(c,cfg){
     const S=(col,metal,rough,o={})=>new T.MeshStandardMaterial({color:col,metalness:metal,roughness:rough,side:2,...o}),lit=(col,e,k,map)=>S(col,0,.35,{emissive:e,emissiveIntensity:k,...(map?{map,emissiveMap:map}:{})});
@@ -99,7 +105,8 @@ const Studio=(()=>{
     if(cfg.fin=='pearl'){paint.iridescence=1;paint.iridescenceIOR=1.7;paint.iridescenceThicknessRange=[180,420]}
     const tone=['#ffffff','#4a4f58','#d9944a','#4f94d6'][cfg.tint||0],pane=m=>S(tone,.12,.05,{map:m});
     const plate=canvasTex(256,64,(g,w,h)=>{g.fillStyle='#f6f7f4';g.fillRect(0,0,w,h);g.fillStyle='#0b56a6';g.fillRect(0,0,26,h);g.strokeStyle='#20242c';g.lineWidth=5;g.strokeRect(3,3,w-6,h-6);g.fillStyle='#14181f';g.font='900 42px Overpass,"Arial Black",sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(c.name.replace(/[^A-Za-z0-9]/g,'').toUpperCase().slice(0,9),w/2+12,h/2+3,w-50)});
-    const num=canvasTex(128,128,(g)=>{g.clearRect(0,0,128,128);g.fillStyle=cfg.stripeC||'#fff';g.beginPath();g.arc(64,64,62,0,7);g.fill();g.fillStyle=lum(cfg.stripeC||'#ffffff')>.5?'#14181f':'#fff';g.font='900 78px Overpass,"Arial Black",sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText('27',64,70)});
+    const num=canvasTex(128,128,(g)=>{g.clearRect(0,0,128,128);g.fillStyle=cfg.stripeC||'#fff';g.beginPath();g.arc(64,64,62,0,7);g.fill();g.fillStyle=lum(cfg.stripeC||'#ffffff')>.5?'#14181f':'#fff';g.font='900 78px Overpass,"Arial Black",sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(String(cfg.no||27),64,70)});
+    if(Pattern.has(cfg.pat))paintOver(paint,c,cfg);
     return {paint,glass:S(mixHex('#141b24',tone),.2,.05),glassF:pane(tex.windF),glassR:pane(tex.windR),glassS:pane(tex.windS),black:S('#0c0d10',.25,.16),dark:S('#17191d',.1,.72,{vertexColors:false}),trim:S('#0d0e11',.1,.5),gap:S('#050608',0,.9),hole:S('#020203',0,1),
       chrome:S('#e4e8ec',1,.1),pipe:S('#b9bdc3',1,.22),carbon:S('#ffffff',.35,.32,{map:tex.carbon}),mesh:S('#ffffff',.4,.5,{map:tex.mesh}),slat:S('#ffffff',.7,.3,{map:tex.slat}),cross:S('#ffffff',.6,.4,{map:tex.cross}),slot:S('#1e2126',.5,.4),
       head:lit('#ffffff','#fff6e0',.75,tex.cells),beam:lit('#ffffff','#fff8ea',.75,tex.core),cover:new T.MeshStandardMaterial({color:'#000000',metalness:0,roughness:.02,envMapIntensity:.4,transparent:true,blending:T.AdditiveBlending,depthWrite:false,side:2}),lens:S('#262c35',.5,.08),drl:lit('#ffffff','#eaf4ff',1.5,tex.tube),tail:lit('#d01a14','#ff1c12',.8,tex.tube),red:S('#c8201c',.1,.4),amber:lit('#d97a12','#ff8a00',.3),seat:S('#8a3b2a',0,.7),
@@ -114,7 +121,7 @@ const Studio=(()=>{
         led:lamp('#ffffff','#eef6ff'),bulb:lamp('#ffffff','#f4f8ff'),tail:lamp('#d01a14','#ff1c12'),blue:lamp('#1746c8','#2f7dff'),cream:S('#fff1dc',0,.4),candy:S('#ff7fb2',0,.35),waffle:S('#c98a45',0,.75),amber:S('#d97a12',0,.35,{emissive:'#ff8a00',emissiveIntensity:.35}),redglass:S('#5c0a0a',.1,.1),reflector:S('#c9d0d8',1,.12),seat:S('#8a3b2a',0,.7),tyre:S('#17181b',0,.82),wall:S('#24262a',0,.6)};
     for(const k in o)if(o[k]!==M[k]&&!Object.values(M).includes(o[k]))o[k].dispose();
     for(const n of['stripe','plate','cover','mesh','rim','cal','disc','nut','number'])M[n].vertexColors=n!='cover';for(const n in M)M[n].side=n=='cover'?2:0;
-    if(cfg.fin!='chrome'&&cfg.fin!='metal'){for(const k of'rgb')p.color[k]=Math.pow(p.color[k],1.14)*1.22;p.metalness=cfg.fin=='pearl'?.12:0;p.roughness=cfg.fin=='matte'?.62:.5;p.specularIntensity=cfg.fin=='matte'?.3:.15}
+    if(cfg.fin!='chrome'&&cfg.fin!='metal'){for(const q of[p.color,p.userData.two])if(q)for(const k of'rgb')q[k]=Math.pow(q[k],1.14)*1.22;p.metalness=cfg.fin=='pearl'?.12:0;p.roughness=cfg.fin=='matte'?.62:.5;p.specularIntensity=cfg.fin=='matte'?.3:.15}
     p.clearcoatRoughness=.02;return M;
   }
   const mixHex=(a,b)=>{const p=h=>[1,3,5].map(i=>parseInt(h.substr(i,2),16)),x=p(a),y=p(b);return '#'+x.map((v,i)=>Math.round(v*(.35+.65*y[i]/255)*1.2).toString(16).padStart(2,'0')).join('')};

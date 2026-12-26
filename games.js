@@ -79,7 +79,7 @@ const Party=(()=>{
     if(g.phase!=phase){const was=phase;phase=g.phase;
       if(phase=='kick'){place();if(!Net.host)ballReset();ball.y=BR+5;if(was=='wait'||!was)card(`You play for ${TEAM[g.team[Net.me]][0]}`,`Push the ball into the ${TEAM[1-g.team[Net.me]][0].toLowerCase()} goal. First to ${GOALS}, or the best after 3 minutes.`,'t'+g.team[Net.me])}
       if(phase=='run'){if(g.kind=='derby')card('Crash derby','Push the others off the platform! The more damage you have, the further you fly.','y');else if(g.gold)card('Next goal wins!','One more minute.','y')}
-      if(phase=='over'){keep(1);news.key='';Sound[g.won.includes(Net.me)?'good':'bad']();if(g.gain[Net.me])Sound.cash()}
+      if(phase=='over'){tally('friend');keep(1);news.key='';Sound[g.won.includes(Net.me)?'good':'bad']();if(g.gain[Net.me])Sound.cash()}
     }
     paint();sheet();
   }

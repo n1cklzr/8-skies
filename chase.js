@@ -81,7 +81,7 @@ const Chase=(()=>{
     const more=g.gain[Net.me]-paid;if(more>0){paid+=more;addCoins(more);const e=$('icoins');if(e)e.textContent=num(Save.coins);if(g.phase=='run')pop(got+'+'+more)}
     if(g.phase!=phase){const was=phase;phase=g.phase;
       if(phase=='run'){const rob=mine=='robber';if(was=='wait')Sound.count(1);sick()?card(rob?'Do not get infected!':'You are infected',rob?'Stay away from the green cars. The last one left wins.':'Touch the others with your car. They turn green and help you.',rob?'y':'g'):card(rob?'You are a robber':'You are the police',rob?`Grab the money. Do not let the police touch you!${g.lives>1?' You have 3 lives.':''}`:g.run.length==1?`Touch ${name(g.run[0])} with your car, ${g.lives} times.`:'Touch the robbers with your car to catch them.',rob?'y':'');}
-      if(phase=='over'){keep(1);Sound[g.won==(g.run.includes(Net.me)&&free(Net.me)?'robber':'police')?'good':'bad']();if(g.gain[Net.me])Sound.cash()}
+      if(phase=='over'){tally('friend');keep(1);Sound[g.won==(g.run.includes(Net.me)&&free(Net.me)?'robber':'police')?'good':'bad']();if(g.gain[Net.me])Sound.cash()}
     }
     paint();sheet();
   }

@@ -70,7 +70,6 @@ const Sound=(()=>{
   const fx={
     stunt:(f,big)=>run((big?[1,1.25,1.5,2]:[1,1.5]).map(m=>f*m),'triangle',.13,.065,.2),
     coin:n=>{const f=880*2**(Math.min(n,12)/12);run([f,f*1.5],'sine',.075,.05,.13)},
-    horn:(v=1)=>run([392,494],'sawtooth',.07*v,0,.32),
     tap:()=>run([520],'triangle',.07,0,.06),
     cash:()=>run([660,878,1109,1320],'triangle',.11,.06,.24),
     good:()=>run([523,659,784,1047],'triangle',.13,.09,.34),
@@ -82,6 +81,8 @@ const Sound=(()=>{
     shutter:()=>{burst('highpass',3000,.7,.05,.25);if(on())hiss(sfx,now()+.07,.05,.2,'highpass',2400)},
     whoosh:()=>{if(!on())return;hiss(sfx,now(),.28,.16,'bandpass',1100,.9)},
     horn:f=>{if(!on())return;const t=now(),b=filt('lowpass',1500,.7,gain(1,sfx));for(const m of[1,1.26]){tone(b,f*m*1.05,t,.5,.06,'sawtooth',{to:f*m*.86,att:.02})}},
+    /* somebody's own horn, see HORNS. v: how near they are */
+    honk:(id,v=1)=>{if(!on())return;const o=(HORNS[id]||HORNS.beep)[2],t=now(),out=o.lp?filt('lowpass',o.lp,.7,gain(1,sfx)):sfx,hz=k=>440*2**((k-69)/12);for(const [k,at,len,to] of o.n)tone(out,hz(k),t+at,len,.075*(o.k||1)*v,o.w,{att:.012,...(to?{to:hz(to)}:{})})},
     thunder:()=>{if(!on())return;const t=now();hiss(sfx,t,2.6,.75,'lowpass',210);hiss(sfx,t+.12,1.4,.35,'lowpass',520);hiss(sfx,t+.6,1.9,.4,'lowpass',160)},
     tyre:()=>{if(!on())return;hiss(sfx,now(),.3,.5,'bandpass',2100,1);hiss(sfx,now()+.05,1.1,.12,'highpass',3800)}
   };

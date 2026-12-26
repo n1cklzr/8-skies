@@ -95,8 +95,8 @@ const MODES={
 };
 
 /* ================= SAVED PROGRESS ================= */
-const newCfg=c=>({paint:c.paint,fin:'gloss',rim:c.rims,rimC:c.cfg?.rimC||'#c9ced5',cal:c.cfg?.cal||'#d8232a',wing:'stock',drop:0,tint:0,glow:'',stripe:c.cfg?.stripe||'none',stripeC:c.cfg?.stripeC||'#ffffff',fire:'#ffd46b',up:{},has:{}});
-const Save={coins:0,best:0,pending:0,cur:'pip',own:{},gt:0,xp:null,eco:0,miss:[],dl:{last:'',n:0,done:'',day:'',best:0},riv:{},st:{},rec:{},tr:[],cams:{},wk:{id:'',best:0},ach:{},nick:'',mode:'endless',from:0,look:0,
+const newCfg=c=>({paint:c.paint,fin:'gloss',rim:c.rims,rimC:c.cfg?.rimC||'#c9ced5',cal:c.cfg?.cal||'#d8232a',wing:'stock',drop:0,tint:0,glow:'',stripe:c.cfg?.stripe||'none',stripeC:c.cfg?.stripeC||'#ffffff',pat:'none',patC:'#17191d',no:27,fire:'#ffd46b',up:{},has:{}});
+const Save={coins:0,best:0,pending:0,cur:'pip',own:{},gt:0,xp:null,eco:0,miss:[],dl:{last:'',n:0,done:'',day:'',best:0},riv:{},st:{},rec:{},tr:[],cams:{},wk:{id:'',best:0},ach:{},gear:{horn:'beep',smoke:'',trail:''},got:{},sea:{id:'',p:0,got:0},spin:{last:'',n:0},star:0,nick:'',mode:'endless',from:0,look:0,
   set:{steer:'buttons',sens:1,sfx:.9,music:.7,gfx:'medium',cam:'far',radio:'road',unit:'km',shake:1,buzz:1}};
 const early=(best,cars,coins)=>Math.min(6000,Math.round(best/40+120*Math.max(0,cars-1)+Math.max(0,coins)/60));   /* driver level for people who played before levels existed */
 {let old={};try{old=JSON.parse(localStorage.getItem('skiesSave3')||'{}');for(const k of['coastSave','coastBest','coastMute','skiesSave2'])localStorage.removeItem(k)}catch{}   /* everybody started again from nothing with this version; saves from before it are thrown away */
@@ -104,6 +104,7 @@ const early=(best,cars,coins)=>Math.min(6000,Math.round(best/40+120*Math.max(0,c
 const WAS={pip:'#f2c230',dart:'#e4572e',nami:'#8fd3c8',yoru:'#5b4bb7',meister:'#2c5fa8',bison:'#1f7a4d',mesa:'#c7a777',konsul:'#2a2d33',arc:'#e9edf0',regent:'#0f4a3c',fjell:'#5d7f8f',brezza:'#d7263d',blitz:'#c9d1d6',tempesta:'#f0a020',stiletto:'#6336d6',halo:'#1fb7d6',jotunn:'#dfe4e6',lm1:'#e2362b',aphelion:'#15171c'};
 function tidy(){
   if(!Array.isArray(Save.tr))Save.tr=[];Save.tr=[...new Set(Save.tr.filter(i=>Number.isInteger(i)&&i>=0&&i<50))];if(!Save.cams||typeof Save.cams!='object'||Array.isArray(Save.cams))Save.cams={};if(!Save.ach||typeof Save.ach!='object'||Array.isArray(Save.ach))Save.ach={};if(!Save.wk||typeof Save.wk!='object')Save.wk={id:'',best:0,got:0};
+  const plain=(k,d)=>{if(!Save[k]||typeof Save[k]!='object'||Array.isArray(Save[k]))Save[k]={...d};else Save[k]={...d,...Save[k]}};plain('gear',{horn:'beep',smoke:'',trail:''});plain('got',{});plain('sea',{id:'',p:0,got:0});plain('spin',{last:'',n:0});Save.star=Math.max(0,Math.min(10,Save.star|0));
   if(!Save.own.pip)Save.own.pip=newCfg(CAR.pip);
   for(const id in Save.own){if(!CAR[id]){delete Save.own[id];continue}Save.own[id]={...newCfg(CAR[id]),...Save.own[id]}}
   /* cars nobody repainted take the colours they were redesigned in */
@@ -161,7 +162,7 @@ function newMission(skip=[]){
 }
 function freshMissions(){const gone=Save.miss.filter(m=>m.done||!MISSIONS[m.ev]).map(m=>m.ev);Save.miss=Save.miss.filter(m=>!m.done&&MISSIONS[m.ev]);while(Save.miss.length<3)Save.miss.push(newMission(gone))}
 let onMission=()=>{};
-function settle(m){m.done=1;const [c,x]=MISSION_PAY[m.tier];addCoins(c);addXp(x);m.c=c;m.x=x;Save.st.missions=(Save.st.missions||0)+1;onMission(m)}
+function settle(m){m.done=1;const [c,x]=MISSION_PAY[m.tier];addCoins(c);addXp(x);m.c=c;m.x=x;Save.st.missions=(Save.st.missions||0)+1;onTally('missions',1);onMission(m)}
 /* tally counts things up over many runs; reach records the best value within a single run */
 let onTally=()=>{};
 function tally(ev,n=1){Save.st[ev]=(Save.st[ev]||0)+n;onTally(ev,n);for(const m of Save.miss)if(!m.done&&m.ev==ev&&!MISSIONS[ev]?.run){m.p+=n;if(m.p>=m.n)settle(m)}}
@@ -185,7 +186,7 @@ function challenge(){
 function addCoins(n){Save.coins+=n;Save.pending+=n}
 function spend(n){if(Save.coins<n)return false;addCoins(-n);return true}
 let cloud=null,cloudBusy=false,Me={id:null,db:null};
-const SHARED=['cur','own','xp','miss','dl','riv','st','rec','tr','cams','wk','ach','nick','mode','eco'];
+const SHARED=['cur','own','xp','miss','dl','riv','st','rec','tr','cams','wk','ach','gear','got','sea','spin','star','nick','mode','eco'];
 let saveOff=false,onStore=()=>{};   /* saveOff: the page is about to open again with somebody else's progress */
 const store=()=>{if(saveOff)return;try{localStorage.setItem('skiesSave3',JSON.stringify(Save))}catch{}onStore()};
 function keep(touch){if(touch)Save.gt=Date.now();store();for(const e of document.querySelectorAll('.wallet'))e.textContent=num(Math.max(0,Save.coins));push()}

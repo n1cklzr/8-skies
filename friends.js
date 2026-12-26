@@ -68,24 +68,24 @@ const Social=(()=>{
   }
 
   /* ================= LEADERBOARD ================= */
-  const KINDS=[['best','Endless',num],['twoway','Two-way',num],['trial','Time trial',v=>(v/1000).toFixed(2)+' km'],['today','Today',num],['week','This week',v=>num(Math.floor(v))],['drift','Drift',num],['jump','Jump',v=>(v/10).toFixed(1)+' m'],['level','Level',(v,r)=>'Level '+levelOf(r.x).l]];
+  const KINDS=[['best','Endless',num],['twoway','Two-way',num],['trial','Time trial',v=>(v/1000).toFixed(2)+' km'],['today','Today',num],['week','This week',v=>num(Math.floor(v))],['drift','Drift',num],['jump','Jump',v=>(v/10).toFixed(1)+' m'],['level','Level',(v,r)=>`Level ${levelOf(r.x).l}${Star.text(r.s)}`]];
   const boards=new Map();let kind='best',mine=false;
   async function load(){
     const k=kind+mine,b=boards.get(k);if(b&&(b.wait||performance.now()-b.at<15000))return;
     boards.set(k,{at:performance.now(),wait:true,rows:b?.rows});
-    try{if(!ready())throw 0;await Account.push();const r=await Account.call('board',{p_kind:kind,p_day:kind=='week'?Goals.now().id:today(),p_mine:mine});boards.set(k,{at:performance.now(),rows:r.rows.map(x=>({n:String(x.n).slice(0,14),v:+x.v||0,c:CAR[x.c]?.name||'',x:+x.x||0,p:x.p|0,me:!!x.me}))})}
+    try{if(!ready())throw 0;await Account.push();const r=await Account.call('board',{p_kind:kind,p_day:kind=='week'?Goals.now().id:today(),p_mine:mine});boards.set(k,{at:performance.now(),rows:r.rows.map(x=>({n:String(x.n).slice(0,14),v:+x.v||0,c:CAR[x.c]?.name||'',x:+x.x||0,s:Math.max(0,Math.min(10,x.s|0)),p:x.p|0,me:!!x.me}))})}
     catch{boards.set(k,{at:performance.now()-9000,rows:b?.rows,bad:true})}
     if(U.view=='board'&&kind+mine==k)paint();
   }
   function board(){
     load();const [,,fmt]=KINDS.find(q=>q[0]==kind),b=boards.get(kind+mine)||{},pick=f=>press(()=>{f();paint();el('sheet').querySelector('.body').scrollTop=0});
-    const row=r=>h('li',{class:(r.me?'me':'')+(r.p<4?' top p'+r.p:'')},h('div',{class:'plate-no'},h('i',{},String(r.p)),h('strong',{},r.n)),h('em',{},fmt(r.v,r),h('small',{},kind=='level'?r.c:`${r.c}, level ${levelOf(r.x).l}`)));
+    const row=r=>h('li',{class:(r.me?'me':'')+(r.p<4?' top p'+r.p:'')},h('div',{class:'plate-no'},h('i',{},String(r.p)),h('strong',{},r.n)),h('em',{},fmt(r.v,r),h('small',{},kind=='level'?r.c:`${r.c}, level ${levelOf(r.x).l}${Star.text(r.s)}`)));
     const own={drift:Save.rec.drift||0,jump:Save.rec.jump||0,best:Save.best,twoway:Save.rec.twoway||0,trial:Save.rec.trial||0,today:Save.dl.day==today()?Save.dl.best:0,level:Save.xp,week:Save.wk.best}[kind];
     return [h('div',{class:'tabs2',role:'tablist'},KINDS.map(([k,t])=>h('button',{role:'tab','aria-selected':String(k==kind),class:k==kind?'on':'',onclick:pick(()=>kind=k)},t))),
       h('div',{class:'body'},h('div',{class:'seg',style:'margin-bottom:16px'},[[false,'Everyone'],[true,'Friends']].map(([v,t])=>h('button',{class:v==mine?'on':'','aria-pressed':String(v==mine),onclick:pick(()=>mine=v)},t))),
         kind=='week'&&b.rows?.length?h('p',{class:'dim',style:'margin-bottom:12px'},`This week’s event: ${Goals.now().q.t(Goals.now().q.n).toLowerCase()}. Who does the most?`):null,
         b.rows?.length?h('ol',{class:'ranks'},b.rows.map(row)):h('p',{class:'dim'},b.rows?mine?'None of your friends has a score here yet.':kind=='today'?'Nobody has driven the daily challenge yet. Be the first!':kind=='week'?`${Goals.now().q.t(Goals.now().q.n)}: nobody has started yet.`:'No scores here yet. Be the first!':b.bad||!ready()?'The leaderboard needs the internet. Your own best is saved.':'Loading…'),
-        !b.rows?.some(r=>r.me)?h('p',{class:'dim',style:'margin-top:16px'},own>0?`Your best: ${fmt(own,{x:Save.xp})}.`:'Drive to put your name here.'):null)];
+        !b.rows?.some(r=>r.me)?h('p',{class:'dim',style:'margin-top:16px'},own>0?`Your best: ${fmt(own,{x:Save.xp,s:Save.star})}.`:'Drive to put your name here.'):null)];
   }
   return {page,board,pulse,offer,get list(){return list},mate,ask:n=>tell(n,'ask'),get online(){return online()},get asks(){return asks.length},get ready(){return ready()}};
 })();
