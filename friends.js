@@ -13,7 +13,7 @@ const Social=(()=>{
     if(!ready()||busy||document.hidden)return;busy=true;last=performance.now();
     try{
       const r=await Account.call('friends',{p_room:Net.on?Net.code:''}),txt=t=>String(t??'').slice(0,14);
-      list=(r.friends||[]).slice(0,60).map(f=>({n:txt(f.n),on:!!f.on,room:/^[A-Z]{4}$/.test(f.room)?f.room:'',c:CAR[f.c]?f.c:'pip',l:levelOf(+f.x||0).l})).sort((a,b)=>b.on-a.on||a.n.localeCompare(b.n));
+      list=(r.friends||[]).slice(0,60).map(f=>({n:txt(f.n),on:!!f.on,room:/^[A-Z]{4}$/.test(f.room)?f.room:'',c:CAR[f.c]?f.c:'pip',l:levelOf(+f.x||0).l,cams:f.k&&typeof f.k=='object'?f.k:null})).sort((a,b)=>b.on-a.on||a.n.localeCompare(b.n));
       asks=(r.asks||[]).slice(0,60).map(txt);sent=(r.sent||[]).slice(0,60).map(txt);
       if(say.startsWith('Asked')&&!sent.length)say='';
       invites=(r.invites||[]).filter(i=>/^[A-Z]{4}$/.test(i.code)&&!gone.has(i.n+i.code)&&!(Net.on&&Net.code==i.code)).map(i=>({n:txt(i.n),code:i.code}));
@@ -25,13 +25,13 @@ const Social=(()=>{
   /* ---- an invite: a sign over the menus, or a short note while you drive ---- */
   function offer(){
     const i=invites[0];if(!i||Net.on||Net.busy){card?.remove();card=null;return}
-    if(U.view=='race'||U.view=='open'){if(asked.get('note')!=i.n+i.code){asked.set('note',i.n+i.code);if(U.view=='race'&&mode=='play')feed(`${i.n} invites you to play`,0,1,0,'friends')}return}
+    if(U.view=='race'){if(asked.get('note')!=i.n+i.code){asked.set('note',i.n+i.code);if(U.view=='race'&&mode=='play')feed(`${i.n} invites you to play`,0,1,0,'friends')}return}
     if(card?.dataset.id==i.n+i.code)return;card?.remove();
     const no=()=>{gone.add(i.n+i.code);invites.shift();card?.remove();card=null;offer()};
     card=h('div',{id:'invite',class:'sign g tapok',role:'alertdialog','aria-label':'Invite','data-id':i.n+i.code},picto('friends'),h('b',{},`${i.n} invites you to play`),h('div',{class:'pair'},h('button',{class:'cta',onclick:press(()=>{no();enter(i.code)})},'Join'),h('button',{class:'cta quiet',onclick:press(no)},'Not now')));
     document.body.append(card);Sound.good();if(Save.set.buzz&&navigator.vibrate)try{navigator.vibrate([60,60,60])}catch{}
   }
-  const enter=async code=>{if(U.view!='room')go('room');if(Net.on){Net.leave();await new Promise(r=>setTimeout(r,500))}Net.join(code)};
+  const enter=async code=>{Island.leave();if(U.view!='room')go('room');if(Net.on){Net.leave();await new Promise(r=>setTimeout(r,500))}Net.join(code)};
   /* makes a room first when you are not in one */
   async function invite(n){
     if(pending)return;pending=n;say='';paint();
@@ -68,7 +68,7 @@ const Social=(()=>{
   }
 
   /* ================= LEADERBOARD ================= */
-  const KINDS=[['best','Endless',num],['twoway','Two-way',num],['trial','Time trial',v=>(v/1000).toFixed(2)+' km'],['today','Today',num],['level','Level',(v,r)=>'Level '+levelOf(r.x).l]];
+  const KINDS=[['best','Endless',num],['twoway','Two-way',num],['trial','Time trial',v=>(v/1000).toFixed(2)+' km'],['today','Today',num],['drift','Drift',num],['jump','Jump',v=>(v/10).toFixed(1)+' m'],['level','Level',(v,r)=>'Level '+levelOf(r.x).l]];
   const boards=new Map();let kind='best',mine=false;
   async function load(){
     const k=kind+mine,b=boards.get(k);if(b&&(b.wait||performance.now()-b.at<15000))return;
@@ -80,11 +80,11 @@ const Social=(()=>{
   function board(){
     load();const [,,fmt]=KINDS.find(q=>q[0]==kind),b=boards.get(kind+mine)||{},pick=f=>press(()=>{f();paint();el('sheet').querySelector('.body').scrollTop=0});
     const row=r=>h('li',{class:(r.me?'me':'')+(r.p<4?' top p'+r.p:'')},h('div',{class:'plate-no'},h('i',{},String(r.p)),h('strong',{},r.n)),h('em',{},fmt(r.v,r),h('small',{},kind=='level'?r.c:`${r.c}, level ${levelOf(r.x).l}`)));
-    const own={best:Save.best,twoway:Save.rec.twoway||0,trial:Save.rec.trial||0,today:Save.dl.day==today()?Save.dl.best:0,level:Save.xp}[kind];
+    const own={drift:Save.rec.drift||0,jump:Save.rec.jump||0,best:Save.best,twoway:Save.rec.twoway||0,trial:Save.rec.trial||0,today:Save.dl.day==today()?Save.dl.best:0,level:Save.xp}[kind];
     return [h('div',{class:'tabs2',role:'tablist'},KINDS.map(([k,t])=>h('button',{role:'tab','aria-selected':String(k==kind),class:k==kind?'on':'',onclick:pick(()=>kind=k)},t))),
       h('div',{class:'body'},h('div',{class:'seg',style:'margin-bottom:16px'},[[false,'Everyone'],[true,'Friends']].map(([v,t])=>h('button',{class:v==mine?'on':'','aria-pressed':String(v==mine),onclick:pick(()=>mine=v)},t))),
         b.rows?.length?h('ol',{class:'ranks'},b.rows.map(row)):h('p',{class:'dim'},b.rows?mine?'None of your friends has a score here yet.':kind=='today'?'Nobody has driven the daily challenge yet. Be the first!':'No scores here yet. Be the first!':b.bad||!ready()?'The leaderboard needs the internet. Your own best is saved.':'Loading…'),
         !b.rows?.some(r=>r.me)?h('p',{class:'dim',style:'margin-top:16px'},own>0?`Your best: ${fmt(own,{x:Save.xp})}.`:'Drive to put your name here.'):null)];
   }
-  return {page,board,pulse,offer,mate,ask:n=>tell(n,'ask'),get online(){return online()},get asks(){return asks.length},get ready(){return ready()}};
+  return {page,board,pulse,offer,get list(){return list},mate,ask:n=>tell(n,'ask'),get online(){return online()},get asks(){return asks.length},get ready(){return ready()}};
 })();

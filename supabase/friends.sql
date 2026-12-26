@@ -59,7 +59,8 @@ begin
   if me is null then return '{"error":"session"}'; end if;
   delete from game.invites where two = me and at < now() - interval '3 minutes';
   select coalesce(jsonb_agg(jsonb_build_object('n', p.name, 'on', p.seen_at > now() - interval '75 seconds', 'room', case when p.seen_at > now() - interval '75 seconds' then p.at_room else '' end,
-      'c', case when jsonb_typeof(p.save -> 'cur') = 'string' then left(p.save ->> 'cur', 12) else 'pip' end, 'x', game.n(p.save -> 'xp')) order by p.seen_at desc nulls last), '[]') into f
+      'c', case when jsonb_typeof(p.save -> 'cur') = 'string' then left(p.save ->> 'cur', 12) else 'pip' end, 'x', game.n(p.save -> 'xp'),
+      'k', case when jsonb_typeof(p.save -> 'cams') = 'object' and length(p.save ->> 'cams') < 900 then p.save -> 'cams' end) order by p.seen_at desc nulls last), '[]') into f
     from game.friends k join game.players p on p.key = case when k.one = me then k.two else k.one end where k.ok and me in (k.one, k.two);
   select coalesce(jsonb_agg(p.name order by k.at), '[]') into a from game.friends k join game.players p on p.key = k.one where k.two = me and not k.ok;
   select coalesce(jsonb_agg(p.name order by k.at), '[]') into s from game.friends k join game.players p on p.key = k.two where k.one = me and not k.ok;

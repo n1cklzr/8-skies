@@ -95,13 +95,14 @@ const MODES={
 
 /* ================= SAVED PROGRESS ================= */
 const newCfg=c=>({paint:c.paint,fin:'gloss',rim:c.rims,rimC:c.cfg?.rimC||'#c9ced5',cal:c.cfg?.cal||'#d8232a',wing:'stock',drop:0,tint:0,glow:'',stripe:c.cfg?.stripe||'none',stripeC:c.cfg?.stripeC||'#ffffff',fire:'#ffd46b',up:{},has:{}});
-const Save={coins:0,best:0,pending:0,cur:'pip',own:{},gt:0,xp:null,eco:0,miss:[],dl:{last:'',n:0,done:'',day:'',best:0},riv:{},st:{},rec:{},nick:'',mode:'endless',from:0,look:0,
+const Save={coins:0,best:0,pending:0,cur:'pip',own:{},gt:0,xp:null,eco:0,miss:[],dl:{last:'',n:0,done:'',day:'',best:0},riv:{},st:{},rec:{},tr:[],cams:{},wk:{id:'',best:0},nick:'',mode:'endless',from:0,look:0,
   set:{steer:'buttons',sens:1,sfx:.9,music:.7,gfx:'medium',cam:'far',radio:'road',unit:'km',shake:1,buzz:1}};
 const early=(best,cars,coins)=>Math.min(6000,Math.round(best/40+120*Math.max(0,cars-1)+Math.max(0,coins)/60));   /* driver level for people who played before levels existed */
 {let old={};try{old=JSON.parse(localStorage.getItem('skiesSave3')||'{}');for(const k of['coastSave','coastBest','coastMute','skiesSave2'])localStorage.removeItem(k)}catch{}   /* everybody started again from nothing with this version; saves from before it are thrown away */
  for(const k in Save)if(old[k]!=null)Save[k]=k=='best'?Math.max(old[k],Save[k]):k=='set'||k=='dl'?{...Save[k],...old[k]}:old[k];}
 const WAS={pip:'#f2c230',dart:'#e4572e',nami:'#8fd3c8',yoru:'#5b4bb7',meister:'#2c5fa8',bison:'#1f7a4d',mesa:'#c7a777',konsul:'#2a2d33',arc:'#e9edf0',regent:'#0f4a3c',fjell:'#5d7f8f',brezza:'#d7263d',blitz:'#c9d1d6',tempesta:'#f0a020',stiletto:'#6336d6',halo:'#1fb7d6',jotunn:'#dfe4e6',lm1:'#e2362b',aphelion:'#15171c'};
 function tidy(){
+  if(!Array.isArray(Save.tr))Save.tr=[];Save.tr=[...new Set(Save.tr.filter(i=>Number.isInteger(i)&&i>=0&&i<50))];if(!Save.cams||typeof Save.cams!='object'||Array.isArray(Save.cams))Save.cams={};
   if(!Save.own.pip)Save.own.pip=newCfg(CAR.pip);
   for(const id in Save.own){if(!CAR[id]){delete Save.own[id];continue}Save.own[id]={...newCfg(CAR[id]),...Save.own[id]}}
   /* cars nobody repainted take the colours they were redesigned in */
@@ -147,13 +148,14 @@ const MISSIONS={
   clean:{t:n=>`Drive ${n} km without a scratch`,n:[6,15,35]},escape:{t:n=>times(n,'Escape the police'),n:[2,5,10]},cop:{t:n=>`Wreck ${n} police cars`,n:[3,8,18]},
   block:{t:n=>`Get through ${n} roadblock${n>1?'s':''}`,n:[2,5,12]},power:{t:n=>`Pick up ${n} power-ups`,n:[6,15,35]},rival:{t:n=>n==1?'Beat a rival':`Beat ${n} rivals`,n:[1,2,4]},
   head:{t:n=>`Make ${n} head-on passes in Two-way`,n:[6,18,40]},upg:{t:n=>n==1?'Fit an upgrade':`Fit ${n} upgrades`,n:[1,2,3]},
+  drift:{t:n=>`Drift for ${num(n)} points on the island`,n:[3000,12000,40000]},jump:{t:n=>`Jump ${n} metres on the island`,n:[300,900,2500]},chest:{t:n=>n==1?'Find a treasure on the island':`Find ${n} treasures on the island`,n:[1,3,5]},
   runkm:{run:1,t:n=>`Drive ${n} km in one run`,n:[3,5,8]},runcoins:{run:1,t:n=>`Earn ${num(n)} coins in one run`,n:[80,250,700]},mult:{run:1,t:n=>`Reach a ×${n} multiplier`,n:[3,4,5]},
   worlds:{run:1,t:n=>`Visit ${n} worlds in one run`,n:[3,4,5]},trial:{run:1,t:n=>`Reach ${n} checkpoints in one time trial`,n:[4,8,12]}
 };
 const MISSION_PAY=[[60,80],[180,260],[450,800]];
 function newMission(skip=[]){
   const l=level(),tier=l<4?0:l<8?(Math.random()<.5?0:1):l<14?1:(Math.random()<.5?1:2),used=[...Save.miss.map(m=>m.ev),...skip];
-  const ev=oneOf(Object.keys(MISSIONS).filter(k=>!used.includes(k)&&!(l<2&&['escape','cop','block','head','trial'].includes(k))));
+  const ev=oneOf(Object.keys(MISSIONS).filter(k=>!used.includes(k)&&!(k=='chest'&&Save.tr.length>44)&&!(l<2&&['escape','cop','block','head','trial'].includes(k))));
   return {ev,tier,n:MISSIONS[ev].n[tier],p:0};
 }
 function freshMissions(){const gone=Save.miss.filter(m=>m.done||!MISSIONS[m.ev]).map(m=>m.ev);Save.miss=Save.miss.filter(m=>!m.done&&MISSIONS[m.ev]);while(Save.miss.length<3)Save.miss.push(newMission(gone))}
@@ -181,7 +183,7 @@ function challenge(){
 function addCoins(n){Save.coins+=n;Save.pending+=n}
 function spend(n){if(Save.coins<n)return false;addCoins(-n);return true}
 let cloud=null,cloudBusy=false,Me={id:null,db:null};
-const SHARED=['cur','own','xp','miss','dl','riv','st','rec','nick','mode','eco'];
+const SHARED=['cur','own','xp','miss','dl','riv','st','rec','tr','cams','wk','nick','mode','eco'];
 let saveOff=false,onStore=()=>{};   /* saveOff: the page is about to open again with somebody else's progress */
 const store=()=>{if(saveOff)return;try{localStorage.setItem('skiesSave3',JSON.stringify(Save))}catch{}onStore()};
 function keep(touch){if(touch)Save.gt=Date.now();store();for(const e of document.querySelectorAll('.wallet'))e.textContent=num(Math.max(0,Save.coins));push()}

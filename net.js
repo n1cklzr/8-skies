@@ -208,5 +208,7 @@ const Room=(()=>{
   const at=new URL(location.href);let q=at.searchParams.get('room');at.searchParams.delete('room');
   /* a friend's code is still there after logging in */
   try{q=q||sessionStorage.getItem('skiesRoom');sessionStorage.removeItem('skiesRoom')}catch{}if(q){typed=q.toUpperCase().replace(/[^A-Z]/g,'').slice(0,4);U.view='room';history.replaceState(null,'',at)}
-  return {page,play,lost,note,where,honk,judge,order,update,back:backToRoom,get typed(){return typed}};
+  /* the island without a room */
+  const solo=()=>{if(Net.on)return go('room');stopPreview();Island.enter(true)};
+  return {page,solo,play,lost,note,where,honk,judge,order,update,back:backToRoom,get typed(){return typed}};
 })();

@@ -67,6 +67,7 @@ const Island=(()=>{
     const line=(x0,z0,x1,z1)=>{const p=[];for(let k=0;k<=96;k++)p.push([lerp(x0,x1,k/96),lerp(z0,z1,k/96)]);lay(p,14,{street:true})};
     for(let k=-3;k<=3;k++){line(k*160,-480,k*160,480);line(-480,k*160,480,k*160)}
     for(const p of SPOKES){const e=p[p.length-1];let b=0,d=1e9;for(let i=0;i<ring.x.length;i++){const q=Math.hypot(ring.x[i]-e[0],ring.z[i]-e[1]);if(q<d){d=q;b=i}}lay(curve(p,false),14,{ends:[8,ring.y[b]]})}
+    Tricks.plan({roads,regionAt,wild,roadsNear,rnd,HUB,CITY_R});
   }
   /* the closest point of each road that is near, best first. The list is reused */
   const found=[];
@@ -170,7 +171,7 @@ const Island=(()=>{
       /* a short curtain round the edge hides the joint between fine and rough pieces */
       for(let k=0;k<n;k++)for(const [a,b,c,d] of[[k,0,k+1,0],[k+1,n,k,n],[0,k+1,0,k],[n,k,n,k+1]]){const p=P(a,b),q=P(c,d);if(max(p[1],q[1])<-9)continue;const x=paintLand(ox+p[0],oz+p[2],p[1],0,.4).slice();S.quad([p[0],p[1]-9,p[2]],p,q,[q[0],q[1]-9,q[2]],x)}
     }
-    tarmac(S,i,j,ox,oz,fine);
+    tarmac(S,i,j,ox,oz,fine);Tricks.build(S,ox,oz,SIZE,fine);
     const cx=ox+SIZE/2,cz2=oz+SIZE/2;
     if(abs(cx)<CITY_R+128&&abs(cz2)<CITY_R+128)town(S,i,j,ox,oz,fine,solid);
     if(!deep)scatter(S,i,j,ox,oz,fine,solid);
@@ -226,7 +227,7 @@ const Island=(()=>{
       for(const [name,many,wide,big,col] of LIVES[w]){
         const count=floor(many)+(r()<many%1?1:0);
         for(let k=0;k<count;k++){
-          const x=ox+r()*SIZE,z=oz+r()*SIZE,seed=floor(r()*1e6);if(!big&&!fine)continue;if(regionAt(x,z)!=w||max(abs(x),abs(z))<CITY_R)continue;
+          const x=ox+r()*SIZE,z=oz+r()*SIZE,seed=floor(r()*1e6);if(!big&&!fine)continue;if(regionAt(x,z)!=w||max(abs(x),abs(z))<CITY_R||Tricks.keepClear(x,z,wide))continue;
           const f=roadsNear(x,z)[0],room=(name=='mesa'?44:name=='temple'?24:name=='shed'?24:name=='crane'?30:name=='crates'?12:wide+4);if(f&&f.d<f.r.w/2+room)continue;
           const y=height(x,z);if(name=='umbrella'?y<.8||y>4:y<(w==HARBOUR?1:2.4))continue;if(name!='mesa'&&name!='rock'){const g=abs(height(x+4,z)-y)+abs(height(x,z+4)-y);if(g>(name=='pine'||name=='giant'?6:3.4))continue}
           let s=0;PLANT[name](S,x-ox,y-.15,z-oz,()=>rnd(seed,k,200+s++),...(col?[col]:[]));if(wide)solid.push([x,z,wide]);else if(name=='mesa')solid.push([x,z,16]);
@@ -329,11 +330,11 @@ const Island=(()=>{
   }
   /* what is under a wheel: the tarmac if there is any, else the land */
   function floorAt(x,z){
-    const f=roadsNear(x,z)[0];if(!f)return {y:landAt(x,z),road:false,f:null};const w=f.r.w/2;if(f.d<w)return {y:f.y,road:true,f};if(f.b&&f.d<w+3)return {y:f.y,road:true,f,over:f.d-w};
+    const up=Tricks.ramp(x,z),f=roadsNear(x,z)[0];if(up!=null)return {y:up,road:true,f,ramp:true};if(!f)return {y:landAt(x,z),road:false,f:null};const w=f.r.w/2;if(f.d<w)return {y:f.y,road:true,f};if(f.b&&f.d<w+3)return {y:f.y,road:true,f,over:f.d-w};
     const l=landAt(x,z);return f.d<w+2.4?{y:lerp(f.y,l,(f.d-w)/2.4),road:false,f}:{y:l,road:false,f};
   }
   const NOWHERE={d:1e9};
-  function place1(x,z,yaw){me.x=x;me.z=z;me.yaw=yaw;me.vx=me.vz=me.vy=0;me.y=floorAt(x,z).y;me.air=false;me.cy=null}
+  function place1(x,z,yaw){me.x=x;me.z=z;me.yaw=yaw;me.vx=me.vz=me.vy=0;me.y=floorAt(x,z).y;me.air=false;me.cy=null;me.gy=null;me.drift=null;Tricks.land(me,false)}
   /* puts you on the nearest road, pointing along it */
   function toRoad(x=me.x,z=me.z,side=0){let b=null,d=1e18;for(const r of roads)for(let i=0;i<r.x.length;i+=2){const q=(r.x[i]-x)**2+(r.z[i]-z)**2;if(q<d){d=q;b=[r,i]}}const [r,i]=b,o=side||3.8;place1(r.x[i]-r.tz[i]*o,r.z[i]+r.tx[i]*o,Math.atan2(-r.tx[i],-r.tz[i]))}
   function drive(dt){
@@ -344,10 +345,18 @@ const Island=(()=>{
     if(firm){
       if(gas)f+=max(0,acc)*dt;else f-=sign(f)*min(abs(f),(2.4+abs(f)*.06)*dt);
       if(input.brake){if(f>1)f-=D.brk*dt;else f=max(-13,f-9*dt)}
-      if(f>top)f-=(f-top)*min(1,dt*1.6);
-      const slide=input.brake&&gas&&f>14||input.brake&&abs(me.steer)>.5&&f>20,grip=road?slide?1.5:7.5:slide?1.1:3.6;me.skid=abs(s)>4&&f>10;s*=Math.exp(-grip*dt);
-      const turn=me.steer*clamp(abs(f)/7,0,1)*sign(f||1)*1.75/(1+abs(f)/27)*(slide?1.5:1)*(.8+D.lat*.022);me.yaw-=turn*dt;
-      const q=turn*dt,f2=f*cos(q)+0,k=f*sin(q);s-=k*(slide?1:.55);f=f2+abs(k)*.0;
+      if(f>top&&!me.drift)f-=(f-top)*min(1,dt*1.6);
+      /* a tap on the brake in a bend starts a drift: the car keeps its speed and swings sideways until you steer out of it */
+      if(!me.drift&&input.brake&&abs(me.steer)>.3&&f>13)me.drift={dir:sign(me.steer),beta:.05,t:0,out:0};
+      if(me.drift){
+        const o=me.drift,into=me.steer*o.dir;let V=Math.hypot(me.vx,me.vz),way=Math.atan2(-me.vx,-me.vz);o.t+=dt;o.beta+=(clamp(.42+.4*into,.06,.92)-o.beta)*min(1,dt*4.5);o.out=into<-.35||!gas&&abs(me.steer)<.2?o.out+dt:0;
+        way-=o.dir*dt*(.62+.44*into)*(road?1:.8)/(1+V/70);const want=top*(me.burn?.98:.8)*(1-.2*o.beta);V+=gas?(want-V)*dt*(V>want?.35:.6):-(3+V*.1)*dt;if(input.brake)V-=13*dt;V=max(0,V);
+        let turn=way-o.dir*o.beta-me.yaw;turn=Math.atan2(sin(turn),cos(turn));me.yaw+=turn*min(1,dt*9);const a=way-me.yaw;f=V*cos(a);s=-V*sin(a);me.skid=true;
+        if(V<8||o.out>.2){me.nos=min(1,me.nos+min(.35,o.t*.06));me.drift=null}
+      }else{
+        const grip=road?7.5:3.6;me.skid=abs(s)>4&&f>10;s*=Math.exp(-grip*dt);
+        const turn=me.steer*clamp(abs(f)/7,0,1)*sign(f||1)*1.75/(1+abs(f)/27)*(.8+D.lat*.022);me.yaw-=turn*dt;const q=turn*dt,k=f*sin(q);s-=k*.55;f=f*cos(q);
+      }
       /* hills pull */
       const e=2,up=(floorAt(me.x+sn*e,me.z+cs*e).y-floorAt(me.x-sn*e,me.z-cs*e).y)/(2*e);f-=clamp(up,-.6,.6)*7*dt;me.up=up;if(!road&&up>.75&&f>0)f*=1-min(1,dt*4);
     }
@@ -356,17 +365,19 @@ const Island=(()=>{
     /* trees, houses and rocks */
     for(let a=floor((nx-20)/SIZE);a<=floor((nx+20)/SIZE);a++)for(let b=floor((nz-20)/SIZE);b<=floor((nz+20)/SIZE);b++){const p=pieces.get(keyOf(a+2048,b+2048));if(!p)continue;for(const o of p.solid){
       if(o.length==4){const dx=nx-o[0],dz=nz-o[1],ox=o[2]+1.1-abs(dx),oz=o[3]+1.1-abs(dz);if(ox>0&&oz>0){if(ox<oz)nx+=sign(dx)*ox;else nz+=sign(dz)*oz;hit(ox<oz?[sign(dx),0]:[0,sign(dz)])}}
-      else{const dx=nx-o[0],dz=nz-o[1],r=o[2]+1.1,d=dx*dx+dz*dz;if(d<r*r){const l=Math.sqrt(d)||1;nx=o[0]+dx/l*r;nz=o[1]+dz/l*r;hit([dx/l,dz/l])}}}}
+      else{const dx=nx-o[0],dz=nz-o[1],r=o[2]+1.1,d=dx*dx+dz*dz;if(d<r*r&&!(me.air&&me.y-landAt(o[0],o[1])>7)){const l=Math.sqrt(d)||1;nx=o[0]+dx/l*r;nz=o[1]+dz/l*r;hit([dx/l,dz/l])}}}}
     for(const p of pals.values()){if(!p.car)continue;const dx=nx-p.x,dz=nz-p.z,d=dx*dx+dz*dz;if(d<4.8&&abs(p.y-me.y)<2.5){const l=Math.sqrt(d)||1,k=2.2-l;nx+=dx/l*k;nz+=dz/l*k;hit([dx/l,dz/l],.5)}}
+    /* the side or the back of a ramp is a wall */
+    let n=floorAt(nx,nz);if(n.ramp&&n.y>me.y+1.4){const l=Math.hypot(nx-me.x,nz-me.z)||1,b=[(me.x-nx)/l,(me.z-nz)/l];nx=me.x;nz=me.z;hit(b,.6);n=floorAt(nx,nz)}
     /* the railings of a bridge */
-    const n=floorAt(nx,nz);if(n.f&&n.f.b&&me.y>n.f.y-3){const r=n.f.r,w=r.w/2-1.1;if(n.f.d>w&&n.f.d<w+6){const i=n.f.i,j=(i+1)%r.x.length,px=lerp(r.x[i],r.x[j],n.f.t),pz=lerp(r.z[i],r.z[j],n.f.t),dx=(nx-px)/n.f.d,dz=(nz-pz)/n.f.d;nx=px+dx*w;nz=pz+dz*w;hit([-dx,-dz],.3)}}
+    if(n.f&&n.f.b&&me.y>n.f.y-3){const r=n.f.r,w=r.w/2-1.1;if(n.f.d>w&&n.f.d<w+6){const i=n.f.i,j=(i+1)%r.x.length,px=lerp(r.x[i],r.x[j],n.f.t),pz=lerp(r.z[i],r.z[j],n.f.t),dx=(nx-px)/n.f.d,dz=(nz-pz)/n.f.d;nx=px+dx*w;nz=pz+dz*w;hit([-dx,-dz],.3)}}
     me.x=nx;me.z=nz;const y=floorAt(nx,nz).y;
-    if(me.air){me.vy-=21*dt;me.y+=me.vy*dt;if(me.y<=y){if(me.vy<-7){shakeT=.35;Sound.thud()}me.y=y;me.air=false;me.vy=0}}
-    else{const rise=(y-me.y)/max(dt,.001);if(rise<me.vy-13*dt-1.2&&me.v>15&&me.vy>1.5){me.air=true;me.y+=me.vy*dt}else{me.vy=lerp(me.vy,clamp(rise,-30,30),min(1,dt*12));me.y+=(y-me.y)*min(1,dt*24)}}
-    if(me.y<SEA-1.1&&!(n.f&&n.f.b&&me.y>5)){Sound.whoosh?.();note('Splash! Back to the road');toRoad();shakeT=.3}
+    const was=me.gy??y;me.gy=y;if(me.air){me.vy-=21*dt;me.y+=me.vy*dt;if(me.y<=y){if(me.vy<-7){shakeT=.35;Sound.thud()}me.y=y;me.air=false;me.vy=0;Tricks.land(me)}}
+    else{const rise=(y-was)/max(dt,.001);if(rise<me.vy-13*dt-1.2&&me.v>15&&me.vy>1.5){me.air=true;me.drift=null;Tricks.takeOff(me);me.y+=me.vy*dt}else{me.vy=lerp(me.vy,clamp(rise,-30,30),min(1,dt*12));me.y+=(y-me.y)*min(1,dt*24)}}
+    if(me.y<SEA-1.1&&!(n.f&&n.f.b&&me.y>5)){Sound.whoosh?.();Tricks.land(me,false);note('Splash! Back to the road');toRoad();shakeT=.3}
     collect();
   }
-  function hit(n,k=1){const v=me.vx*n[0]+me.vz*n[1];if(v<0){me.vx-=n[0]*v*1.25;me.vz-=n[1]*v*1.25;const sn=-sin(me.yaw),cs=-cos(me.yaw);me.v=me.vx*sn+me.vz*cs;if(v<-5&&clock-honkT>.25){honkT=clock;shakeT=min(.6,-v*.02*k);Sound.thud();buzz(30)}}}
+  function hit(n,k=1){const v=me.vx*n[0]+me.vz*n[1];if(v<0){Tricks.hit(v);if(v<-5)me.drift=null;me.vx-=n[0]*v*1.25;me.vz-=n[1]*v*1.25;const sn=-sin(me.yaw),cs=-cos(me.yaw);me.v=me.vx*sn+me.vz*cs;if(v<-5&&clock-honkT>.25){honkT=clock;shakeT=min(.6,-v*.02*k);Sound.thud();buzz(30)}}}
 
   /* ---- coins lie along the roads and come back after a while ---- */
   const COINS=[],taken=new Map();
@@ -387,7 +398,7 @@ const Island=(()=>{
       if(!p.car){if(ready&&crowd.made==beatN)continue;crowd.made=beatN;p.car=carMesh(o.car,o.cfg,!ready&&ECO<2&&pals.size<4?1:0);dress(p.car,Chase.on&&Chase.police(p.id));p.tag=nameTag(o);p.car.group.add(p.tag);p.tag.position.y=p.car.c.H+1.1}
       const [x,z,yaw,vx,vz,f,st]=n.d,a=n.age,tx=x+vx*a,tz=z+vz*a,d=Math.hypot(tx-p.x,tz-p.z),k=min(1,dt*7);p.x+=vx*dt;p.z+=vz*dt;
       if(p.fresh||d>35){p.fresh=false;p.x=tx;p.z=tz;p.yaw=yaw;p.y=floorAt(tx,tz).y}else{p.x+=(tx-p.x)*k;p.z+=(tz-p.z)*k;let q=yaw-p.yaw;q=Math.atan2(sin(q),cos(q));p.yaw+=q*min(1,dt*10)}
-      p.v=vx*-sin(p.yaw)+vz*-cos(p.yaw);p.steer=st;p.flags=f;const y=floorAt(p.x,p.z).y;p.y+=(y-p.y)*min(1,dt*14);p.far=Math.hypot(p.x-me.x,p.z-me.z);
+      p.v=vx*-sin(p.yaw)+vz*-cos(p.yaw);p.steer=st;p.flags=f;p.vy=0;p.air=!!(f&4)&&n.d.length>7;const y=p.air?n.d[7]:floorAt(p.x,p.z).y;p.y+=(y-p.y)*min(1,dt*14);p.far=Math.hypot(p.x-me.x,p.z-me.z);
       p.car.group.visible=p.far<U_.far.value;pose(p.car,p,dt);p.car.fire.visible=!!(f&1);p.car.m.uniforms.stop.value=f&2?1:0;const s=clamp(1.2-p.far/900,.55,1)*.12*(cam.aspect<1?1.15:.8);p.tag.scale.set(s*2.6*(p.honk>clock?1.35:1),s*.65*(p.honk>clock?1.35:1),1);p.tag.visible=p.far<700&&!Chase.hides(p);
     }
   }
@@ -395,8 +406,8 @@ const Island=(()=>{
   function pose(o,p,dt){
     const L=o.c.wb/2,sn=-sin(p.yaw),cs=-cos(p.yaw),air=p.air,a=floorAt(p.x+sn*L,p.z+cs*L).y,b=floorAt(p.x-sn*L,p.z-cs*L).y,w=o.c.W/2,l=floorAt(p.x+cs*w,p.z-sn*w).y,r=floorAt(p.x-cs*w,p.z+sn*w).y,k=min(1,dt*(air?1.5:13));
     o.pitch+=((air?clamp(p.vy*.02,-.25,.25):clamp(Math.atan2(a-b,2*L),-.6,.6))-o.pitch)*k;o.roll+=((air?0:clamp(Math.atan2(r-l,2*w),-.5,.5))-o.roll)*k;
-    o.group.position.set(p.x,p.y+(air?0:max(0,((a+b)/2-p.y)*.6)),p.z);o.group.rotation.set(0,p.yaw,0);o.tilt.rotation.set(o.pitch,0,o.roll+p.steer*min(1,abs(p.v)/40)*.035,'YXZ');
-    o.spin-=p.v*dt;for(const q of o.wheels){q.spin.rotation.x=o.spin/q.R;q.turn.rotation.y=q.front?-p.steer*.42:0}
+    o.group.position.set(p.x,p.y+(air?0:max(0,((a+b)/2-p.y)*.6)),p.z);o.group.rotation.set(0,p.yaw,0);o.tilt.rotation.set(o.pitch,0,o.roll+p.steer*min(1,abs(p.v)/40)*.035,'YXZ');const wheel=p.wheel??p.steer;
+    o.spin-=p.v*dt;for(const q of o.wheels){q.spin.rotation.x=o.spin/q.R;q.turn.rotation.y=q.front?-wheel*.42:0}
   }
 
   /* ---- which pieces are built, nearest first ---- */
@@ -414,7 +425,7 @@ const Island=(()=>{
   const look={yaw:0,d:0};
   const VIEWS=[[7.4,2.7,1.2],[11.5,4.4,1.3],[.2,1.35,1.2]];
   function film(dt){
-    const [b,u,t]=VIEWS[view],v=abs(me.v),back=me.v<-2&&input.brake;let q=me.yaw-look.yaw;q=Math.atan2(sin(q),cos(q));look.yaw+=q*min(1,dt*(view==2?30:5.5));
+    const [b,u,t]=VIEWS[view],v=abs(me.v),back=me.v<-2&&input.brake;let q=me.yaw+(me.drift?me.drift.dir*me.drift.beta*.6:0)+(view==2||calm?0:Tricks.swing*.85)-look.yaw;q=Math.atan2(sin(q),cos(q));look.yaw+=q*min(1,dt*(view==2?30:5.5));
     const tall=cam.aspect<1,far=b*(tall?1.12:1)+v*.028,sn=-sin(look.yaw),cs=-cos(look.yaw);
     me.cy=me.cy==null?me.y:me.cy+(me.y-me.cy)*min(1,dt*9);
     if(view==2){const h=me.c.H+.12;cam.position.set(me.x+sn*.2,me.y+h,me.z+cs*.2);cam.lookAt(me.x+sn*20,me.y+h-.8+me.pitch0*18,me.z+cs*20)}
@@ -441,26 +452,27 @@ const Island=(()=>{
   const arrow=(q,x,y,a,c,s)=>{q.save();q.translate(x,y);q.rotate(a);q.fillStyle=c;q.strokeStyle='#14171c';q.lineWidth=s*.28;q.beginPath();q.moveTo(0,-s);q.lineTo(s*.72,s*.8);q.lineTo(0,s*.4);q.lineTo(-s*.72,s*.8);q.closePath();q.stroke();q.fill();q.restore()};
   function minimap(){
     const q=mapCtx,n=220,m=n/2,span=Chase.on?112:150,sx=(me.x/9400+.5)*1024,sy=(me.z/9400+.5)*1024,k=n/span;q.clearRect(0,0,n,n);q.save();q.beginPath();q.arc(m,m,m-4,0,7);q.clip();q.fillStyle='#226082';q.fillRect(0,0,n,n);q.drawImage(chart(),m-sx*k,m-sy*k,1024*k,1024*k);
-    Chase.draw(q,(x,z)=>[m+(x-me.x)/9400*1024*k,m+(z-me.z)/9400*1024*k],1024*k/9400);
+    for(const g of[Tricks,Chase])g.draw(q,(x,z)=>[m+(x-me.x)/9400*1024*k,m+(z-me.z)/9400*1024*k],1024*k/9400);
     for(const p of pals.values()){if(!p.car||p.fresh)continue;const at=Chase.seen(p);if(!at)continue;let x=(at.x-me.x)/9400*1024*k,y=(at.z-me.z)/9400*1024*k;const d=Math.hypot(x,y);if(d>m-20){x*=(m-20)/d;y*=(m-20)/d}arrow(q,m+x,m+y,-p.yaw,Chase.on?Chase.tint(p.id):PCOL[p.id],13)}
     arrow(q,m,m,-me.yaw,Chase.on?Chase.tint(Net.me):PCOL[Net.me],16);q.restore();q.lineWidth=6;q.strokeStyle='#fbfaf6';q.beginPath();q.arc(m,m,m-4,0,7);q.stroke();
   }
   function menu(){
     const e=$('imenu');if(!e||e.classList.contains('round'))return;e.hidden=!menuOpen;if(!menuOpen)return;input={};const c=h('canvas',{width:600,height:600,class:'bigmap','aria-label':'Map of the island'}),q=c.getContext('2d');q.drawImage(chart(),0,0,600,600);q.font='900 19px Overpass,sans-serif';q.textAlign='center';q.lineWidth=5;q.strokeStyle='#14171c';q.fillStyle='#fff';
     const at=(x,z)=>[(x/9400+.5)*600,(z/9400+.5)*600];for(let w=0;w<8;w++){const [x,y]=at(...HUB[w]),t=['Coast','Bridge','City','Snow','Canyon','Jungle','Desert','Harbour'][w];q.strokeText(t,x,y+(w==CITY?44:34));q.fillText(t,x,y+(w==CITY?44:34))}
-    const chase=Chase.on;Chase.draw(q,at,600/9400,1);
+    const chase=Chase.on;for(const g of[Tricks,Chase])g.draw(q,at,600/9400,1);
     for(const p of pals.values()){const s=p.car&&!p.fresh&&Chase.seen(p);if(s)arrow(q,...at(s.x,s.z),-p.yaw,chase?Chase.tint(p.id):PCOL[p.id],15)}arrow(q,...at(me.x,me.z),-me.yaw,chase?Chase.tint(Net.me):PCOL[Net.me],18);
     const shut=()=>{menuOpen=false;menu()};
-    e.replaceChildren(h('div',{class:'isheet'},c,h('div',{class:'stack2'},h('button',{class:'cta',onclick:press(shut)},picto('up'),'Drive on'),
+    e.replaceChildren(h('div',{class:'isheet'},c,h('div',{class:'stack2'},chase?null:Tricks.list(),h('button',{class:'cta',onclick:press(shut)},picto('up'),'Drive on'),
       ...(chase?[]:[...pals.values()]).map(p=>h('button',{class:'cta quiet',disabled:!p.car||p.fresh,onclick:press(()=>{toRoad(p.x,p.z,-3.8);moodSet=false;plan(true);work(60);shut();note(`Welcome to ${WORLDS[regionAt(me.x,me.z)].name}`)})},h('i',{class:'pdot',style:`background:${PCOL[p.id]}`}),`Go to ${p.name}`)),
-      h('div',{class:'pair'},h('button',{class:'cta quiet',onclick:press(()=>{toRoad();shut()})},'Back on the road'),Net.host?h('button',{class:'cta quiet',onclick:press(()=>Net.set({kind:'lobby'}))},'Everyone to the room'):h('button',{class:'cta quiet',onclick:press(()=>{Net.leave();Room.back()})},picto('exit'),'Leave')))));
+      h('div',{class:'pair'},h('button',{class:'cta quiet',onclick:press(()=>{toRoad();shut()})},'Back on the road'),Net.host?h('button',{class:'cta quiet',onclick:press(()=>Net.set({kind:'lobby'}))},'Everyone to the room'):h('button',{class:'cta quiet',onclick:press(()=>{if(!solo)Net.leave();Room.back()})},picto('exit'),'Leave')))));
   }
   let noteT=0;function note(t){const e=$('inote');if(!e)return;e.textContent=t;e.classList.remove('on');void e.offsetWidth;e.classList.add('on');clearTimeout(noteT);noteT=setTimeout(()=>e.classList.remove('on'),2200)}
   function honked(id){const p=pals.get(id);if(!p)return;p.honk=clock+.6;Sound.horn(clamp(1.1-(p.far??400)/400,.12,1))}
 
   /* ================= COMING AND GOING ================= */
-  async function enter(){
-    if(on)return;if(!window.THREE||!Studio.ok){Net.tell('This phone cannot show the island.');cheer('This phone cannot show the island');return}
+  let solo=false;
+  async function enter(alone){
+    if(on)return;solo=!!alone;if(!window.THREE||!Studio.ok){Net.tell('This phone cannot show the island.');cheer('This phone cannot show the island');return}
     T=window.THREE;on=true;ready=false;menuOpen=false;for(const k in glows)delete glows[k];U.view='open';$('shell').hidden=true;$('hud').hidden=$('pad').hidden=$('panel').hidden=true;$('mid2').hidden=true;cv.style.visibility='hidden';wholeScreen();MINE=myCar();FIT=myCfg();D=driveOf(MINE,FIT);input={};earned=0;moodSet=false;mood.fill(0);place=-1;
     screen();Sound.drive(null);const mineNow=box,bar=v=>{const e=$('ibar');if(e)e.style.width=round(v*100)+'%'},rest=()=>new Promise(r=>setTimeout(r,0));await new Promise(r=>setTimeout(r,60));if(box!==mineNow)return;
     try{ren=new T.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'})}catch{Room.back();Net.tell('This phone cannot show the island.');return}
@@ -473,16 +485,16 @@ const Island=(()=>{
     const r=roads[0],q=(r.x.length-24+(Net.me>>1)*2)%r.x.length,o=(Net.me%2?-1:1)*4.2;place1(r.x[q]-r.tz[q]*o,r.z[q]+r.tx[q]*o,Math.atan2(-r.tx[q],-r.tz[q]));if(Net.game.kind=='cops'){const [x,z,tx,tz]=Chase.startAt();place1(x,z,Math.atan2(-tx,-tz))}look.yaw=me.yaw;
     me.car=carMesh(MINE.id,FIT,1);await rest();if(box!==mineNow)return;people();chart();bar(.12);plan(true);const all=queue.length;
     while(queue.length){work(24);bar(.12+.86*(1-queue.length/all));await rest();if(box!==mineNow)return;if(queue.length<all*.45&&!queue.some(q=>q[2]))break}
-    size();ready=true;$('iload').remove();clock=0;last=performance.now();light(me.x,me.z,1);if(Net.game.kind=='cops')Chase.begin();else note('Meet your friends on the map');
+    size();ready=true;$('iload').remove();clock=0;last=performance.now();light(me.x,me.z,1);Tricks.begin(box);if(Net.game.kind=='cops')Chase.begin();else note(solo?'Drift, jump and find the treasures':'Meet your friends on the map');
   }
   function leave(){
-    if(!on)return;Chase.end();on=ready=false;keep(1);for(const [k,p] of pieces)drop(k,p);for(const p of pals.values())if(p.car){p.car.tag=p.tag;dropCar(p.car)}pals.clear();if(me?.car)dropCar(me.car);me=null;queue=[];lastKey='';
+    if(!on)return;Chase.end();if(ready)Tricks.end();on=ready=false;keep(1);for(const [k,p] of pieces)drop(k,p);for(const p of pals.values())if(p.car){p.car.tag=p.tag;dropCar(p.car)}pals.clear();if(me?.car)dropCar(me.car);me=null;queue=[];lastKey='';
     try{dome?.geometry.dispose();sea?.geometry.dispose();coinsMesh?.geometry.dispose();shadeM?.map.dispose();shadeM?.dispose();ren?.dispose();ren?.forceContextLoss()}catch{}shadeM=null;dome=sea=mat=coinsMesh=scene=ren=null;box?.remove();box=null;canvas=null;cv.style.visibility='';U.view='room';Sound.drive(null);
   }
   function size(){if(!ren||!on)return;const w=innerWidth,h2=innerHeight,d=devicePixelRatio||1;ren.setPixelRatio(min(SHARPS[Save.set.gfx](d),[3,2,2,1.8][ECO]));ren.setSize(w,h2,false);cam.aspect=w/h2;cam.updateProjectionMatrix()}
   function frame(dt){
-    if(!ready||!on)return;beatN++;clock+=dt;const still=Chase.frame(dt),keys=input;if(still){input={};const k=Math.exp(-dt*5);me.vx*=k;me.vz*=k}let left=dt;while(left>.0001){const d=min(left,1/40);drive(d);left-=d}
-    U_.time.value=clock;light(me.x,me.z,dt);crowd(dt);pose(me.car,me,dt);me.pitch0=me.car.pitch;me.car.fire.visible=me.burn;if(me.burn)me.car.fire.scale.set(1,1+random()*.9,1);me.car.m.uniforms.stop.value=input.brake?1:0;me.car.group.visible=view!=2;input=keys;
+    if(!ready||!on)return;beatN++;clock+=dt;const still=Chase.frame(dt),keys=input;if(still){input={};const k=Math.exp(-dt*5);me.vx*=k;me.vz*=k}let left=dt*Tricks.slow;while(left>.0001){const d=min(left,1/40);drive(d);left-=d}
+    U_.time.value=clock;light(me.x,me.z,dt);crowd(dt);me.wheel=me.drift?clamp(-me.drift.dir*me.drift.beta*1.2,-1,1):me.steer;pose(me.car,me,dt);me.pitch0=me.car.pitch;Tricks.frame(dt,me);me.car.fire.visible=me.burn;if(me.burn)me.car.fire.scale.set(1,1+random()*.9,1);me.car.m.uniforms.stop.value=input.brake?1:0;me.car.group.visible=view!=2;input=keys;
     plan();if(queue.length)work(ECO>1?2:4);coinage();film(dt);
     U_.eye.value.copy(cam.position);sea.position.set(cam.position.x,SEA,cam.position.z);U_.lampP.value.set(me.x-sin(me.yaw)*1.5,me.y+.8,me.z-cos(me.yaw)*1.5);U_.lampD.value.set(-sin(me.yaw),-.03,-cos(me.yaw)).normalize();
     ren.render(scene,cam);
@@ -491,11 +503,11 @@ const Island=(()=>{
     if(beatN%20==0){const w=regionAt(me.x,me.z);if(w!=place){place=w;if(Chase.on)return;const e=$('iplace');e.textContent=WORLDS[w].name;e.classList.remove('on');void e.offsetWidth;e.classList.add('on')}}
   }
   function sing(){if(!ready||!me)return;const r0=Save.set.radio;Sound.play(r0==='road'||!STATIONS[r0]?max(0,place):r0);Sound.tense(Chase.tense());Sound.drive({v:abs(me.v),max:D.top+D.boost*.8,snd:MINE.snd,ev:MINE.ev,burn:me.burn,push:!!(input.gas||input.nos),idle:abs(me.v)<1.5,rev:input.gas?.5:.05,rain:0,skid:me.skid,siren:Chase.siren(),heli:false})}
-  const where=()=>ready&&me?[me.x,me.z,Math.atan2(sin(me.yaw),cos(me.yaw)),me.vx,me.vz,(me.burn?1:0)+(input.brake?2:0),me.steer]:null;
+  const where=()=>ready&&me?[me.x,me.z,Math.atan2(sin(me.yaw),cos(me.yaw)),me.vx*Tricks.slow,me.vz*Tricks.slow,(me.burn?1:0)+(input.brake?2:0)+(me.air?4:0)+(me.drift?8:0),me.wheel??me.steer,me.y]:null;
   /* for games that are played on the island */
   const spot=id=>!ready?null:id==Net.me?[me.x,me.z]:(p=>p&&p.car&&!p.fresh?[p.x,p.z]:null)(pals.get(id));
   const redress=()=>{if(on)dress(me?.car,Chase.on&&Chase.police(Net.me))};
-  const inside={get T(){return T},get scene(){return scene},get me(){return me},get pals(){return pals},get box(){return box},get clock(){return clock},Shape,surface,floorAt,toRoad,roads,land(x,z,yaw){place1(x,z,yaw);me.skid=me.burn=false;look.yaw=yaw;moodSet=false;menuOpen=false;menu();plan(true);work(60)}};
+  const inside={get T(){return T},get scene(){return scene},get me(){return me},get pals(){return pals},get box(){return box},get bright(){const a=U_.amb.value;return(a.x+a.y+a.z)/3},get clock(){return clock},Shape,surface,floorAt,toRoad,roads,land(x,z,yaw){place1(x,z,yaw);me.skid=me.burn=false;look.yaw=yaw;moodSet=false;menuOpen=false;menu();plan(true);work(60)}};
   const KEYS={ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',ArrowDown:'brake',KeyS:'brake',ArrowUp:'gas',KeyW:'gas',Space:'nos',KeyH:'horn'};
   addEventListener('keydown',e=>{if(U.view!='open')return;if(e.code=='Escape'&&!e.repeat){menuOpen=!menuOpen;menu();return}if(e.code=='KeyC'&&!e.repeat)view=(view+1)%VIEWS.length;const k=KEYS[e.code];if(k){if(k=='horn'){if(!e.repeat){Net.honk();Sound.horn()}}else input[k]=true;e.preventDefault()}});
   addEventListener('keyup',e=>{const k=KEYS[e.code];if(k)input[k]=false});addEventListener('blur',()=>{input={}});
