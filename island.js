@@ -283,20 +283,20 @@ const Island=(()=>{
   }
 
   /* ================= CARS ================= */
-  const KIND4={paint:.0,glass:.12,glassF:.12,glassR:.12,glassS:.12,black:.08,chrome:.7,rim:.25,disc:.3,pipe:.4,lens:.2,stripe:.0,carbon:.08},COLS={glass:'#1b2632',glassF:'#1b2632',glassR:'#1b2632',glassS:'#1b2632',black:'#0e0f12',dark:'#191b1f',trim:'#101114',gap:'#07080a',hole:'#040405',chrome:'#d9dee3',pipe:'#a9adb3',carbon:'#1d1f24',mesh:'#1a1c20',slat:'#4a4f57',cross:'#4a4f57',slot:'#26292f',lens:'#2a313b',tail:'#d8221a',red:'#c8201c',amber:'#d97a12',seat:'#8a3b2a',tyre:'#17181b',wall:'#26282c',disc:'#8d9299',nut:'#3a3e45',plate:'#f3f3ec',head:'#fff8e8',beam:'#fffaf0',drl:'#ffffff'};
+  const KIND4={gloss:.3,steel:.5,bezel:.2,reflector:.6,accent:.1,redglass:.12,paint:.0,glass:.12,glassF:.12,glassR:.12,glassS:.12,black:.08,chrome:.7,rim:.25,disc:.3,pipe:.4,lens:.2,stripe:.0,carbon:.08},COLS={gloss:'#0b0d11',well:'#08090b',steel:'#9aa1aa',bezel:'#171a20',reflector:'#c9d0d8',accent:'#d8202a',redglass:'#5c0a0a',led:'#ffffff',bulb:'#f4f8ff',glass:'#1b2632',glassF:'#1b2632',glassR:'#1b2632',glassS:'#1b2632',black:'#0e0f12',dark:'#191b1f',trim:'#101114',gap:'#07080a',hole:'#040405',chrome:'#d9dee3',pipe:'#a9adb3',carbon:'#1d1f24',mesh:'#1a1c20',slat:'#4a4f57',cross:'#4a4f57',slot:'#26292f',lens:'#2a313b',tail:'#d8221a',red:'#c8201c',amber:'#d97a12',seat:'#8a3b2a',tyre:'#17181b',wall:'#26282c',disc:'#8d9299',nut:'#3a3e45',plate:'#f3f3ec',head:'#fff8e8',beam:'#fffaf0',drl:'#ffffff'};
   /* a police car is the same car in other colours, dark with white doors, and with lights on the roof. Painted over, not built again */
   const DOORS=[246,248,250],ENDS=[30,35,45];
   function dress(o,cop){
     if(!o||!!o.bar==cop)return;const g=o.body.geometry.attributes,l=o.coat;
     for(let i=0;i<l.length;i+=7){const v=l[i],k=l[i+1],c=cop?l[i+2]?DOORS:ENDS:[l[i+3],l[i+4],l[i+5]];g.color.setXYZ(v,c[0]*k/255,c[1]*k/255,c[2]*k/255);g.aux.setY(v,cop?.07:l[i+6])}
     g.color.needsUpdate=g.aux.needsUpdate=true;
-    if(cop){const B=Shape(256),top=new T.Group();B.box(0,o.c.H-.03,0,1.16,.07,.34,'#17191d');top.add(new T.Mesh(B.done(),o.m));o.bar=['#ff2b2b','#2f7dff'].map((k,i)=>{const g=new T.Group(),x=i?.31:-.31,l=new T.Mesh(new T.BoxGeometry(.52,.17,.32),glowMat(k,0));l.position.set(x,o.c.H+.1,0);const s=new T.Sprite(glowMat(k,1));s.position.set(x*1.6,o.c.H+.25,0);g.add(l,s);top.add(g);return g});o.roof=top;o.tilt.add(top)}
+    if(cop){const B=Shape(256),top=new T.Group(),D=o.c.deck,at=o.c.id=='brezza'?-(o.c.gh.z[2]-.5)*o.c.L:0,hi=D?.length?max(...D.filter(([t])=>abs((.5-t)*o.c.L-at)<.24).map(q=>q[1])):o.c.H-.03;top.position.set(0,hi-o.c.H+.03,at);B.box(0,o.c.H-.03,0,1.16,.07,.34,'#17191d');top.add(new T.Mesh(B.done(),o.m));o.bar=['#ff2b2b','#2f7dff'].map((k,i)=>{const g=new T.Group(),x=i?.31:-.31,l=new T.Mesh(new T.BoxGeometry(.52,.17,.32),glowMat(k,0));l.position.set(x,o.c.H+.1,0);const s=new T.Sprite(glowMat(k,1));s.position.set(x*1.6,o.c.H+.25,0);g.add(l,s);top.add(g);return g});o.roof=top;o.tilt.add(top)}
     else{o.tilt.remove(o.roof);o.roof.traverse(e=>e.isMesh&&e.geometry.dispose());o.bar=o.roof=null}
   }
   function carMesh(id,cfg,lod){
-    const c=CAR[id],sh=Studio.shape(c,cfg,lod),S=Shape(8192),group=new T.Group(),tilt=new T.Group(),m=surface(),wheels=[],coat=[];group.add(tilt);
-    const col=k=>k=='paint'?cfg.paint:k=='stripe'?cfg.stripeC:k=='rim'?cfg.rimC||'#c9ced5':k=='cal'?cfg.cal||'#d8232a':COLS[k]||'#222428',type=k=>k=='tail'?5:k=='head'||k=='beam'||k=='drl'?1:k in KIND4?4:0;
-    const pour=(set,at)=>{S.clear();const idx=[];for(const k in set){if(k=='cover'||k=='number')continue;const b=set[k],q=rgb(col(k)),t=type(k),f=k=='paint'?(cfg.fin=='chrome'?.75:cfg.fin=='matte'?0:cfg.fin=='metal'?.12:.07):KIND4[k]||0;const map=new Map(),N=b.p.length/3;for(let i=0;i<b.i.length;i+=3){if(at&&!at(b.p[b.i[i]*3],b.p[b.i[i]*3+2]))continue;for(let e=0;e<3;e++){const v=b.i[i+e];let w=map.get(v);if(w===undefined){w=S.n;map.set(v,w);const o=k=='paint'?b.c?.[v*3]??1:1;if(!at&&(k=='paint'||k=='stripe'))coat.push(w,o,abs(b.p[b.i[i]*3+2]+b.p[b.i[i+1]*3+2]+b.p[b.i[i+2]*3+2])<c.L*.6?1:0,...q,f);S.put(b.p[v*3],b.p[v*3+1],b.p[v*3+2],b.n[v*3],b.n[v*3+1],b.n[v*3+2],k=='paint'?[q[0]*o,q[1]*o,q[2]*o]:q,t,f,0);map.set(v,w)}idx.push(w)}}}return idx};
+    const c=CAR[id],sh=Studio.shape(c,{...cfg,seam:1},lod),S=Shape(8192),group=new T.Group(),tilt=new T.Group(),m=surface(),wheels=[],coat=[];group.add(tilt);
+    const col=k=>k=='paint'?cfg.paint:k=='stripe'?cfg.stripeC:k=='rim'?cfg.rimC||'#c9ced5':k=='cal'?cfg.cal||'#d8232a':COLS[k]||'#222428',type=k=>k=='tail'?5:k=='led'||k=='bulb'||k=='head'||k=='beam'||k=='drl'?1:k in KIND4?4:0;
+    const pour=(set,at)=>{S.clear();const idx=[];for(const k in set){if(k=='cover'||k=='number')continue;const b=set[k],q=rgb(col(k)),t=type(k),f=k=='paint'?(cfg.fin=='chrome'?.75:cfg.fin=='matte'?0:cfg.fin=='metal'?.12:.07):KIND4[k]||0;const map=new Map(),N=b.p.length/3;for(let i=0;i<b.i.length;i+=3){if(at&&!at(b.p[b.i[i]*3],b.p[b.i[i]*3+2]))continue;for(let e=0;e<3;e++){const v=b.i[i+e];let w=map.get(v);if(w===undefined){w=S.n;map.set(v,w);const o=k=='paint'||sh.info.real&&t!=1&&t!=5?b.c?.[v*3]??1:1;if(!at&&(k=='paint'||k=='stripe'))coat.push(w,o,abs(b.p[b.i[i]*3+2]+b.p[b.i[i+1]*3+2]+b.p[b.i[i+2]*3+2])<c.L*.6?1:0,...q,f);S.put(b.p[v*3],b.p[v*3+1],b.p[v*3+2],b.n[v*3],b.n[v*3+1],b.n[v*3+2],o<1?[q[0]*o,q[1]*o,q[2]*o]:q,t,f,0);map.set(v,w)}idx.push(w)}}}return idx};
     const two=m;two.side=2;const add=(set,at)=>{const idx=pour(set,at);if(!idx.length)return null;return new T.Mesh(S.done(0,0,0,0,idx),two)};
     const body=add(sh.bufs);tilt.add(body);
     const zf=-sh.info.zF,zr=-sh.info.zR,mids=(zf+zr)/2,has=Object.keys(sh.wheels).length;
@@ -307,7 +307,7 @@ const Island=(()=>{
       spin.add(w);turn.add(spin);tilt.add(turn);wheels.push({turn,spin,R,front});
     }
     const shade=new T.Mesh(new T.PlaneGeometry(c.W*1.5,c.L*1.2),shadeMat());shade.rotation.x=-Math.PI/2;shade.position.y=.09;shade.renderOrder=1;tilt.add(shade);
-    const S2=Shape(256);S2.k=1;for(const e of[-.42,.42]){S2.cone(e,.32,0,.12,0,1,6,'#8fd0ff');S2.cone(e,.32,0,.07,0,.7,5,'#ffffff')}const fire=new T.Mesh(S2.done(),two);fire.rotation.x=Math.PI/2;fire.position.set(0,.64,c.L/2);fire.visible=false;tilt.add(fire);
+    const S2=Shape(256);S2.k=1;const EX=sh.info.ex?.length?sh.info.ex:[[.42,.64,.06]],EY=EX[0][1];for(const [x,y,r] of EX)for(const e of x>.02?[-x,x]:[0]){const w=max(.09,r*1.6);S2.cone(e,-.05,EY-y,w,0,1,6,'#8fd0ff');S2.cone(e,-.05,EY-y,w*.6,0,.7,5,'#ffffff')}const fire=new T.Mesh(S2.done(),two);fire.rotation.x=Math.PI/2;fire.position.set(0,EY,c.L/2);fire.visible=false;tilt.add(fire);
     scene.add(group);return {group,tilt,wheels,fire,m,c,body,coat,bar:null,roll:0,pitch:0,spin:0};
   }
   /* the lights on a police car: a lamp, and the glow around it */

@@ -355,7 +355,7 @@ class Car:
                     vi=me.loops[li].vertex_index;res.append(tuple(N[vi]) if q.index<len(f) and vi<n else tuple(q.normal))
             me.normals_split_custom_set(res)
         return o
-    def line(s,poly,v,w=.007,m='dark',shut=False,both=True,r=.03,skin=None,lift=.0016,step=.05):
+    def line(s,poly,v,w=.008,m='dark',shut=False,both=True,r=.03,skin=None,lift=.0024,step=.05):
         """a fine joint between two panels"""
         sk=skin or s.skin;P=s.outline(poly,v,r) if shut else None
         if not shut:Q=[s.pt(p,v) for p in poly];P=curved(Q,r,4,False)
@@ -515,6 +515,7 @@ class Car:
         with part('one'):box(p+V((0,-.004,0)),(w+.02,.012,h+.016),'black',.003,(tilt,0,0),1);box(p+V((0,-.011,0)),(w,.008,h),'plate',.0,(tilt,0,0),1,name='plate')
         s.meta['plate']=[x,round(p.y-.015,4),z,w,h]
     def exhaust(s,pts,out_=.03,m='steel',single=False):
+        s.meta['ex']=s.meta.get('ex',[])+[[p[0],p[1],p[2]] for p in pts]
         """pts: (x,z,r[,rz])"""
         for x,z,r,*q in pts:
             rz=q[0] if q else r
@@ -626,9 +627,18 @@ class Car:
                 if a[i].x>=0:P.append(a[i]);Q.append(b[i])
                 if (a[i].x>=0)!=(a[j].x>=0):t=a[i].x/(a[i].x-a[j].x);P.append(a[i].lerp(a[j],t));Q.append(b[i].lerp(b[j],t).normalized())
             return [([P[0],P[i],P[i+1]],[Q[0],Q[i],Q[i+1]]) for i in range(1,len(P)-1)]
+        def seen(a,b):
+            """can anybody outside the car ever see this triangle?"""
+            c=(a[0]+a[1]+a[2])/3;n=(b[0]+b[1]+b[2]).normalized();t=n.orthogonal().normalized();u=n.cross(t)
+            for q in(c,a[0].lerp(c,.12),a[1].lerp(c,.12),a[2].lerp(c,.12)):
+                o=q+n*.0015
+                for x,y,z in H[::2]:
+                    if not T.ray_cast(o,t*x+u*y+n*z,7)[0]:return True
+            return False
         count={}
         for p0,m,a,b in tris:
             for a2,b2 in(clip(a,b) if p0!='one' else [(a,b)]):
+                if p0 in('body','one') and m!='cover' and not seen(a2,b2):continue
                 d=res.setdefault(p0,{}).setdefault(m,dict(k={},p=[],n=[],a=[],i=[]))
                 q=[]
                 for p,n in zip(a2,b2):
@@ -639,6 +649,14 @@ class Car:
                 if len(set(q))==3:d['i']+=q;count[p0]=count.get(p0,0)+(1 if p0=='one' else 2)
         for P in res.values():
             for d in P.values():del d['k']
+        # what the race needs to know: the line of the bonnet, where the windscreen is, the exhausts
+        top=lambda sk,y:(lambda h:h[0].z if h else 0)(sk.ray(V((0,y,3)),V((0,0,-1))));N=28;ys=[-s.hL+.02+(s.L-.04)*i/N for i in range(N+1)];s.meta['deck']=[[round((y+s.hL)/s.L,3),round(top(s.skin,y),3)] for y in ys]
+        if hasattr(s,'cskin'):
+            y=s.hL-.2
+            while y>-s.hL and top(s.cskin,y)<top(s.skin,y)+.01:y-=.02
+            z=y
+            while z>-s.hL and top(s.cskin,z)<s.H*.965:z-=.02
+            s.meta['screen']=[round((z+s.hL)/s.L,3),round((y+s.hL)/s.L,3)]
         s.meta.update(L=s.L,W=s.W,H=s.H,FY=round(s.FY,4),RY=round(s.RY,4),RF=s.RF,RR=s.RR,tw=s.tw,lights=s.lights);json.dump(dict(meta=s.meta,parts=res),open(path,'w'),separators=(',',':'));print(s.id,'triangles',count,'seconds',round(time.time()-s.t0,1),flush=True)
     # ---- pictures to judge it by
     def preview(s,path,views='fbsnr',w=640,n=14,kit=None):

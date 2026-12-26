@@ -135,23 +135,26 @@ const Track=(()=>{
   const shapes=new Map();
   /* one model as seen from one side, by day or by night */
   function model(id,turn,cop,taxi,far){
-    const night=NITE>.4?2:NITE>.3?1:0,key=id+turn+(cop?'c':taxi?'t':'')+night+(far?'f':'');let s=shapes.get(key);if(s)return s;
-    const m=lowCar(id,turn),w=m.W,o=W2||(W2=GPU.writer(4000));o.clear();
+    const night=NITE>.4?2:NITE>.3?1:0,key=id+turn+(cop?'c':taxi?'t':'')+night+(far?'f':'')+(Models.ready?'n':'');let s=shapes.get(key);if(s)return s;
+    const m=Models.low(id,turn,cop)||lowCar(id,turn),w=m.W,o=W2||(W2=GPU.writer(4000));o.clear();
     const set=(c,k,paint,amb)=>{o.kind(min(255,round(k*127.5)),paint?1:0,amb?255:0);o.colour(paint?[255,255,255]:c)},both=(a,b,c,d)=>{o.quad(a,b,c,d);o.quad(a,d,c,b)};
     set([15,10,30],1);o.colour([15,10,30,.36]);both([-w/2-.1,0,-.2],[w/2+.55,0,-.05],[w/2+.55,0,m.L],[-w/2,0,m.L]);
     const grey=hex('#aab0b7'),tyre=hex('#141519');
-    if(turn==90)for(const [a,R] of[[m.zf,m.rf],[m.zr,m.rr]])for(const [k,cc] of[[1,0],[.66,1]]){cc?set(grey,.9,0,1):set(tyre,1);for(let i=1;i<13;i++){const p=t=>[a-w/2+cos(t/14*2*PI)*R*k,R+sin(t/14*2*PI)*R*k,-.01];o.v(...p(0));o.v(...p(i));o.v(...p(i+1))}}
-    else for(const [a,R] of[[m.zf,m.rf],[m.zr,m.rr]]){
-      set(hex('#121317'),1);for(const e of[-1,1])both([e*(w/2-.02),0,a-R*.8],[e*(w/2-m.tw),0,a-R*.8],[e*(w/2-m.tw),R*1.5,a-R*.6],[e*(w/2-.02),R*1.5,a-R*.6]);
-      if(!far)for(const e of[-1,1])for(const [k,cc] of[[1,0],[.66,1]]){cc?set(grey,.9,0,1):set(tyre,1);for(let i=1;i<11;i++){const p=t=>[e*(w/2-.01),R+sin(t/12*2*PI)*R*k,a+cos(t/12*2*PI)*R*k],b=e>0?[0,i,i+1]:[0,i+1,i];for(const q of b)o.v(...p(q))}}}
-    for(const f of m.faces){
-      if(far&&f.a<.02)continue;const v=f.v;
+    if(turn==90)for(const [a,R] of[[m.zf,m.rf],[m.zr,m.rr]])for(const [k,cc] of[[1,0],[.66,1]]){cc?set(grey,.9,0,1):set(tyre,1);for(let i=1;i<13;i++){const p=t=>[a-w/2+cos(t/14*2*PI)*R*k,R+sin(t/14*2*PI)*R*k,-.01-cc*.015];o.v(...p(0));o.v(...p(i));o.v(...p(i+1))}}
+    else for(const [a,R,hw=w/2] of[[m.zf,m.rf,m.xf],[m.zr,m.rr,m.xr]]){
+      set(hex('#121317'),1);for(const e of[-1,1])both([e*(hw-.02),0,a-R*.8],[e*(hw-m.tw),0,a-R*.8],[e*(hw-m.tw),R*1.5,a-R*.6],[e*(hw-.02),R*1.5,a-R*.6]);
+      if(!far)for(const e of[-1,1])for(const [k,cc] of[[1,0],[.66,1]]){cc?set(grey,.9,0,1):set(tyre,1);for(let i=1;i<11;i++){const p=t=>[e*(hw-.01+cc*.015),R+sin(t/12*2*PI)*R*k,a+cos(t/12*2*PI)*R*k],b=e>0?[0,i,i+1]:[0,i+1,i];for(const q of b)o.v(...p(q))}}}
+    const inks={};for(const f of m.faces){
+      if(far&&f.a<(f.v.length<4?.0016:.02))continue;const v=f.v;
+      if(v.length<4){                                     /* the Blender models: every corner has its own light */
+        const n=f.mat+(f.mid&&cop?1:0),[body,glow,c]=inks[n]??=[f.mat=='paint',f.mat=='tail'||f.mat=='led'||(f.mat=='bulb'&&night),f.mat=='paint'?cop?hex(f.mid?'#f4f6f8':'#20252e'):[255,255,255]:f.mat=='tail'?hex(night>1?'#ff4336':LOWCOL.tail):f.mat=='led'||f.mat=='bulb'?[255,255,255]:hex(LOWCOL[f.mat]||'#15171b')],coat=body&&!cop?1:0;
+        o.colour(c);for(let e=0;e<3;e++){o.kind(glow?128:min(255,round((f.k[e]+(body?0:.1))*127.5)),coat,glow?0:255,round(f.up*1020));o.v(v[e][0],v[e][1],v[e][2])}continue}
       if(f.mat=='paint')cop?set(hex(f.mid?'#f4f6f8':'#20252e'),f.k,0,1):set(0,f.k,1,1);
       else if(f.mat=='tail')set(hex(night>1?'#ff4336':LOWCOL.tail),1);else if(f.mat=='drl'||f.mat=='head'&&night)set([255,255,255],1);else set(hex(LOWCOL[f.mat]||'#222222'),f.k+.15,0,1);
       o.quad(v[0],v[1],v[2],v[3]);
     }
     if(taxi){const c=hex('#fff3c4'),z=m.L*.45,q=(k,...p)=>{set(c,k,0,1);o.quad(...p)};q(.86,[-.4,1.42,z+.35],[-.4,1.42,z],[-.4,1.7,z],[-.4,1.7,z+.35]);q(.62,[.4,1.42,z],[.4,1.42,z+.35],[.4,1.7,z+.35],[.4,1.7,z]);q(1.12,[-.4,1.7,z],[.4,1.7,z],[.4,1.7,z+.35],[-.4,1.7,z+.35]);q(.8,[-.4,1.42,z],[.4,1.42,z],[.4,1.7,z],[-.4,1.7,z])}
-    return hold(key,GPU.mesh(o),m);
+    const mesh=GPU.mesh(o);mesh.deep=!!m.faces[0]?.v&&m.faces[0].v.length<4;return hold(key,mesh,m);
   }
   let W2=null;
   function hold(key,mesh,m){if(shapes.size>90){const [k,s]=shapes.entries().next().value;shapes.delete(k);GPU.dropMesh(s.mesh)}const s={mesh,m};shapes.set(key,s);return s}

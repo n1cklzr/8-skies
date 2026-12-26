@@ -508,8 +508,8 @@ function sing(){
   Sound.drive(mode=='play'?{v:G.v,max:D.top+D.boost*.8,snd:MINE.snd,ev:MINE.ev,burn:G.burn,push:!G.braking,idle:G.count>0,rev:keys.nos?.9:.35+.35*sin(CLOCK*5),rain:inTunnel(G.z)||S?.snow>.5?0:wx.rain,skid:G.skid||abs(G.x)>7.25,siren:G.star&&G.near<150?clamp(1.05-G.near/110,.12,1):0,heli:!!G.heli}:null);
 }
 /* works out the shapes of the traffic while you are still in the menus, so none has to be made in the middle of a race */
-const MODELS=[...new Set(STREET)].flatMap(m=>[[m,0],[m,180]]).concat([['fjell',90],['meister',90]]);
-function modelNext(){const m=MODELS.shift();if(m)lowCar(...m)}
+const MODELS=[...new Set(STREET)].flatMap(m=>[[m,0],[m,180]]).concat(['fjell','meister'].flatMap(m=>[[m,0,true],[m,90,true]]));
+function modelNext(){const m=MODELS.shift();if(m)Models.low(...m)||lowCar(...m)}
 function frame(t){
   if(lite&&mode=='play'&&U.view=='race'&&t-last<10){requestAnimationFrame(frame);return}
   const raw=max(0,(t-last)/1000||0),dt=min(raw,.05);last=t;

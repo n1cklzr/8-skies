@@ -1,5 +1,5 @@
 import sys,os;sys.path.insert(0,os.path.join(os.path.dirname(os.path.abspath(__file__)),'..'));from workshop import *
-c=Car('konsul',5.3,1.94,1.48,3.2,.88,.375,.245,paint='#23262d',rim='#d5dae0',gc=.14);c.meta.update(rim=1,wing='none',bright=1)
+c=Car('konsul',5.3,1.94,1.48,3.2,.88,.375,.245,paint='#23262d',rim='#d5dae0',gc=.14);c.meta.update(ex=[[.53,.325,.05]],rim=1,wing='none',bright=1)
 c.body(top=[(-2.65,1.0),(-2.45,1.055),(-1.7,1.075),(.6,1.045),(1.2,1.025),(2.0,.965),(2.65,.865)],sh=[(-2.65,.95),(-2.4,1.015),(-1.5,1.035),(.4,.99),(1.3,.975),(2.0,.925),(2.65,.805)],hw=[(-2.65,.85),(-1.7,.93),(0,.915),(1.7,.93),(2.65,.865)],mid=.54,inn=.90,sill=.96,crease={6:.7,5:.3,2:.7},end=.72,nose=(.26,.02,.02,1.0),tail=(.17,.06,.02,.9),flare=(.018,.022),
  sculpt=lambda p,n,a,sg:(sg*a*(-.018*bell(p.z,.48,.13)*ss(1.3,.7,abs(p.y-.1))+.015*math.exp(-abs(p.z-.835)/.016)*ss(2.5,2.0,abs(p.y))),0,.014*ss(.5,.9,n.z)*bell(abs(p.x),.43,.045)*ss(1.3,1.5,p.y)*ss(2.6,2.2,p.y)))
 c.arches()

@@ -57,13 +57,14 @@ void main(){
   k=vec4(col*(1.-f)*a,a);h=(tun?hzT:hz)*f*a;q=t;
   vec2 S=(P+A.zw)*A.xy;gl_Position=vec4(S.x-1.,1.-S.y,0.,1.);
 }`;
-  /* cars: a stiff body that follows the road between its two ends. V: offsets left and up at both ends; distance, length, how clear, how bright; paint */
+  /* cars: a stiff body that follows the road between its two ends. V: offsets left and up at both ends; distance, length, how clear, how bright; paint.
+     Cars are the only things here with real depth. e.w brings lamps and thin lines up to 25 cm nearer, so they never sink into the paint */
   const CAR=`precision highp float;
 attribute vec3 p;attribute vec4 c;attribute vec4 e;attribute vec2 t;uniform vec4 A;uniform vec4 B;uniform vec4 V[3];varying vec2 q;varying vec4 k;varying vec3 h;
 void main(){
   float u=p.z/V[1].y,s=B.z/max(V[1].x+p.z,1.2);vec2 P=vec2(B.x+(mix(V[0].x,V[0].y,u)+p.x)*s,B.y+(mix(V[0].z,V[0].w,u)-p.y)*s);
   vec3 col=min(mix(c.rgb,V[2].rgb,e.x)*e.y*2.*mix(1.,V[1].w,e.z),1.);float a=c.a*V[1].z;k=vec4(col*a,a);h=vec3(0.);q=t;
-  vec2 S=(P+A.zw)*A.xy;gl_Position=vec4(S.x-1.,1.-S.y,0.,1.);
+  vec2 S=(P+A.zw)*A.xy;gl_Position=vec4(S.x-1.,1.-S.y,1.-2.4/max(V[1].x+p.z-e.w*.25,1.2),1.);
 }`;
   const ATT=['p','c','e','t','w','d'];                   /* the same places in every program */
   function program(v,f,names){
@@ -348,16 +349,16 @@ void main(){
     if(gl.isContextLost()){vn=inn=nj=0;return}
     if(stale){stale=false;bindTex(sheet.tex);gl.generateMipmap(gl.TEXTURE_2D)}
     const st=streams[turn=(turn+1)%3];if(vn){hold(st);gl.bindBuffer(gl.ARRAY_BUFFER,st.buf);gl.bufferData(gl.ARRAY_BUFFER,new Uint8Array(sb,0,vn*20),gl.STREAM_DRAW);gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,st.ib);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,si.subarray(0,inn),gl.STREAM_DRAW)}
-    if(fresh){fresh=false;gl.viewport(0,0,cvs.width,cvs.height);gl.clear(gl.COLOR_BUFFER_BIT)}
-    let prog=null,ready1=false,ready2=false,cull=false;const use=(p,want)=>{if(prog!==p){prog=p;gl.useProgram(p.P)}if(cull!=want){cull=want;want?gl.enable(gl.CULL_FACE):gl.disable(gl.CULL_FACE)}};
+    if(fresh){fresh=false;gl.viewport(0,0,cvs.width,cvs.height);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)}
+    let prog=null,ready1=false,ready2=false,cull=false,deep=false;const use=(p,want,z=false)=>{if(deep!=z){deep=z;z?gl.enable(gl.DEPTH_TEST):gl.disable(gl.DEPTH_TEST)}if(prog!==p){prog=p;gl.useProgram(p.P)}if(cull!=want){cull=want;want?gl.enable(gl.CULL_FACE):gl.disable(gl.CULL_FACE)}};
     for(let i=0;i<nj;i++){const j=jobs[i];
       if(j.k==0){if(j.n){use(pFlat,false);if(!pFlat.set||pFlat.W!=VW||pFlat.H!=VH){pFlat.set=1;pFlat.W=VW;pFlat.H=VH;gl.uniform4f(pFlat.u.A,2/VW,2/VH,0,0);gl.uniform1i(pFlat.u.s,0)}hold(st);bindTex(j.tex);gl.drawElements(gl.TRIANGLES,j.n,gl.UNSIGNED_SHORT,j.a*2)}}
       else if(j.k==1){use(pWorld,false);if(!ready1){ready1=true;uniforms(pWorld,view)}hold(j.m.h);bindTex(sheet.tex);gl.uniform4f(pWorld.u.C,j.z,j.zp,view.sight,view.clock);gl.drawArrays(gl.TRIANGLES,j.a,j.n)}
-      else if(j.k==2){use(pCar,true);if(!ready2){ready2=true;uniforms(pCar,view)}hold(j.m.h);bindTex(sheet.tex);gl.uniform4fv(pCar.u.V,j.V);gl.drawArrays(gl.TRIANGLES,0,j.m.n)}
+      else if(j.k==2){use(pCar,true,!!j.m.deep);if(!ready2){ready2=true;uniforms(pCar,view)}hold(j.m.h);bindTex(sheet.tex);gl.uniform4fv(pCar.u.V,j.V);gl.drawArrays(gl.TRIANGLES,0,j.m.n)}
       else{const w=cvs.width,h=cvs.height;if(!smearTex||smearTex.gen!==gen||smearTex.width!=w||smearTex.height!=h){if(smearTex)free(smearTex);const tex=gl.createTexture();bindTex(tex);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,w,h,0,gl.RGB,gl.UNSIGNED_BYTE,null);for(const [k,v] of[[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE],[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR]])gl.texParameteri(gl.TEXTURE_2D,k,v);smearTex={tex,width:w,height:h,gen}}
         bindTex(smearTex.tex);gl.copyTexSubImage2D(gl.TEXTURE_2D,0,0,0,0,0,w,h);for(let q=i+1;q<nj;q++)if(jobs[q].k==0&&jobs[q].tex===ECHOED)jobs[q].tex=smearTex.tex}
     }
-    if(cull)gl.disable(gl.CULL_FACE);vn=inn=nj=0;
+    if(cull)gl.disable(gl.CULL_FACE);if(deep)gl.disable(gl.DEPTH_TEST);vn=inn=nj=0;
   }
   const ECHOED={};                                       /* stands for the copied picture until it exists */
   /* the copied picture laid back a little larger, only towards the edges: that is what speed looks like */
@@ -405,7 +406,7 @@ void main(){
   /* returns the canvas to use, which is a new one if this chip turned out not to work */
   function init(c){
     let want=null;try{want=new URLSearchParams(location.search).get('gl')||sessionStorage.getItem('skiesGL')}catch{}if(want=='0')return c;
-    const o={alpha:false,antialias:true,depth:false,stencil:false,preserveDrawingBuffer:false,powerPreference:'high-performance',failIfMajorPerformanceCaveat:want!='1'};
+    const o={alpha:false,antialias:true,depth:true,stencil:false,preserveDrawingBuffer:false,powerPreference:'high-performance',failIfMajorPerformanceCaveat:want!='1'};
     try{gl=c.getContext('webgl2',o)||c.getContext('webgl',o)}catch{gl=null}if(!gl)return c;cvs=c;
     try{build();if(!works())throw Error('wrong picture')}catch(e){console.warn('8 Skies paints without the graphics chip:',e.message);gl=null;const n=c.cloneNode();c.replaceWith(n);return n}
     on=true;

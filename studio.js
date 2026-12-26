@@ -88,7 +88,7 @@ const Studio=(()=>{
     const m=MOODS[k]||MOODS.studio;scene.environment=room(MOODS[k]?k:'studio').texture;
     for(const [l,v] of[[key,m.key],[rim,m.rim]]){l.position.set(v[0],v[1],v[2]);l.color.set(v[3]);l.intensity=v[4]}
     fill.color.set(m.sky[0]);fill.groundColor.set(m.sky[1]);fill.intensity=m.sky[2];look=k;
-    if(car)for(const n in car.userData.M){const q=car.userData.M[n];q.envMapIntensity=(n=='cover'?.11:n.startsWith('glass')?1.15:n=='tyre'?.5:1.1)*m.env;if(n=='tail')q.emissiveIntensity=m.tail;if(n=='head'||n=='beam'||n=='drl')q.emissiveIntensity=(n=='drl'?1.5:.75)*(m.dark?1.7:1)}
+    if(car)for(const n in car.userData.M){const q=car.userData.M[n];q.envMapIntensity=(car.userData.real?SHINE[n]??1:n=='cover'?.11:n.startsWith('glass')?1.15:n=='tyre'?.5:1.1)*m.env;if(n=='tail')q.emissiveIntensity=m.tail;if(n=='led'||n=='bulb')q.emissiveIntensity=(n=='led'?1.3:1)*(m.dark?1.5:1);if(n=='head'||n=='beam'||n=='drl')q.emissiveIntensity=(n=='drl'?1.5:.75)*(m.dark?1.7:1)}
   }
 
   /* ---------- materials ---------- */
@@ -106,10 +106,22 @@ const Studio=(()=>{
       tyre:S('#16171a',0,.88),wall:S('#24262a',0,.6),rim:S(cfg.rimC||'#c9ced5',.85,.24),disc:S('#8d9299',.9,.36),cal:S(cfg.cal||'#d8232a',.1,.35),nut:S('#3a3e45',.7,.4),stripe:new T.MeshPhysicalMaterial({color:cfg.stripeC||'#fff',roughness:.35,clearcoat:f[2],side:2}),
       plate:S('#ffffff',0,.5,{map:plate}),number:S('#ffffff',0,.5,{map:num,transparent:true,alphaTest:.4})};
   }
+  /* the same for the cars made in Blender: they carry their own shading, and their surfaces are solid, so each has one side only */
+  const SHINE={paint:.85,stripe:.85,number:.6,carbon:.42,dark:.12,well:.08,black:.4,mesh:.35,tyre:.35,wall:.35,bezel:.7,cover:.5,glass:.8,redglass:.8,plate:.6};
+  function realMaterials(c,cfg){
+    const o=materials(c,cfg),S=(col,metal,rough,x={})=>new T.MeshStandardMaterial({color:col,metalness:metal,roughness:rough,vertexColors:true,...x}),lamp=(col,e)=>S(col,0,.3,{emissive:e,emissiveIntensity:1}),tone=['#10161e','#07090c','#3a2716','#132c47'][cfg.tint||0],p=o.paint,f=FIN[cfg.fin]||FIN.gloss,
+      M={paint:p,stripe:o.stripe,number:o.number,plate:o.plate,cover:o.cover,mesh:o.mesh,rim:o.rim,cal:o.cal,disc:o.disc,nut:o.nut,black:S('#101216',.1,.4),gloss:S('#07090c',.2,.08),glass:S(tone,.25,.04),carbon:S('#ffffff',.3,.34,{map:tex.carbon}),dark:S('#050607',0,.85),well:S('#08090b',0,.95),bezel:S('#171a20',.6,.22),steel:S('#9aa1aa',1,.3),chrome:S('#e4e8ec',1,.08),accent:S(c.cfg?.rimC||'#d8202a',.35,.3),
+        led:lamp('#ffffff','#eef6ff'),bulb:lamp('#ffffff','#f4f8ff'),tail:lamp('#d01a14','#ff1c12'),amber:S('#d97a12',0,.35,{emissive:'#ff8a00',emissiveIntensity:.35}),redglass:S('#5c0a0a',.1,.1),reflector:S('#c9d0d8',1,.12),seat:S('#8a3b2a',0,.7),tyre:S('#17181b',0,.82),wall:S('#24262a',0,.6)};
+    for(const k in o)if(o[k]!==M[k]&&!Object.values(M).includes(o[k]))o[k].dispose();
+    for(const n of['stripe','plate','cover','mesh','rim','cal','disc','nut','number'])M[n].vertexColors=n!='cover';for(const n in M)M[n].side=n=='cover'?2:0;
+    if(cfg.fin!='chrome'&&cfg.fin!='metal'){for(const k of'rgb')p.color[k]=Math.pow(p.color[k],1.14)*1.22;p.metalness=cfg.fin=='pearl'?.12:0;p.roughness=cfg.fin=='matte'?.62:.5;p.specularIntensity=cfg.fin=='matte'?.3:.15}
+    p.clearcoatRoughness=.02;return M;
+  }
   const mixHex=(a,b)=>{const p=h=>[1,3,5].map(i=>parseInt(h.substr(i,2),16)),x=p(a),y=p(b);return '#'+x.map((v,i)=>Math.round(v*(.35+.65*y[i]/255)*1.2).toString(16).padStart(2,'0')).join('')};
   const SCALED={mesh:22,cross:16,slat:17,carbon:14};
   /* the bare shapes of a car: bodywork, wheels and where the axles are. The island uses these too */
   function shape(c,cfg,lod=1){
+    if(Models.ready)return Models.build(c,cfg,lod==1?0:1);
     const bufs={},wheels={},add=(mat,g,layer)=>{
       const set=layer==9?wheels:bufs,b=set[mat]??={p:[],n:[],u:[],i:[],c:[]},R=g.length,C=g[0].length,base=b.p.length/3,N=Array.from({length:R*C},()=>[0,0,0]);
       for(let i=0;i<R-1;i++)for(let j=0;j<C-1;j++){const a=i*C+j,q=a+1,d=a+C,e=d+1,P=k=>g[k/C|0][k%C];
@@ -124,9 +136,9 @@ const Studio=(()=>{
     const info=buildCar(c,cfg,add,lod);return {bufs,wheels,info};
   }
   function make(c,cfg){
-    const {bufs,wheels,info}=shape(c,cfg),M=materials(c,cfg),G=new T.Group(),body=new T.Group(),low=[0,.014,.026][cfg.drop||0];
-    for(const [set,to] of[[bufs,body],[wheels,G]])for(const m in set){const b=set[m],q=new T.BufferGeometry();q.setAttribute('position',new T.Float32BufferAttribute(b.p,3));q.setAttribute('normal',new T.Float32BufferAttribute(b.n,3));q.setAttribute('uv',new T.Float32BufferAttribute(b.u,2));if(m=='paint')q.setAttribute('color',new T.Float32BufferAttribute(b.c,3));q.setIndex(b.i);to.add(new T.Mesh(q,M[m]||M.dark))}
-    body.position.y=-low;G.add(body);G.userData={M,L:c.L,W:c.W,H:c.H,info,c};return G;
+    const {bufs,wheels,info}=shape(c,cfg),M=info.real?realMaterials(c,cfg):materials(c,cfg),G=new T.Group(),body=new T.Group(),low=[0,.014,.026][cfg.drop||0];
+    for(const [set,to] of[[bufs,body],[wheels,G]])for(const m in set){const b=set[m],q=new T.BufferGeometry();q.setAttribute('position',new T.Float32BufferAttribute(b.p,3));q.setAttribute('normal',new T.Float32BufferAttribute(b.n,3));q.setAttribute('uv',new T.Float32BufferAttribute(b.u,2));if(m=='paint'||info.real)q.setAttribute('color',new T.Float32BufferAttribute(b.c,3));q.setIndex(b.i);to.add(new T.Mesh(q,M[m]||M.dark))}
+    body.position.y=-low;G.add(body);G.userData={M,L:c.L,W:c.W,H:c.H,info,c,real:info.real};return G;
   }
   function drop(G){G.userData.shade?.dispose();G.traverse(o=>{if(o.isMesh){o.geometry.dispose();o.material.map&&!Object.values(tex).includes(o.material.map)&&o.material.map.dispose();o.material.dispose()}})}
 

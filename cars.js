@@ -7,7 +7,7 @@
    stats are 0-100: top speed, acceleration, handling, brakes, nitro */
 const CARS=[
 {id:'pip',lvl:1,snd:{lo:30,hi:92,g:5,rough:.55,bright:.3},brand:'Fennic',name:'Pip',kind:'City hatch',ev:0,price:0,bonus:0,spec:'1.0 litre three-cylinder, 71 hp',stats:{top:12,acc:14,han:34,brk:26,nos:20},
- paint:'#f2c230',bg:['#2f8f8a','#256f6c','#f7dd8a'],rims:0,
+ paint:'#f7c325',bg:['#2f8f8a','#256f6c','#f7dd8a'],rims:0,
  L:3.5,W:1.62,H:1.5,wb:2.3,fo:.62,R:.29,tw:.17,gc:.17,nf:.2,nr:.12,rkF:.16,rkR:.1,
  deck:[[0,.88],[.08,.95],[.2,.98],[.72,.99],[.88,.9],[1,.7]],sh:[[0,.86],[.5,.9],[.8,.86],[1,.66]],
  gh:{z:[.012,.1,.58,.8],gb:.95,gt:.8,win:[[.12,.42],[.44,.74]],sl:.1},door:[[-.1,.95]],
@@ -15,7 +15,7 @@ const CARS=[
  rear:[['q','tail',[.58,.86],[.74,.86],[.74,.52],[.62,.52]],['q','amber',[.63,.6],[.73,.6],[.73,.55],[.64,.55]],['c','black',.46,.36,.42,.24]],plate:[.6,.36],ex:[[.42,.24,.03]]},
 
 {id:'dart',lvl:1,snd:{lo:36,hi:122,g:6,rough:.4,bright:.5,turbo:.8},brand:'Fennic',name:'Dart R',kind:'Hot hatch',ev:0,price:1900,bonus:0.03,spec:'1.6 litre turbo, 228 hp',stats:{top:26,acc:34,han:48,brk:38,nos:28},
- paint:'#e4572e',bg:['#24506e','#1b3d55','#f0b48a'],rims:2,
+ paint:'#e8441f',cfg:{rimC:'#33363d'},bg:['#24506e','#1b3d55','#f0b48a'],rims:2,
  L:4.0,W:1.8,H:1.42,wb:2.55,fo:.78,R:.325,tw:.21,gc:.14,nf:.26,nr:.16,rkF:.2,rkR:.12,flF:.03,flR:.04,
  deck:[[0,.86],[.07,.97],[.2,1],[.72,.97],[.9,.86],[1,.66]],sh:[[0,.86],[.5,.92],[.8,.86],[1,.62]],
  gh:{z:[.02,.13,.58,.79],gb:.94,gt:.77,win:[[.17,.38],[.4,.74]],sl:.2,black:1},door:[[-.15,.95]],wing:'lip',
@@ -23,7 +23,7 @@ const CARS=[
  rear:[['q','black',[.42,.86],[1.0,.88],[1.0,.72],[.46,.72]],['r','tail',.035,[.46,.835],[.98,.85]],['r','tail',.035,[.5,.755],[.98,.765]],['c','black',.66,.4,.56,.2],['b','red',.018,[-.62,.42],[.62,.42]]],plate:[.66,.5],ex:[[.5,.27,.05],[.38,.27,.05]]},
 
 {id:'nami',lvl:2,snd:{lo:170,hi:760},brand:'Ohmara',name:'Nami',kind:'Electric compact',ev:1,price:3900,bonus:0.06,spec:'Single motor, 204 hp',stats:{top:24,acc:46,han:42,brk:44,nos:40},
- paint:'#8fd3c8',bg:['#3b4a8c','#2e3a70','#ffd2b8'],rims:5,
+ paint:'#74d3c4',bg:['#3b4a8c','#2e3a70','#ffd2b8'],rims:5,
  L:4.2,W:1.82,H:1.54,wb:2.75,fo:.72,R:.34,tw:.2,gc:.17,nf:.3,nr:.2,rkF:.22,rkR:.16,
  deck:[[0,.92],[.08,1.02],[.2,1.05],[.74,1.02],[.9,.9],[1,.72]],sh:[[0,.9],[.5,.95],[.82,.88],[1,.68]],
  gh:{z:[.02,.17,.6,.84],gb:.94,gt:.78,win:[[.15,.24],[.255,.5],[.515,.8]],sl:.22,roof:'glass'},door:[[-.95,.02],[.04,1.02]],wing:'lip',clad:1,
@@ -31,7 +31,7 @@ const CARS=[
  rear:[['b','black',.12,[-.95,.88],[-.4,.9],[.4,.9],[.95,.88]],['b','tail',.03,[-1.02,.88],[-.62,.9],[-.3,.875],[0,.86],[.3,.875],[.62,.9],[1.02,.88]],['c','dark',.66,.42,.6,.24]],plate:[.64,.5]},
 
 {id:'yoru',lvl:2,snd:{lo:38,hi:138,g:5,rough:.5,bright:.62,turbo:1},brand:'Kitsu',name:'Yoru S',kind:'Drift coupe',ev:0,price:5600,bonus:0.07,spec:'2.0 litre turbo, 280 hp',stats:{top:34,acc:40,han:62,brk:44,nos:38},
- paint:'#5b4bb7',bg:['#d9536b','#b73f56','#ffe2a8'],rims:1,
+ paint:'#5b45c9',bg:['#d9536b','#b73f56','#ffe2a8'],rims:1,
  L:4.45,W:1.78,H:1.27,wb:2.56,fo:.88,R:.325,rf:.318,tw:.22,gc:.13,nf:.24,nr:.2,rkF:.24,rkR:.1,flF:.035,flR:.05,
  deck:[[0,.86],[.08,.93],[.2,.93],[.66,.9],[.88,.8],[1,.6]],sh:[[0,.84],[.3,.86],[.7,.84],[.88,.76],[1,.56]],
  gh:{z:[.11,.33,.5,.68],gb:.9,gt:.74,win:[[.24,.33],[.345,.64]],sl:.24},door:[[-.6,.7]],wing:'wing',
@@ -40,7 +40,7 @@ const CARS=[
  top:[['q','black',[.18,1.25],[.42,1.2],[.4,1.02],[.2,1.02]]]},
 
 {id:'meister',lvl:3,snd:{lo:42,hi:152,g:7,rough:.2,bright:.5,turbo:.4},brand:'Strandt',name:'Meister 30',kind:'Sport sedan',ev:0,price:9400,bonus:0.08,spec:'3.0 litre straight-six, 374 hp',stats:{top:42,acc:46,han:56,brk:52,nos:38},
- paint:'#2c5fa8',bg:['#c9813a','#a4672b','#ffe9c2'],rims:2,
+ paint:'#1f5fb8',bg:['#c9813a','#a4672b','#ffe9c2'],rims:2,
  L:4.7,W:1.84,H:1.42,wb:2.85,fo:.8,R:.345,tw:.23,gc:.14,nf:.28,nr:.2,rkF:.14,rkR:.08,flF:.02,flR:.03,
  deck:[[0,.94],[.06,1.02],[.18,1.02],[.7,.98],[.9,.88],[1,.72]],sh:[[0,.9],[.3,.95],[.7,.92],[.9,.82],[1,.68]],
  gh:{z:[.13,.33,.58,.75],gb:.92,gt:.76,win:[[.235,.275],[.285,.455],[.47,.7]],sl:.2,chrome:1},door:[[-.95,-.05],[-.03,.95]],
@@ -48,16 +48,16 @@ const CARS=[
  rear:[['q','black',[.46,.88],[1.12,.9],[1.12,.75],[.5,.74]],['r','tail',.036,[.5,.845],[1.1,.862]],['r','tail',.036,[.5,.845],[.52,.77],[.72,.772]],['c','black',.66,.38,.58,.22]],plate:[.66,.5],ex:[[.56,.27,.05],[.44,.27,.05]]},
 
 {id:'bison',lvl:3,snd:{lo:25,hi:96,g:5,rough:1,bright:.55},brand:'Ironridge',name:'Bison V8',kind:'Muscle car',ev:0,price:12800,bonus:0.1,spec:'6.2 litre V8, 485 hp',stats:{top:50,acc:58,han:40,brk:44,nos:50},
- paint:'#1f7a4d',bg:['#e0a030','#bb8222','#fff0c4'],rims:0,
+ paint:'#14713f',bg:['#e0a030','#bb8222','#fff0c4'],rims:0,
  L:4.85,W:1.94,H:1.35,wb:2.8,fo:.92,R:.36,tw:.26,gc:.14,nf:.14,nr:.1,rkF:-.1,rkR:-.06,flF:.02,flR:.06,rr:.12,
  deck:[[0,.96],[.1,1.02],[.24,1.0],[.6,1.02],[.9,.96],[1,.84]],sh:[[0,.93],[.22,.99],[.45,.92],[.8,.93],[1,.8]],
- gh:{z:[.07,.31,.47,.6],gb:.87,gt:.74,win:[[.2,.27],[.29,.555]],sl:.28},door:[[-.75,.5]],wing:'duck',cfg:{stripe:'twin',stripeC:'#ffffff'},
+ gh:{z:[.07,.31,.47,.6],gb:.87,gt:.74,win:[[.2,.27],[.29,.555]],sl:.28},door:[[-.75,.5]],wing:'duck',cfg:{rimC:'#33363d',stripe:'twin',stripeC:'#ffffff'},
  nb:.0, front:[['c','black',.84,.79,.8,.56],['c','mesh',.44,.76,.42,.59],['q','head',[.52,.75],[.63,.75],[.63,.62],[.52,.62]],['q','head',[.67,.75],[.78,.75],[.78,.62],[.67,.62]],['c','mesh',.6,.42,.54,.24],['q','drl',[.68,.44],[.86,.44],[.86,.4],[.7,.4]],['d','chrome',.675,.05]],
  rear:[['c','black',.9,.9,.88,.66],['q','tail',[.3,.875],[.86,.875],[.86,.8],[.3,.8]],['q','tail',[.3,.76],[.86,.76],[.86,.685],[.3,.685]],['c','dark',.68,.4,.6,.22],['d','chrome',.78,.055]],plate:[.52,.38],ex:[[.6,.28,.06],[.46,.28,.06]],
  top:[['q','black',[.1,1.35],[.3,1.3],[.3,.85],[.12,.85]]]},
 
 {id:'mesa',lvl:4,snd:{lo:24,hi:82,g:6,rough:.85,bright:.32},brand:'Ironridge',name:'Mesa 4x4',kind:'Off-roader',ev:0,price:15000,bonus:0.11,spec:'5.0 litre V8, 420 hp',stats:{top:36,acc:42,han:44,brk:50,nos:54},
- paint:'#c7a777',bg:['#4f7a4a','#3d6039','#f3e3b0'],rims:6,
+ paint:'#c9a468',cfg:{rimC:'#33363d'},bg:['#4f7a4a','#3d6039','#f3e3b0'],rims:6,
  L:4.6,W:1.94,H:1.88,wb:2.75,fo:.78,R:.43,tw:.28,gc:.34,nf:.05,nr:.04,rkF:.02,rkR:0,flF:.03,flR:.03,rr:.07,tuck:.02,tum:.02,
  deck:[[0,1.2],[.1,1.22],[.66,1.22],[.94,1.18],[1,1.12]],sh:[[0,1.16],[.5,1.18],[.94,1.13],[1,1.08]],
  gh:{z:[.01,.035,.6,.67],gb:.95,gt:.92,win:[[.07,.24],[.26,.43],[.445,.625]],sl:0,black:1,rd:.01},door:[[-.75,.02],[.04,.85]],clad:2,rack:1,spare:1,
@@ -65,7 +65,7 @@ const CARS=[
  rear:[['q','tail',[.72,1.08],[.88,1.08],[.88,.84],[.72,.84]],['q','amber',[.75,.94],[.85,.94],[.85,.88],[.75,.88]],['c','dark',.8,.68,.76,.48]],plate:[.76,.34,-.5]},
 
 {id:'konsul',lvl:5,snd:{lo:27,hi:98,g:8,rough:.35,bright:.26},brand:'Kessren',name:'Konsul L',kind:'Luxury saloon',ev:0,price:18500,bonus:0.14,spec:'4.4 litre V8 hybrid, 560 hp',stats:{top:54,acc:52,han:46,brk:58,nos:50},
- paint:'#2a2d33',bg:['#8a6f9e','#6e5780','#f6dfd0'],rims:1,
+ paint:'#23262d',bg:['#8a6f9e','#6e5780','#f6dfd0'],rims:1,
  L:5.3,W:1.94,H:1.48,wb:3.2,fo:.88,R:.37,tw:.24,gc:.14,nf:.24,nr:.2,rkF:.06,rkR:.1,
  deck:[[0,.96],[.06,1.05],[.18,1.08],[.7,1.04],[.92,.95],[1,.8]],sh:[[0,.94],[.3,1.0],[.7,.97],[.92,.89],[1,.76]],
  gh:{z:[.1,.3,.58,.73],gb:.92,gt:.77,win:[[.205,.25],[.26,.45],[.465,.685]],sl:.2,chrome:1},door:[[-1.25,-.12],[-.1,.98]],
@@ -73,7 +73,7 @@ const CARS=[
  rear:[['q','black',[.6,.93],[.98,.92],[.98,.68],[.64,.7]],['q','tail',[.64,.905],[.68,.905],[.7,.72],[.66,.72]],['q','tail',[.74,.905],[.78,.905],[.8,.715],[.76,.715]],['q','tail',[.84,.9],[.88,.9],[.9,.71],[.86,.71]],['b','chrome',.02,[-.6,.83],[.6,.83]],['c','black',.7,.38,.62,.22],['b','chrome',.014,[-.72,.39],[.72,.39]]],plate:[.7,.55],ex:[[.56,.28,.055,1]]},
 
 {id:'arc',lvl:6,snd:{lo:200,hi:980},brand:'Lumen',name:'Arc',kind:'Electric fastback',ev:1,price:23500,bonus:0.15,spec:'Dual motor, 610 hp',stats:{top:52,acc:78,han:54,brk:62,nos:62},
- paint:'#e9edf0',bg:['#1f6f94','#175672','#ffcf9e'],rims:5,
+ paint:'#eef1f3',cfg:{rimC:'#33363d'},bg:['#1f6f94','#175672','#ffcf9e'],rims:5,
  L:4.95,W:1.95,H:1.41,wb:2.95,fo:.84,R:.37,tw:.25,gc:.13,nf:.3,nr:.28,rkF:.16,rkR:.16,flR:.03,
  deck:[[0,.92],[.05,.99],[.2,1.02],[.76,.94],[.9,.8],[1,.6]],sh:[[0,.9],[.3,.95],[.7,.9],[.9,.75],[1,.56]],
  gh:{z:[.035,.38,.58,.83],gb:.91,gt:.74,win:[[.24,.46],[.475,.77]],sl:.34,roof:'glass'},door:[[-.95,.0],[.02,1.05]],wing:'lip',flush:1,
@@ -81,7 +81,7 @@ const CARS=[
  rear:[['b','black',.09,[-.98,.84],[-.6,.87],[0,.89],[.6,.87],[.98,.84]],['b','tail',.03,[-1.12,.82],[-.7,.86],[-.35,.885],[0,.895],[.35,.885],[.7,.86],[1.12,.82]],['c','black',.72,.42,.6,.2],['q','black',[.2,.3],[.24,.3],[.24,.18],[.2,.18]]],plate:[.62,.48]},
 
 {id:'regent',lvl:7,snd:{lo:48,hi:192,g:7,rough:.12,bright:.6},brand:'Hale & Thorne',name:'Regent',kind:'Grand tourer',ev:0,price:30000,bonus:0.18,spec:'5.2 litre V12, 640 hp',stats:{top:66,acc:62,han:58,brk:62,nos:54},
- paint:'#0f4a3c',bg:['#b5503c','#933d2c','#f8dcb0'],rims:3,
+ paint:'#0c5240',bg:['#b5503c','#933d2c','#f8dcb0'],rims:3,
  L:4.78,W:1.98,H:1.27,wb:2.8,fo:.82,R:.37,rf:.358,tw:.27,gc:.12,nf:.28,nr:.3,rkF:.12,rkR:.18,flF:.04,flR:.07,fbF:.03,fbR:.04,
  deck:[[0,.86],[.06,.95],[.2,.96],[.56,.94],[.82,.88],[1,.64]],sh:[[0,.82],[.25,.9],[.5,.84],[.82,.84],[1,.6]],
  gh:{z:[.045,.3,.42,.575],gb:.84,gt:.72,win:[[.17,.24],[.255,.53]],sl:.3,chrome:1},door:[[-.78,.5]],
@@ -90,7 +90,7 @@ const CARS=[
  side:[['q','black',[.8,.72],[1.05,.7],[1.03,.6],[.83,.6]],['r','chrome',.016,[.79,.66],[1.07,.65]]],top:[['q','black',[.22,1.35],[.36,1.3],[.34,.95],[.24,.95]]]},
 
 {id:'fjell',lvl:8,snd:{lo:140,hi:700},brand:'Norrvik',name:'Fjell E',kind:'Electric SUV',ev:1,price:37000,bonus:0.21,spec:'Tri motor, 820 hp',stats:{top:58,acc:84,han:52,brk:66,nos:70},
- paint:'#5d7f8f',bg:['#d8dfe4','#b9c4cb','#ff9d6b'],ink:1,rims:4,
+ paint:'#58808f',bg:['#d8dfe4','#b9c4cb','#ff9d6b'],ink:1,rims:4,
  L:4.9,W:2.0,H:1.62,wb:3.0,fo:.82,R:.41,tw:.28,gc:.19,nf:.24,nr:.2,rkF:.08,rkR:.14,flF:.03,flR:.05,
  deck:[[0,1.0],[.06,1.1],[.2,1.12],[.76,1.08],[.92,.98],[1,.82]],sh:[[0,.98],[.3,1.05],[.7,1.02],[.92,.92],[1,.78]],
  gh:{z:[.03,.22,.6,.79],gb:.92,gt:.76,win:[[.15,.24],[.255,.47],[.485,.74]],sl:.3,black:1},door:[[-1.0,.0],[.02,1.05]],wing:'lip',clad:1,flush:1,
@@ -98,7 +98,7 @@ const CARS=[
  rear:[['c','black',.86,.97,.84,.83],['b','tail',.032,[-.8,.915],[.8,.915]],['r','tail',.022,[.66,.875],[.8,.875]],['c','dark',.76,.46,.66,.26]],plate:[.7,.55]},
 
 {id:'brezza',lvl:9,snd:{lo:44,hi:190,g:7,rough:.35,bright:.75,turbo:.5},brand:'Aurelio',name:'Brezza',kind:'Open roadster',ev:0,price:44000,bonus:0.24,spec:'3.9 litre V8 turbo, 610 hp',stats:{top:68,acc:72,han:78,brk:68,nos:58},
- paint:'#d7263d',bg:['#4aa3c7','#3787a8','#fff1cf'],rims:0,
+ paint:'#d81f36',bg:['#4aa3c7','#3787a8','#fff1cf'],rims:0,
  L:4.35,W:1.92,H:1.17,wb:2.6,fo:.84,R:.355,rf:.335,tw:.27,gc:.11,nf:.32,nr:.28,rkF:.14,rkR:.2,flF:.05,flR:.08,fbF:.03,fbR:.06,
  deck:[[0,.84],[.06,.91],[.2,.92],[.55,.88],[.8,.78],[1,.55]],sh:[[0,.8],[.22,.87],[.5,.81],[.8,.77],[1,.5]],
  gh:{z:[.2,.42,.5,.66],gb:.84,gt:.74,win:[],open:1},door:[[-.55,.55]],
@@ -107,7 +107,7 @@ const CARS=[
  top:[],side:[['q','black',[-.62,.66],[-.38,.7],[-.42,.42],[-.6,.45]]]},
 
 {id:'blitz',lvl:10,snd:{lo:32,hi:134,g:7,rough:.75,bright:.65,turbo:.6},brand:'Kessren',name:'Blitz GT',kind:'Track coupe',ev:0,price:58000,bonus:0.28,spec:'4.0 litre twin-turbo V8, 730 hp',stats:{top:74,acc:76,han:84,brk:82,nos:62},
- paint:'#c9d1d6',bg:['#333d47','#262e36','#f2c94c'],rims:1,
+ paint:'#c3ccd2',cfg:{rimC:'#33363d'},bg:['#333d47','#262e36','#f2c94c'],rims:1,
  L:4.65,W:2.0,H:1.26,wb:2.68,fo:.86,R:.37,rf:.352,tw:.3,gc:.1,nf:.26,nr:.24,rkF:.1,rkR:.14,flF:.06,flR:.08,fbF:.04,fbR:.05,
  deck:[[0,.88],[.07,.97],[.2,.97],[.6,.92],[.86,.84],[1,.62]],sh:[[0,.86],[.22,.92],[.5,.86],[.82,.8],[1,.57]],
  gh:{z:[.06,.3,.45,.61],gb:.84,gt:.71,win:[[.18,.25],[.265,.565]],sl:.26},door:[[-.72,.58]],wing:'swan',aero:2,
@@ -116,7 +116,7 @@ const CARS=[
  top:[['q','black',[.12,1.35],[.42,1.25],[.4,.95],[.14,.95]]],side:[['q','black',[.68,.72],[.96,.7],[.92,.55],[.7,.5]]]},
 
 {id:'tempesta',lvl:12,snd:{lo:46,hi:206,g:8,rough:.3,bright:.8,turbo:.6},brand:'Aurelio',name:'Tempesta',kind:'Mid-engine supercar',ev:0,price:80000,bonus:0.35,spec:'3.9 litre V8 hybrid, 860 hp',stats:{top:82,acc:86,han:88,brk:84,nos:70},
- paint:'#f0a020',bg:['#7a2f5d','#5f2347','#ffc58a'],rims:2,
+ paint:'#ff9100',cfg:{rimC:'#33363d'},bg:['#7a2f5d','#5f2347','#ffc58a'],rims:2,
  L:4.6,W:2.02,H:1.17,wb:2.65,fo:.98,R:.37,rf:.338,tw:.3,gc:.1,nf:.32,nr:.3,rkF:.14,rkR:.1,flF:.05,flR:.09,fbF:.05,fbR:.09,scoop:.05,
  deck:[[0,.9],[.05,.97],[.2,.97],[.58,.87],[.8,.72],[1,.52]],sh:[[0,.84],[.22,.9],[.5,.79],[.78,.7],[1,.47]],
  gh:{z:[.12,.4,.54,.79],gb:.8,gt:.7,win:[[.32,.7]],sl:.34,louver:1,taper:.72},door:[[-.42,.72]],
@@ -125,7 +125,7 @@ const CARS=[
  top:[['q','black',[.12,1.72],[.4,1.62],[.36,1.36],[.14,1.4]]],side:[['q','black',[-.72,.74],[-.36,.66],[-.5,.34],[-.74,.36]]]},
 
 {id:'stiletto',lvl:14,snd:{lo:56,hi:248,g:7,rough:.14,bright:1},brand:'Falcata',name:'Stiletto',kind:'V12 supercar',ev:0,price:105000,bonus:0.42,spec:'6.5 litre V12, 890 hp',stats:{top:90,acc:88,han:82,brk:86,nos:78},
- paint:'#6336d6',bg:['#8fc2b0','#6fa592','#fff3cf'],rims:4,
+ paint:'#6a35e0',cfg:{rimC:'#33363d'},bg:['#8fc2b0','#6fa592','#fff3cf'],rims:4,
  L:4.75,W:2.06,H:1.13,wb:2.7,fo:1.0,R:.375,rf:.342,tw:.32,gc:.1,nf:.3,nr:.16,rkF:.2,rkR:-.08,flF:.03,flR:.06,rr:.08,crease:1,scoop:.07,tuck:.12,
  deck:[[0,.9],[.12,.96],[.3,.97],[.6,.86],[.8,.68],[1,.46]],sh:[[0,.84],[.24,.88],[.5,.76],[.78,.66],[1,.42]],
  gh:{z:[.14,.42,.52,.8],gb:.8,gt:.62,win:[[.34,.7]],sl:.42,louver:1,taper:.7},door:[[-.4,.75]],wing:'lip',aero:1,
@@ -134,7 +134,7 @@ const CARS=[
  top:[['q','black',[.1,1.66],[.34,1.56],[.28,1.24],[.12,1.28]]],side:[['q','black',[-.8,.74],[-.3,.6],[-.62,.3],[-.82,.34]],['q','black',[.68,.44],[.88,.38],[.74,.24],[.6,.26]]]},
 
 {id:'halo',lvl:16,snd:{lo:240,hi:1240},brand:'Zephyrine',name:'Halo',kind:'Electric hypercar',ev:1,price:145000,bonus:0.52,spec:'Quad motor, 1,900 hp',stats:{top:94,acc:100,han:90,brk:94,nos:96},
- paint:'#1fb7d6',bg:['#f28c5a','#d06f3f','#fff3d8'],rims:5,
+ paint:'#19c3d6',bg:['#f28c5a','#d06f3f','#fff3d8'],rims:5,
  L:4.6,W:2.04,H:1.16,wb:2.72,fo:.94,R:.38,rf:.35,tw:.31,gc:.1,nf:.34,nr:.36,rkF:.16,rkR:.26,flF:.06,flR:.09,fbF:.06,fbR:.09,scoop:.06,
  deck:[[0,.82],[.05,.89],[.2,.92],[.58,.86],[.8,.71],[1,.5]],sh:[[0,.78],[.22,.86],[.5,.74],[.78,.69],[1,.46]],
  gh:{z:[.06,.42,.54,.82],gb:.76,gt:.68,win:[[.3,.72]],sl:.4,taper:.55,roof:'glass'},door:[[-.42,.8]],flush:1,
@@ -143,16 +143,16 @@ const CARS=[
  top:[['q','black',[.14,1.56],[.46,1.48],[.42,1.2],[.16,1.2]]],side:[['q','black',[-.86,.66],[-.4,.52],[-.5,.32],[-.84,.36]]]},
 
 {id:'jotunn',lvl:18,snd:{lo:36,hi:172,g:7,rough:.6,bright:.85,turbo:1},brand:'Norrvik',name:'Jotunn',kind:'Hypercar',ev:0,price:200000,bonus:0.63,spec:'5.1 litre twin-turbo V8, 1,680 hp',stats:{top:106,acc:98,han:94,brk:96,nos:92},
- paint:'#dfe4e6',bg:['#2d5f6e','#214853','#ffb38a'],rims:3,
+ paint:'#dfe3e4',bg:['#2d5f6e','#214853','#ffb38a'],rims:3,
  L:4.65,W:2.08,H:1.12,wb:2.7,fo:.98,R:.38,rf:.345,tw:.33,gc:.09,nf:.32,nr:.22,rkF:.16,rkR:.06,flF:.05,flR:.1,fbF:.06,fbR:.08,scoop:.08,
  deck:[[0,.88],[.05,.94],[.2,.95],[.58,.86],[.8,.7],[1,.48]],sh:[[0,.82],[.22,.88],[.5,.76],[.78,.68],[1,.43]],
- gh:{z:[.08,.4,.54,.8],gb:.82,gt:.72,win:[[.28,.77]],sl:.46,taper:.6},door:[[-.42,.7]],wing:'swan',aero:2,cfg:{stripe:'center',stripeC:'#e2362b'},
+ gh:{z:[.08,.4,.54,.8],gb:.82,gt:.72,win:[[.28,.77]],sl:.46,taper:.6},door:[[-.42,.7]],wing:'swan',aero:2,cfg:{rimC:'#33363d',stripe:'center',stripeC:'#e2362b'},
  nb:.05, lamps:[{deep:0.048,out:[[0.071,-0.127],[0.083,0.060],[0.270,0.189],[0.551,0.224],[0.457,0.060],[0.270,-0.115]],p:[[0.223,-0.010,0.051],[0.364,0.095,0.040]],d:[[[0.106,-0.092],[0.247,-0.080],[0.422,0.072],[0.516,0.200]]]}], front:[['c','dark',.36,.27,.3,.13],['q','black',[.44,.36],[.94,.4],[.9,.16],[.4,.14]],['r','drl',.02,[.54,.34],[.7,.25],[.56,.17]]],
  rear:[['c','mesh',.86,.78,.76,.46],['r','tail',.042,[.52,.74],[.74,.62],[.52,.5]],['r','tail',.02,[.42,.7],[.57,.62],[.42,.54]],['c','dark',.82,.38,.7,.09]],plate:[.34,.24],ex:[[0,.58,.1,1]],
  top:[['q','black',[.12,1.72],[.46,1.62],[.42,1.26],[.14,1.3]]],side:[['q','black',[-.84,.72],[-.3,.56],[-.46,.24],[-.82,.28]],['q','black',[.64,.56],[.84,.5],[.7,.24],[.58,.26]]]},
 
 {id:'lm1',lvl:20,snd:{lo:48,hi:214,g:6,rough:.5,bright:.95,turbo:.9},brand:'Falcata',name:'LM-1',kind:'Endurance racer',ev:0,price:265000,bonus:0.77,spec:'3.5 litre V6 hybrid, 1,000 hp',stats:{top:102,acc:102,han:108,brk:108,nos:98},
- paint:'#e2362b',bg:['#f4f1ea','#d8d3c6','#0b56a6'],ink:1,rims:5,
+ paint:'#d5142a',bg:['#f4f1ea','#d8d3c6','#0b56a6'],ink:1,rims:5,
  L:4.7,W:2.06,H:1.06,wb:2.9,fo:.96,R:.37,rf:.335,tw:.34,gc:.08,nf:.3,nr:.1,rkF:.1,rkR:-.05,flF:.02,flR:.02,fbF:.17,fbR:.16,rr:.1,pw:[[0,.98],[.2,1],[.5,.96],[.8,1],[1,.97]],scoop:.07,
  deck:[[0,.64],[.1,.72],[.3,.74],[.6,.62],[.8,.5],[1,.32]],sh:[[0,.68],[.2,.72],[.5,.56],[.8,.56],[1,.3]],
  gh:{z:[.14,.44,.56,.76],gb:.52,gt:.7,win:[[.4,.7]],sl:.3,taper:.35,visor:1},door:[[-.1,.7]],wing:'race',fin:1,aero:3,cfg:{stripe:'number',stripeC:'#ffffff'},
@@ -161,7 +161,7 @@ const CARS=[
  top:[['q','black',[.62,-1.0],[.9,-1.0],[.88,-1.2],[.64,-1.2]]]},
 
 {id:'aphelion',lvl:1,prize:1,snd:{lo:58,hi:256,g:7,rough:.3,bright:1,turbo:.8},brand:'Rival Works',name:'Aphelion',kind:'One-off prize car',ev:0,price:0,bonus:0.98,spec:'7.0 litre V10 hybrid, 2,020 hp',stats:{top:112,acc:108,han:106,brk:106,nos:108},
- paint:'#15171c',bg:['#d08a4e','#b06f37','#ffe9c4'],rims:4,
+ paint:'#17181c',bg:['#d08a4e','#b06f37','#ffe9c4'],rims:4,
  L:4.85,W:2.08,H:1.08,wb:2.8,fo:.96,R:.385,rf:.35,tw:.34,gc:.085,nf:.36,nr:.4,rkF:.18,rkR:.3,flF:.05,flR:.12,fbF:.09,fbR:.13,scoop:.1,
  deck:[[0,.76],[.06,.85],[.24,.91],[.58,.82],[.8,.65],[1,.44]],sh:[[0,.74],[.2,.84],[.5,.71],[.78,.63],[1,.39]],
  gh:{z:[.05,.46,.57,.83],gb:.7,gt:.66,win:[[.34,.74]],sl:.46,taper:.42,visor:1},door:[[-.36,.82]],wing:'swan',fin:1,aero:3,cfg:{stripe:'center',stripeC:'#d98a4a',rimC:'#c98046',cal:'#f2c230'},
@@ -526,7 +526,7 @@ function buildWheel(add,c,cfg,m,x0,z0,R){
 const lowCache={};
 function lowCar(id,turn=0){
   const key=id+turn;if(lowCache[key])return lowCache[key];
-  const c=CAR[id],faces=[],L=c.L,deep=turn==90?c.W:L,sun=unit([-.45,.8,.35]),spin=turn==180?p=>[-p[0],p[1],-p[2]]:turn==90?p=>[p[2],p[1],-p[0]]:p=>p;
+  const c={...CAR[id],...CAR[id].was},faces=[],L=c.L,deep=turn==90?c.W:L,sun=unit([-.45,.8,.35]),spin=turn==180?p=>[-p[0],p[1],-p[2]]:turn==90?p=>[p[2],p[1],-p[0]]:p=>p;
   const add=(mat,g0,layer)=>{const g=turn?g0.map(r=>r.map(spin)):g0;for(let i=0;i<g.length-1;i++)for(let j=0;j<g[0].length-1;j++){
     let v=[g[i][j],g[i+1][j],g[i+1][j+1],g[i][j+1]];const m=[0,1,2].map(k=>(v[0][k]+v[1][k]+v[2][k]+v[3][k])/4),along=L/2-(turn==180?-m[2]:turn==90?m[0]:m[2]);
     let n=cross(sub(v[2],v[0]),sub(v[3],v[1]));const len=Math.hypot(...n);if(len<1e-5)continue;n=n.map(q=>q/len);

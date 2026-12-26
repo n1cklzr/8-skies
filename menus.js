@@ -269,7 +269,7 @@ function settingsPage(){
 }
 
 /* ================= START UP ================= */
-function on3D(){if(Studio.ok)return;if(Studio.init(el('stage'))){el('wait').hidden=true;Studio.drag(el('hall'));if(U.view!='race')paint()}else no3D()}
+function on3D(){if(Studio.ok)return;if(!Models.done){Models.load().then(()=>{Models.done=1;on3D()});return}if(Studio.init(el('stage'))){el('wait').hidden=true;Studio.drag(el('hall'));if(U.view!='race')paint()}else no3D()}
 function no3D(){if(!Studio.ok){el('wait').hidden=true;U.flat=true;U.dirty=2}}
 el('back').append(picto('back'));el('toSettings').append(picto('settings'));document.querySelector('#gantry .plate').append(wordmark('#fff','rgba(0,60,33,.8)'));el('prev').append(picto('go'));el('next').append(picto('go'));
 el('prev').onclick=()=>swapCar(-1);el('next').onclick=()=>swapCar(1);el('toSettings').onclick=press(()=>go('settings'));el('lv').onclick=press(()=>go('licence'));el('back').onclick=goBack;

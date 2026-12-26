@@ -632,10 +632,10 @@ function drawCar(c){
   if(!far)rect(x,Z,-.27,.27,.42,.6,'#f7f4e8');g.globalAlpha=1;
 }
 /* every other car: the same designs as the market, drawn with fewer panels */
-const LOWCOL={glass:'#22303f',black:'#111318',dark:'#1b1d22',trim:'#0f1116',tail:'#e0281e',red:'#c8201c',chrome:'#d3d8dd',mesh:'#15171b',slat:'#4a4f57',cross:'#4a4f57',slot:'#26292f',plate:'#f1f1ea',amber:'#e08a1e',seat:'#8a3b2a',head:'#fff6df',drl:'#ffffff'},shade=new Map();
+const LOWCOL={rim:'#aab0b7',gloss:'#0d0f13',carbon:'#1c1e23',well:'#0a0b0d',redglass:'#5c0a0a',steel:'#9aa1aa',accent:'#d8202a',tyre:'#17181b',glass:'#22303f',black:'#111318',dark:'#1b1d22',trim:'#0f1116',tail:'#e0281e',red:'#c8201c',chrome:'#d3d8dd',mesh:'#15171b',slat:'#4a4f57',cross:'#4a4f57',slot:'#26292f',plate:'#f1f1ea',amber:'#e08a1e',seat:'#8a3b2a',head:'#fff6df',drl:'#ffffff'},shade=new Map();
 function tint(col,k){const q=round(k*24),a=round(AMB*20),id=col+q+'/'+a;let v=shade.get(id);if(!v){if(shade.size>4000)shade.clear();shade.set(id,v=css(hex(col).map(n=>min(255,n*q/24*a/20))))}return v}
 function drawLow(c,id,col){
-  const turn=c.on?180:c.turn||0,m=lowCar(id,turn),{x,z}=c,w=m.W,tun=ambience(z);
+  const turn=c.on?180:c.turn||0,m=GPU.on&&Models.ready?turn==90?{L:CAR[id].W,W:CAR[id].L}:CAR[id]:lowCar(id,turn),{x,z}=c,w=m.W,tun=ambience(z);
   const r0=z-cz,s0=z+m.L,oA=bend(z)-b0-b1*r0+x-cx,oB=bend(s0)-b0-b1*(s0-cz)+x-cx,yA=camY-(hill(z)-h0-h1*.7*r0),yB=camY-(hill(s0)-h0-h1*.7*(s0-cz)),sc=F/max(r0,1.2);
   const Q=(px,py,pz)=>{const t=pz/m.L,s=F/max(r0+pz,1.2);return [W/2+(oA+(oB-oA)*t+px)*s,HOR+(yA+(yB-yA)*t-py)*s]};
   g.globalAlpha=clear(z);
@@ -685,7 +685,7 @@ function drawMine(){
   if(Studio.ok){const at=im=>im&&g.drawImage(im,p[0]-B.w*s,p[1]-(B.hi+bob)*s,B.w*2*s,(B.hi-B.lo)*s);for(const [m,o] of lit){g.globalAlpha=o;at(Studio.shot(a,m))}if(wx.dark>.05&&TUN<.95){g.globalAlpha=wx.dark*.4*(1-TUN);at(Studio.flat(a))}g.globalAlpha=1}
   else drawLow({x,z,lane:0},c.id,FIT.paint);
   if(lamp||NITE>.4)for(const e of tx?[-1,1]:[0]){const q=P(x+e*tx+off,ty,z),r=(lamp?.62:.4)*s;if(lite){glowAt(q,r*1.25,lamp?'#ff5a46':'#ff4632',lamp?1:.6);continue}const h2=g.createRadialGradient(q[0],q[1],0,q[0],q[1],r);h2.addColorStop(0,lamp?'rgba(255,90,70,.95)':'rgba(255,70,50,.45)');h2.addColorStop(1,'rgba(255,50,30,0)');g.fillStyle=h2;g.fillRect(q[0]-r,q[1]-r,r*2,r*2)}
-  if(G.burn)TONGUES=()=>{const ex=c.ex||[[.55,.3,.06]],o=g.globalCompositeOperation,deep='#'+mix(hex(FIT.fire),[235,60,20],.5).map(v=>round(v).toString(16).padStart(2,'0')).join('');for(const [ex0,ey] of ex)for(const e of ex0?[-1,1]:[0]){
+  if(G.burn)TONGUES=()=>{const ex=(c.ex||[[.55,.3,.06]]).slice(0,lite?1:2),o=g.globalCompositeOperation,deep='#'+mix(hex(FIT.fire),[235,60,20],.5).map(v=>round(v).toString(16).padStart(2,'0')).join('');for(const [ex0,ey] of ex)for(const e of ex0?[-1,1]:[0]){
     const X=x+e*ex0+off,n=1.5+random()*.9,a=P(X,ey,z-.02),s=a[2];
     /* a soft glow, then three tongues inside each other, each shorter and hotter */
     glowAt(a,s*.6,FIT.fire,.8,s*.48);

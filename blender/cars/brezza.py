@@ -1,5 +1,5 @@
 import sys,os;sys.path.insert(0,os.path.join(os.path.dirname(os.path.abspath(__file__)),'..'));from workshop import *
-c=Car('brezza',4.35,1.92,1.17,2.6,.84,.36,.27,rf=.338,paint='#d81f36',rim='#cfd4da',gc=.11);c.meta.update(rim=0,wing='none',open=1)
+c=Car('brezza',4.35,1.92,1.17,2.6,.84,.36,.27,rf=.338,paint='#d81f36',rim='#cfd4da',gc=.11);c.meta.update(rim=0,wing='none',open=1,screen=[.57,.66])
 def hump(p):return sum(bell(p.x,q*.33,.17) for q in(-1,1))*ss(-.60,-.72,p.y)*ss(-1.95,-.95,p.y)
 c.body(top=[(-2.175,.86),(-2.0,.905),(-1.3,.92),(-.4,.875),(.4,.865),(1.0,.835),(1.5,.755),(2.175,.565)],sh=[(-2.175,.80),(-1.95,.87),(-1.2,.93),(-.25,.825),(.6,.815),(1.335,.795),(1.75,.695),(2.175,.49)],hw=[(-2.175,.82),(-1.25,.93),(-.1,.855),(1.3,.905),(2.175,.80)],mid=.53,inn=.87,sill=.93,crease={6:.5,5:.15,2:.7},end=.66,nose=(.40,.18,.05,1.1),tail=(.26,.12,.04,1.0),flare=(.05,.065),
  sculpt=lambda p,n,a,sg:(sg*a*(-.040*bell(p.z,.46,.12)*ss(1.0,.5,abs(p.y+.15))+.012*bell(p.z,.715,.022)*ss(2.0,1.5,abs(p.y))),0,ss(.4,.8,n.z)*(.13*hump(p)+.018*bell(abs(p.x),.40-.10*(p.y-.7),.055)*ss(.65,.95,p.y)*ss(2.1,1.6,p.y))))

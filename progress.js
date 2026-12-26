@@ -34,7 +34,7 @@ const TINTS=[[0,'Smoked',0],[1,'Blackout',200],[2,'Amber',350],[3,'Ice blue',350
 const GLOWS=[['','None',0],['#28d7ff','Ice',500],['#ff3d7f','Pink',500],['#8dff4a','Lime',500],['#ffb52e','Amber',500],['#9a5bff','Violet',500]];
 const FLAMES=[['#ffd46b','Gold',0],['#53c8ff','Blue',400],['#ff6fc4','Pink',400],['#8dff6a','Green',400]];
 const COLORS=['#ffffff','#c9d1d6','#6c7680','#2a2d33','#0f1115','#d7263d','#8e1b2b','#f2643d','#f0a020','#f2c230','#b9d532','#1f7a4d','#0f4a3c','#8fd3c8','#1fb7d6','#2c5fa8','#16264f','#6336d6','#d46bb0','#c7a777','#6b4630'];
-const RIMCOLS=['#c9ced5','#6f757d','#17191d','#ffffff','#c79a4b','#a8632f','#d7263d','#2c5fa8'],CALS=['#d8232a','#f2c230','#17191d','#2c7fd8','#4fb648','#f2643d','#ffffff'];
+const RIMCOLS=['#c9ced5','#6f757d','#33363d','#17191d','#ffffff','#c79a4b','#a8632f','#d7263d','#2c5fa8'],CALS=['#d8232a','#f2c230','#17191d','#2c7fd8','#4fb648','#f2643d','#ffffff'];
 const STATS=[['top','Top speed'],['acc','Acceleration'],['han','Handling'],['brk','Brakes'],['nos','Nitro']];
 
 /* ================= RIVALS: one waits in every world ================= */
@@ -64,14 +64,17 @@ const MODES={
 
 /* ================= SAVED PROGRESS ================= */
 const newCfg=c=>({paint:c.paint,fin:'gloss',rim:c.rims,rimC:c.cfg?.rimC||'#c9ced5',cal:c.cfg?.cal||'#d8232a',wing:'stock',drop:0,tint:0,glow:'',stripe:c.cfg?.stripe||'none',stripeC:c.cfg?.stripeC||'#ffffff',fire:'#ffd46b',up:{},has:{}});
-const Save={coins:0,best:0,pending:0,cur:'pip',own:{},gt:0,xp:null,eco:0,miss:[],dl:{last:'',n:0,done:'',day:'',best:0},riv:{},st:{},rec:{},nick:'',mode:'endless',from:0,
+const Save={coins:0,best:0,pending:0,cur:'pip',own:{},gt:0,xp:null,eco:0,miss:[],dl:{last:'',n:0,done:'',day:'',best:0},riv:{},st:{},rec:{},nick:'',mode:'endless',from:0,look:0,
   set:{steer:'buttons',sens:1,sfx:.9,music:.7,gfx:'medium',cam:'far',radio:'road',unit:'km',shake:1,buzz:1}};
 const early=(best,cars,coins)=>Math.min(6000,Math.round(best/40+120*Math.max(0,cars-1)+Math.max(0,coins)/60));   /* driver level for people who played before levels existed */
 {let old={};try{old=JSON.parse(localStorage.getItem('skiesSave3')||'{}');for(const k of['coastSave','coastBest','coastMute','skiesSave2'])localStorage.removeItem(k)}catch{}   /* everybody started again from nothing with this version; saves from before it are thrown away */
  for(const k in Save)if(old[k]!=null)Save[k]=k=='best'?Math.max(old[k],Save[k]):k=='set'||k=='dl'?{...Save[k],...old[k]}:old[k];}
+const WAS={pip:'#f2c230',dart:'#e4572e',nami:'#8fd3c8',yoru:'#5b4bb7',meister:'#2c5fa8',bison:'#1f7a4d',mesa:'#c7a777',konsul:'#2a2d33',arc:'#e9edf0',regent:'#0f4a3c',fjell:'#5d7f8f',brezza:'#d7263d',blitz:'#c9d1d6',tempesta:'#f0a020',stiletto:'#6336d6',halo:'#1fb7d6',jotunn:'#dfe4e6',lm1:'#e2362b',aphelion:'#15171c'};
 function tidy(){
   if(!Save.own.pip)Save.own.pip=newCfg(CAR.pip);
   for(const id in Save.own){if(!CAR[id]){delete Save.own[id];continue}Save.own[id]={...newCfg(CAR[id]),...Save.own[id]}}
+  /* cars nobody repainted take the colours they were redesigned in */
+  if(!Save.look){Save.look=1;for(const id in Save.own){const o=Save.own[id],n=newCfg(CAR[id]);if(o.paint==WAS[id])o.paint=n.paint;if(o.rimC=='#c9ced5')o.rimC=n.rimC}}
   if(!Save.own[Save.cur])Save.cur='pip';if(!MODES[Save.mode]||['daily','rival','friends'].includes(Save.mode))Save.mode='endless';
 }
 tidy();if(Save.xp==null)Save.xp=early(Save.best,Object.keys(Save.own).length,Save.coins);
