@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="locked">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -14,17 +14,96 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="8 Skies">
 <link rel="stylesheet" href="vendor/fonts.css">
+<link rel="stylesheet" href="style.css">
 <style>
-html,body{margin:0;height:100%;background:#2a2d32;color:#fbfaf6;font-family:Overpass,system-ui,sans-serif}
-#closed{position:fixed;inset:0;display:grid;place-content:center;justify-items:center;gap:14px;padding:24px;text-align:center}
-#closed img{width:112px;height:112px;border-radius:26px}h1{margin:8px 0 0;font-size:30px;font-weight:900}p{margin:0;max-width:300px;font-size:18px;line-height:1.4;color:#c9ccd2}
+/* THE LOCK: only while the game is being tested. See the script at the end of this page */
+html.locked,html.locked body{height:100%;background:#2a2d32}html.locked body>:not(#closed){display:none!important}html:not(.locked) #closed{display:none}
+#closed{position:fixed;inset:0;box-sizing:border-box;overflow:auto;display:flex;flex-direction:column;align-items:center;justify-content:safe center;gap:14px;padding:24px;text-align:center;color:#fbfaf6;font-family:Overpass,system-ui,sans-serif}
+#closed img{width:112px;height:112px;border-radius:26px}#closed h1{margin:8px 0 0;font-size:30px;font-weight:900;color:inherit}#closed p{margin:0;max-width:300px;font-size:18px;line-height:1.4;color:#c9ccd2}
+#closed form{display:flex;flex-direction:column;gap:12px;width:100%;max-width:300px;margin-top:14px}#closed label{font-size:16px;font-weight:700;text-align:left}
+#closed input,#closed button{box-sizing:border-box;width:100%;height:52px;border-radius:9px;font:700 18px Overpass,system-ui,sans-serif}
+#closed input{margin-top:6px;padding:3px 14px 0;border:3px solid #fbfaf6;background:#fbfaf6;color:#14171c}#closed input:focus-visible{outline:3px solid #ffcc08;outline-offset:2px}
+#closed button{border:0;background:#ffcc08;color:#14171c;font-weight:900;cursor:pointer}#closed button:focus-visible{outline:3px solid #fbfaf6;outline-offset:2px}#closed button:disabled{opacity:.6}
+#closed #no{min-height:22px;font-size:16px;color:#ff9d92}
 </style>
 </head>
 <body>
-<!-- The game is closed for now. Progress is kept. To open it again, bring back index.html and sw.js from commit 3a09719 and raise VERSION in sw.js. -->
-<main id="closed"><img src="icons/icon-192.png" alt=""><h1>8 Skies is closed for now</h1><p>We are making it better. Your cars and coins are safe. Come back soon!</p></main>
+<main id="closed"><img src="icons/icon-192.png" alt=""><h1>8 Skies is closed for now</h1><p>We are making it better. Your cars and coins are safe. Come back soon!</p>
+<form id="unlock"><label>Test password<input id="pass" name="code" type="text" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="go" maxlength="60"></label><button>Unlock</button><p id="no" role="alert"></p></form></main>
+<!-- the road itself: behind the menus and in the race -->
+<canvas id="c" aria-label="Highway racing game"></canvas>
+
+<!-- ============ MENUS ============ -->
+<div id="shell" data-view="home" data-staged>
+  <div id="hall" aria-label="Your car in 3D. Drag to turn it.">
+    <canvas id="stage" aria-hidden="true"></canvas>
+    <div id="gantry"><div class="truss"></div><div class="plate"></div></div>
+    <button id="prev" class="swap" aria-label="Previous car"></button><button id="next" class="swap" aria-label="Next car"></button>
+    <p id="wait">Bringing the car round…</p>
+  </div>
+  <header id="top"><button id="back" class="sq" aria-label="Back"></button><button id="lv" aria-label="Your licence"></button><h1 id="screen"></h1><div class="purse"><i class="coin"></i><span class="wallet">0</span></div><button id="toSettings" class="sq t" aria-label="Settings"></button></header>
+  <main id="sheet"></main>
+  <div id="cheer" class="sign" role="status"></div>
+</div>
+
+<!-- ============ RACE ============ -->
+<div id="hud" hidden>
+  <div><span id="purse2"><i class="coin"></i><b id="coins">0</b></span><p id="pts"><span id="score">0</span> points</p><div id="lives"></div><div id="pows"></div></div>
+  <div id="right"><div class="row"><button id="camera" class="sq t" aria-label="Change camera"></button><button id="pause" class="sq" aria-label="Pause"></button></div><div id="mini"></div><span id="hour"></span><span id="sky" hidden></span></div>
+  <div id="lap" hidden></div>
+  <div id="mult"><div class="diamond"><b>×<span id="mx">1</span></b></div><i><u id="mt"></u></i></div>
+</div>
+<div id="mid2"><div id="cops" hidden><div class="up"><span id="stars"></span><b><i class="coin"></i> <span id="hot">0</span></b></div><div id="chase"><i class="b"></i><i class="a"></i></div><span id="fleet">At risk</span></div><div id="timer" hidden></div></div>
+<div id="ready" hidden><i></i><i></i><i></i></div>
+<div id="rear" aria-hidden="true"></div>
+<div id="feed" role="status"></div>
+<div id="pad" data-steer="buttons" hidden>
+  <button data-k="left" class="steer" id="sl" aria-label="Steer left"></button>
+  <div id="mid"><div id="clock"><span id="speed">0</span><span id="unit">km/h</span></div><div id="pedals"><button data-k="brake" class="pedal"><span>Brake</span></button><button data-k="nos" class="pedal" id="nos"><i id="fill"></i><span id="nlabel">Nitro</span></button></div></div>
+  <button data-k="right" class="steer" id="sr" aria-label="Steer right"></button>
+</div>
+<div id="panel" hidden><div id="card"></div></div>
+
+<script type="game" src="icons.js"></script>
+<script type="game" src="cars.js"></script>
+<script type="game" src="models.js"></script>
+<script type="game" src="studio.js"></script>
+<script type="game" src="progress.js"></script>
+<script type="game" src="sound.js"></script>
+<script type="game" src="gl.js"></script>
+<script type="game" src="world.js"></script>
+<script type="game" src="lite.js"></script>
+<script type="game" src="roadmesh.js"></script>
+<script type="game" src="sky.js"></script>
+<script type="game" src="menus.js"></script>
+<script type="game" src="relay.js"></script>
+<script type="game" src="net.js"></script>
+<script type="game" src="island.js"></script>
+<script type="game" src="chase.js"></script>
+<script type="game" src="account.js"></script>
+<script type="game" src="app.js"></script>
+<script type="game" src="race.js"></script>
+<script type="game" src="vendor/three.min.js" onload="on3D()" onerror="no3D()"></script>
+<!-- THE LOCK. The game's scripts wait as type="game" until the password is right. To open the game for everybody: take out this script,
+     the style block, <main id="closed"> and class="locked", turn type="game" back into plain scripts (three.min.js async), and raise VERSION in sw.js. -->
 <script>
-if('serviceWorker' in navigator){const sw=navigator.serviceWorker,had=!!sw.controller;sw.register('sw.js').then(r=>document.addEventListener('visibilitychange',()=>{if(!document.hidden)r.update().catch(()=>{})})).catch(()=>{});sw.addEventListener('controllerchange',()=>{if(had)location.reload()})}
+(()=>{
+  const SALT='0d584cc41649c366ffef2fef0cb1f8b6',KEY='fc3a71bd199394c4cd052aa4ee11a0c4d921ddc4bca40ac37082bda31e26f266',TURNS=300000,$=id=>document.getElementById(id),sw=navigator.serviceWorker,had=!!sw?.controller,fresh=()=>{if(had&&!$('pass').value)location.reload()};
+  const open=()=>{
+    sw?.removeEventListener('controllerchange',fresh);document.documentElement.classList.remove('locked');$('closed').remove();
+    for(const s of document.querySelectorAll('script[type=game]')){const n=document.createElement('script');n.async=false;for(const a of['onload','onerror'])if(s.hasAttribute(a))n.setAttribute(a,s.getAttribute(a));n.src=s.getAttribute('src');s.replaceWith(n)}
+  };
+  let seen='';try{seen=localStorage.getItem('skiesTester')}catch{}
+  if(seen==KEY)return open();
+  $('unlock').onsubmit=async e=>{
+    e.preventDefault();const b=e.target.querySelector('button'),t=$('pass').value.toLowerCase().replace(/[^a-z0-9]/g,'');if(!t){$('no').textContent='Type the password first.';return}
+    b.disabled=true;$('no').textContent='';let h='';
+    try{const k=await crypto.subtle.importKey('raw',new TextEncoder().encode(t),'PBKDF2',false,['deriveBits']);h=[...new Uint8Array(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:Uint8Array.from(SALT.match(/../g),v=>parseInt(v,16)),iterations:TURNS},k,256))].map(v=>v.toString(16).padStart(2,'0')).join('')}catch{$('no').textContent='This browser cannot check the password. Try a newer one.';b.disabled=false;return}
+    b.disabled=false;if(h!=KEY){$('no').textContent='Wrong password. Try again.';$('pass').select();return}
+    try{localStorage.setItem('skiesTester',KEY)}catch{}$('pass').blur();open();
+  };
+  if(sw){sw.register('sw.js').then(r=>document.addEventListener('visibilitychange',()=>{if(!document.hidden)r.update().catch(()=>{})})).catch(()=>{});sw.addEventListener('controllerchange',fresh)}
+})();
 </script>
 </body>
 </html>
