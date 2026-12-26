@@ -158,7 +158,7 @@ const MISSIONS={
   clean:{t:n=>`Drive ${n} km without a scratch`,n:[6,15,35]},escape:{t:n=>times(n,'Escape the police'),n:[2,5,10]},cop:{t:n=>`Wreck ${n} police cars`,n:[3,8,18]},
   block:{t:n=>`Get through ${n} roadblock${n>1?'s':''}`,n:[2,5,12]},power:{t:n=>`Pick up ${n} power-ups`,n:[6,15,35]},rival:{t:n=>n==1?'Beat a rival':`Beat ${n} rivals`,n:[1,2,4]},
   head:{t:n=>`Make ${n} head-on passes in Two-way`,n:[6,18,40]},upg:{t:n=>n==1?'Fit an upgrade':`Fit ${n} upgrades`,n:[1,2,3]},
-  drift:{t:n=>`Drift for ${num(n)} points on the island`,n:[3000,12000,40000]},jump:{t:n=>`Jump ${n} metres on the island`,n:[300,900,2500]},chest:{t:n=>n==1?'Find a treasure on the island':`Find ${n} treasures on the island`,n:[1,3,5]},
+  drift:{t:n=>`Drift for ${num(n)} points on the island`,n:[3000,12000,40000]},jump:{t:n=>`Jump ${n} metres on the island`,n:[300,900,2500]},job:{t:n=>n==1?'Finish a job on the island':`Finish ${n} jobs on the island`,n:[2,5,12]},islerace:{t:n=>n==1?'Finish an island race':`Finish ${n} island races`,n:[1,3,6]},chest:{t:n=>n==1?'Find a treasure on the island':`Find ${n} treasures on the island`,n:[1,3,5]},
   runkm:{run:1,t:n=>`Drive ${n} km in one run`,n:[3,5,8]},runcoins:{run:1,t:n=>`Earn ${num(n)} coins in one run`,n:[80,250,700]},mult:{run:1,t:n=>`Reach a ×${n} multiplier`,n:[3,4,5]},
   worlds:{run:1,t:n=>`Visit ${n} worlds in one run`,n:[3,4,5]},trial:{run:1,t:n=>`Reach ${n} checkpoints in one time trial`,n:[4,8,12]}
 };
