@@ -42,7 +42,7 @@ function begin(run={}){
   $('chat').hidden=RUN.mode!='friends';Talk.close();if(RUN.mode=='boss')Chiefs.begin();Chiefs.draw();if(RUN.mode=='truck')Rigs.begin();if(RUN.mode=='story')Story.begin();Rigs.panel();
   Lesson.stop();if(RUN.mode=='lesson')Lesson.begin();
   if(crew)grid();else if(RUN.mode=='ghost')Ghosts.begin();else if(!Lesson.on)for(let z=G.z+90;z<G.z+320;z+=G.rig?90:rv||G.boss?64:42)spawn(z);
-  keys={};swipe.to=G.x;tilt.zero=null;
+  keys={};swipe.to=G.x;
 }
 /* a race with friends: places on the grid, and traffic that is the same on every phone because it is worked out from the same seed */
 function grid(){
@@ -451,7 +451,7 @@ function filmPreview(k,w,h2){
 /* the speed camera prints its photograph */
 function snapshot(t){
   document.getElementById('snap')?.remove();if(!Studio.ok)return;const c=h('canvas',{width:224,height:168}),p=P(G.x,.75,G.z+1),s=p[2]*sharp,w=5.6*s,k=w*.75;try{c.getContext('2d').drawImage(cv,p[0]*sharp-w/2,p[1]*sharp-k/2,w,k,0,0,224,168)}catch{return}
-  const d=h('div',{id:'snap','aria-hidden':'true'},c,t);document.body.append(d);setTimeout(()=>d.remove(),2500);
+  const d=h('div',{id:'snap','aria-hidden':'true'},c,t),n=[...$('pows').children].filter(e=>!e.hidden).length;if(n)d.style.marginLeft=(innerHeight<=480?n*50:52)+'px';document.body.append(d);setTimeout(()=>d.remove(),2500);
 }
 
 /* ================= HEADS-UP DISPLAY ================= */
@@ -478,9 +478,9 @@ function hud(){
   $('fill').style.setProperty('--f',G.nos.toFixed(3));set('mult','className',multi()>1?'on':'');put('mx',String(multi()));$('mt').style.transform=`scaleX(${clamp(G.chainT/4.5,0,1).toFixed(2)})`;
   const M=rules();set('lives','hidden',!M.lives);if(M.lives)[...$('lives').children].forEach((e,i)=>e.classList.toggle('off',i>=G.lives));
   /* what matters most right now, in the middle */
-  const cop=G.star>0,trial=RUN.mode=='trial',foe=!!G.riv,crew=!!G.pals,gh=G.ghost,tale=G.tale?Story.text:'',day=RUN.mode=='daily';set('cops','hidden',!cop);set('timer','hidden',!trial&&!foe&&!crew&&!gh&&!G.boss&&!G.rig&&!tale&&!Wild.text&&!(day&&!cop));if(Wild.text)put('timer',Wild.text);const bt=G.boss||G.rig;if(bt)put('timer',String(max(0,Math.ceil(bt.clock))));
+  const cop=G.star>0,trial=RUN.mode=='trial',foe=!!G.riv,crew=!!G.pals,gh=G.ghost,tale=G.tale?Story.text:'',day=RUN.mode=='daily';set('cops','hidden',!cop);set('timer','hidden',G.count>0&&(foe||crew||!!gh)||!trial&&!foe&&!crew&&!gh&&!G.boss&&!G.rig&&!tale&&!Wild.text&&!(day&&!cop));if(Wild.text)put('timer',Wild.text);const bt=G.boss||G.rig;if(bt)put('timer',String(max(0,Math.ceil(bt.clock))));
   if(cop){[...$('stars').children].forEach((e,i)=>e.classList.toggle('on',i<G.star));put('hot',num(G.hot));const bust=G.bust>.05,c=$('chase').style;c.setProperty('--f',(bust?G.bust:G.flee).toFixed(2));c.setProperty('--fc',bust?'#d3222b':'#00a65a');c.setProperty('--g',clamp((G.near??999)/70,0,1).toFixed(2));put('fleet',bust?'Boxed in':G.flee>.02?'Losing them':G.near<200?`${round(G.near)} m behind`:'On the way')}
-  if(tale&&!Wild.text)put('timer',tale);else if(tale);else if(gh)put('timer',`${G.time.toFixed(1)}  ${gh.gap>=0?'−':'+'}${abs(gh.gap||0).toFixed(1)} s`);else if(trial)put('timer',G.clock.toFixed(1));else if(crew)put('timer',`${nth(1+G.pals.filter(p=>p.z>G.z).length)} of ${G.pals.length+1}`);else if(foe){const d=round(G.z-G.riv.z);put('timer',d>=0?`+${d} m`:`−${-d} m`)}else if(day&&!cop){const q=RUN.daily.goal;put('timer',G.goalDone||RUN.daily.done?'Goal reached':`${q.ev=='km'?goalNow():num(goalNow())} / ${num(q.n)} ${q.u}`)}
+  if(tale&&!Wild.text)put('timer',tale);else if(tale);else if(gh)put('timer',`${G.time.toFixed(1)}  ${gh.gap>=0?'−':'+'}${abs(gh.gap||0).toFixed(1)} s`);else if(trial)put('timer',G.clock.toFixed(1));else if(crew)put('timer',`${nth(1+G.pals.filter(p=>p.z>G.z).length)} of ${G.pals.length+1}`);else if(foe){const d=round(G.z-G.riv.z);put('timer',d>=0?`+${d} m`:`−${-d} m`)}else if(day&&!cop){const q=RUN.daily.goal;put('timer',G.goalDone||RUN.daily.done?'Goal reached':`${q.ev=='km'?goalNow():num(goalNow())} / ${num(q.n)}\n${q.u}`)}
   set('timer','className',(trial&&G.clock<6||bt?.clock<10||tale&&Story.hot||Wild.near>.55?'hot':'')+(day?' small':shown.timer?.length>8?' long':''));
   for(const k in G.pow){const on=G.pow[k]>0;set('pow-'+k,'hidden',!on);if(on)$('pow-'+k).style.setProperty('--p',min(1,G.pow[k]/POWER[k][2]).toFixed(2))}
   const now=worldAt(G.z),bad=!inTunnel(G.z)&&wx.pay>.08;set('sky','hidden',!bad);if(bad){const ic=skyIcon(now)=='clear'?'rain':skyIcon(now),t=`+${round(wx.pay*100)}%`;if(shown.skyT!=ic+t){shown.skyT=ic+t;$('sky').replaceChildren(picto(ic),t,coin())}}
@@ -491,7 +491,7 @@ function hud(){
 }
 
 /* ================= CONTROLS: buttons, swiping, tilting or a keyboard ================= */
-const swipe={id:null,from:0,base:0,to:0},tilt={s:0,zero:null,on:false,seen:0};
+const swipe={id:null,from:0,base:0,to:0},tilt={s:0,on:false,seen:0};
 function steerInput(){
   const k=(keys.right?1:0)-(keys.left?1:0),q=Save.set.sens;
   if(k){swipe.to=G.x;return k*q}
@@ -508,8 +508,9 @@ cv.addEventListener('pointerdown',e=>{if(mode!='play'||Save.set.steer!='swipe')r
 cv.addEventListener('pointermove',e=>{if(e.pointerId!==swipe.id||mode!='play')return;swipe.to=clamp(swipe.base+(e.clientX-swipe.from)/min(W,520)*17*Save.set.sens,-7.3,7.3);if(abs(swipe.to)>7.2){swipe.base=swipe.to;swipe.from=e.clientX}});
 for(const t of['pointerup','pointercancel'])cv.addEventListener(t,e=>{if(e.pointerId===swipe.id)swipe.id=null});
 function onTilt(e){
-  if(e.gamma==null)return;tilt.seen++;const a=(screen.orientation?.angle??window.orientation??0),r=a==90?e.beta:a==270||a==-90?-e.beta:e.gamma;
-  tilt.zero??=0;tilt.s=clamp((r-tilt.zero)/24,-1.3,1.3);if(abs(tilt.s)<.05)tilt.s=0;
+  if(e.gamma==null)return;tilt.seen++;const a=(screen.orientation?.angle??window.orientation??0),q=PI/180,y=sin(e.beta*q),x=cos(e.beta*q)*sin(e.gamma*q);
+  /* how far the right edge of the screen hangs lower than the left one, however upright, flat or upside down the phone is held */
+  const r=Math.asin(clamp(a==90?y:a==270||a==-90?-y:a==180?-x:x,-1,1))/q;tilt.s=clamp(r/(abs(a)==90||a==270?24:17),-1.3,1.3);if(abs(tilt.s)<.05)tilt.s=0;
 }
 /* asks for the motion sensor; resolves true only if readings really arrive */
 async function askTilt(){

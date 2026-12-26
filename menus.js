@@ -136,7 +136,7 @@ function garage(c){
       return h('div',{class:'upg'},h('span',{class:'ico'},picto(c.ev&&u.id=='eng'?'mot':c.ev&&u.id=='tur'?'bat':c.ev&&u.id=='nos'?'bat':u.id)),h('div',{},h('b',{},name),h('span',{class:'dim'},l<4?`Next: ${names[l]}`:names[3]),h('div',{class:'steps',role:'img','aria-label':`Stage ${l} of 4`},[0,1,2,3].map(i=>h('i',{class:i<l?'on':''})))),
         l>3?h('span',{class:'got'},picto('check'),'Full'):need?h('span',{class:'got'},picto('lock'),`Level ${need}`):h('button',{class:'price',disabled:!ok,'aria-label':`Upgrade ${name} for ${p} coins`,onclick:()=>{if(!spend(p))return;cfg.up={...cfg.up,[u.id]:l+1};tally('upg');keep(1);paint();cheer(`${names[l]} fitted`);Sound.cash()}},coin(),' '+num(p)))})));
   }
-  if(U.tab=='paint')body.append(swatches('paint',COLORS,'Colour, free to change',1),options('fin',FINISHES,'Finish'),options('stripe',STRIPES,'Stripes'),swatches('stripeC',['#ffffff','#0f1115','#d7263d','#f2c230','#1fb7d6','#f2643d'],'Stripe colour',1),cfg.stripe=='number'?numberPick(cfg):'',options('pat',patList(),'Pattern'),swatches('patC',['#17191d','#ffffff','#d7263d','#ffcb05','#1fb7d6','#f2643d','#7bd94a','#ff6fb8','#6336d6'],'Pattern colour',1));
+  if(U.tab=='paint')body.append(swatches('paint',COLORS.includes(c.paint)?COLORS:[c.paint,...COLORS],'Colour, free to change',1),options('fin',FINISHES,'Finish'),options('stripe',STRIPES,'Stripes'),swatches('stripeC',['#ffffff','#0f1115','#d7263d','#f2c230','#1fb7d6','#f2643d'],'Stripe colour',1),cfg.stripe=='number'?numberPick(cfg):'',options('pat',patList(),'Pattern'),swatches('patC',['#17191d','#ffffff','#d7263d','#ffcb05','#1fb7d6','#f2643d','#7bd94a','#ff6fb8','#6336d6'],'Pattern colour',1));
   if(U.tab=='wheels')body.append(options('rim',RIMS.map(([n,p],i)=>[i,n,i==c.rims?0:p]),'Rims'),swatches('rimC',RIMCOLS,'Rim colour',1),swatches('cal',CALS,'Brake callipers',1),options('drop',DROPS,'Ride height'));
   if(U.tab=='extras')body.append(h('p',{class:'dim',style:'margin-bottom:14px'},'Horn, smoke and light trail work with every car you own, and your friends see and hear them.'),wearOptions('horn',hornList(),'Horn'),wearOptions('smoke',SMOKES,'Tyre smoke'),wearOptions('trail',TRAILS,'Light trail'));
   if(U.tab=='body')body.append(options('wing',WINGS,'Rear wing'),options('tint',TINTS,'Window tint'),options('glow',GLOWS,'Underglow'),options('fire',FLAMES,c.ev?'Boost colour':'Nitro flame'),h('p',{class:'dim'},'Splitters, skirts and canards come with the Aerodynamics upgrade under Tune.'));
@@ -193,11 +193,13 @@ function dailyPage(c){
 }
 function todayPage(c){
   const ready=giftReady(),n=Math.max(1,giftDay()),at=(n-1)%7,q=challenge(),sky=q.world==HARBOUR&&(q.sky=='clear'||q.sky=='fog')?'rain':q.sky,wic=q.world==DESERT&&sky=='storm'?'sand':q.world==SNOW&&(sky=='rain'||sky=='storm')?'snow':sky;
-  return [h('div',{class:'body'},Holiday.card(),Goals.card(),h('section',{class:'sign o divert'},h('h2',{},q.text),h('ul',{class:'facts'},[['cars',`${c.brand} ${c.name}`],['w'+q.world,WORLDS[q.world].name],[wic,skyName(q.world,sky)]].map(([i,t])=>h('li',{},picto(i),t))),
+  /* the coins of the day come first while they are waiting for you, and last once you have them */
+  const ticket=h('section',{class:'ticket'},h('h3',{},ready?`Day ${n}: your coins are ready`:`Day ${n} is punched. Come back tomorrow`),h('div',{class:'punch'},GIFTS.map((g2,i)=>h('div',{class:i<at||!ready&&i==at?'got':i==at?'now':''},String(i+1),coin(),h('b',{},num(g2))))));
+  return [h('div',{class:'body'},Holiday.card(),ready?ticket:null,Goals.card(),h('section',{class:'sign o divert'},h('h2',{},q.text),h('ul',{class:'facts'},[['cars',`${c.brand} ${c.name}`],['w'+q.world,WORLDS[q.world].name],[wic,skyName(q.world,sky)]].map(([i,t])=>h('li',{},picto(i),t))),
       h('p',{},q.done?'You reached today’s goal. You can still improve your score.':['Pays ',coin(),` ${num(q.coins)} and ${q.xp} XP. The car is on loan. Try as often as you like.`]),Save.dl.day==today()&&Save.dl.best?h('p',{class:'num'},`Your best today: ${num(Save.dl.best)} points`):null),
-    h('section',{class:'ticket'},h('h3',{},ready?`Day ${n}: your coins are ready`:`Day ${n} is punched. Come back tomorrow`),h('div',{class:'punch'},GIFTS.map((g2,i)=>h('div',{class:i<at||!ready&&i==at?'got':i==at?'now':''},String(i+1),coin(),h('b',{},num(g2))))),
-      ready&&h('button',{class:'cta',onclick:()=>{const got=claimGift();paint();cheer(`${num(got)} coins added`);Sound.cash()}},'Collect ',coin(),num(GIFTS[at])))),
-    h('div',{class:'foot'},h('button',{class:'cta',onclick:press(()=>start({mode:'daily'}))},q.done?'Drive it again':'Take the challenge'))];
+    ready?null:ticket),
+    /* the big button collects first and starts the challenge after that. A second quick tap must not start it by accident */
+    h('div',{class:'foot'},ready?h('button',{class:'cta',onclick:()=>{const got=claimGift();todayPage.took=performance.now();paint();cheer(`${num(got)} coins added`);Sound.cash()}},'Collect ',coin(),num(GIFTS[at])):h('button',{class:'cta',onclick:press(()=>{if(performance.now()-(todayPage.took||-1e4)>800)start({mode:'daily'})})},q.done?'Drive it again':'Take the challenge'))];
 }
 
 /* ---------- rivals: you know them by their helmets ---------- */

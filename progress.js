@@ -178,7 +178,8 @@ function reach(ev,v){for(const m of Save.miss)if(!m.done&&m.ev==ev&&v>m.p){m.p=v
 
 /* ---- daily reward and daily challenge ---- */
 const today=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
-const daysSince=a=>a?Math.round((new Date(today()+'T12:00')-new Date(a+'T12:00'))/864e5):99;
+/* a day far ahead of today only means that the clock was wrong back then */
+const daysSince=a=>{const d=a?Math.round((new Date(today()+'T12:00')-new Date(a+'T12:00'))/864e5):99;return d<-1||d!=d?99:d};
 const GIFTS=[100,150,200,250,300,400,800];
 const giftReady=()=>daysSince(Save.dl.last)>=1;
 const giftDay=()=>{const g=daysSince(Save.dl.last);return g<1?Save.dl.n:g==1?Save.dl.n+1:1};

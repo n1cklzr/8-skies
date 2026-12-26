@@ -49,7 +49,8 @@ const Traffic=(()=>{
     for(const w of lanes)for(const c of w.cars){const h=active.get(c.id);let x,z;if(h){x=h.x;z=h.z}else{const p=spot(w,due(w,c,t));x=p.x;z=p.z}const d=Math.hypot(x-me.x,z-me.z);if(d<(h?.hit?500:R))l.push([d,w,c])}
     l.sort((a,b)=>a[0]-b[0]);if(l.length>most)l.length=most;const keep2=new Set();
     for(const [d,w,c] of l){keep2.add(c.id);if(active.has(c.id))continue;
-      /* nothing appears out of nowhere close by */
+      /* nothing appears out of nowhere close by, or right behind you */
+      if(d<36)continue;
       if(d<R*.55&&busyT>1&&seen(...(p=>[p.x,p.z])(spot(w,due(w,c,t)))))continue;
       const u=due(w,c,t),p=spot(w,u),[wd,len,hi,m,horn]=TYPE[c.t];active.set(c.id,{id:c.id,l:w,c,t:c.t,u,now:w.v,x:p.x,y:p.y,z:p.z,yaw:p.yaw,up:p.up,w:wd,len,hi,m,horn,cross:0,hop:0,far:d,hit:null})}
     for(const [id,q] of active)if(!keep2.has(id)&&(q.far>150||!seen(q.x,q.z)))active.delete(id);
@@ -180,8 +181,10 @@ const Traffic=(()=>{
   function frame(dt,me,pals){
     if(!on)return;beat++;const off=Island.busy;if(off!=calmNow){calmNow=off;busyT=0;active.clear();for(const o of[...Object.values(near),...Object.values(far),body])o.mesh.visible=!off}
     if(off)return;busyT+=dt;const t=clockNow();if(beat%24==1)gather(me);for(const q of active.values())drive(q,dt,t,me,pals);
-    const n={},m={};const eye=W().eye,inside=q=>{const x=eye.x-q.x,z=eye.z-q.z,s=-Math.sin(q.yaw),c=-Math.cos(q.yaw);return Math.abs(x*s+z*c)<q.len/2+.7&&Math.abs(x*-c+z*s)<q.w/2+.7&&eye.y<q.y+q.hi+.4};
-    for(const q of active.values()){if(q.far<16&&inside(q))continue;const c=near[q.t],real=c&&q.far<NEAR&&(m[q.t]||0)<c.max,o=real?c:far[q.t],k=real?m:n,i=k[q.t]=(k[q.t]||0)+1;if(i>o.max)continue;put(o,i-1,q.x,q.y+q.hop*.5,q.z,q.yaw,Math.atan(q.up)+q.hop*.08,1,q.c.c,q.hit?clamp(q.hit.w*.05,-.2,.2):0)}
+    const n={},m={};const eye=W().eye,rx=Math.cos(me.yaw),rz=-Math.sin(me.yaw);
+    /* a bus between the camera and your car would hide everything, so it is left out for that moment */
+    const inside=q=>{const s=-Math.sin(q.yaw),c=-Math.cos(q.yaw),L=q.len/2+.6,B=q.w/2+.6,top=q.y+q.hi+.3;for(let e=-1;e<2;e++)for(let i=0;i<9;i++){const k=i/10,x=eye.x+(me.x+rx*e-eye.x)*k-q.x,z=eye.z+(me.z+rz*e-eye.z)*k-q.z;if(Math.abs(x*s+z*c)<L&&Math.abs(x*-c+z*s)<B&&eye.y+(me.y+.9-eye.y)*k<top)return true}return false};
+    for(const q of active.values()){if(q.far<20&&inside(q))continue;const c=near[q.t],real=c&&q.far<NEAR&&(m[q.t]||0)<c.max,o=real?c:far[q.t],k=real?m:n,i=k[q.t]=(k[q.t]||0)+1;if(i>o.max)continue;put(o,i-1,q.x,q.y+q.hop*.5,q.z,q.yaw,Math.atan(q.up)+q.hop*.08,1,q.c.c,q.hit?clamp(q.hit.w*.05,-.2,.2):0)}
     for(const [l,k] of[[far,n],[near,m]])for(const i in l){const o=l[i].mesh;o.count=Math.min(l[i].max,k[i]||0);if(o.count){o.instanceMatrix.needsUpdate=true;o.instanceColor.needsUpdate=true}}
     walk(dt,me,pals);
   }

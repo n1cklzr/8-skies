@@ -400,7 +400,7 @@ if(k==6.){b=mix(b,patC*a.z,texture2D(patM,onCar(q,normalize(qn),patS)).r*patK);k
       else{S.clear();S.k=0;const q=14,t=c.tw/2;for(let i=0;i<q;i++){const a=i/q*TAU,b=(i+1)/q*TAU,p=(e,r,x)=>[x,cos(e)*r,sin(e)*r];S.quad(p(a,R,-t),p(b,R,-t),p(b,R,t),p(a,R,t),'#17181b');for(const e of[-1,1]){S.tri([e*t,0,0],p(a,R,e*t),p(b,R,e*t),'#1c1d21');if(i%3)S.tri([e*(t+.012),0,0],p(a,R*.68,e*(t+.012)),p(b,R*.68,e*(t+.012)),cfg.rimC||'#c9ced5')}}w=new T.Mesh(S.done(),two)}
       spin.add(w);turn.add(spin);tilt.add(turn);wheels.push({turn,spin,R,front});
     }
-    const shade=new T.Mesh(new T.PlaneGeometry(c.W*1.62,c.L*1.24),shadeMat());shade.rotation.x=-Math.PI/2;shade.position.y=.09;shade.renderOrder=1;tilt.add(shade);
+    const shade=new T.Mesh(new T.PlaneGeometry(c.W*2.06,c.L*1.36),shadeMat());shade.rotation.x=-Math.PI/2;shade.position.y=.09;shade.renderOrder=1;tilt.add(shade);
     const S2=Shape(256);S2.k=1;const EX=sh.info.ex?.length?sh.info.ex:[[.42,.64,.06]],EY=EX[0][1];for(const [x,y,r] of EX)for(const e of x>.02?[-x,x]:[0]){const w=max(.09,r*1.6);S2.cone(e,-.05,EY-y,w,0,1,6,'#8fd0ff');S2.cone(e,-.05,EY-y,w*.6,0,.7,5,'#ffffff')}const fire=new T.Mesh(S2.done(),two);fire.rotation.x=Math.PI/2;fire.position.set(0,EY,c.L/2);fire.visible=false;hull.add(fire);
     scene.add(group);return {group,tilt,hull,ride:[0,0,0,0,0,0],ac:0,wheels,fire,m,c,body,coat,bar:null,roll:0,pitch:0,spin:0};
   }
@@ -413,10 +413,15 @@ if(k==6.){b=mix(b,patC*a.z,texture2D(patM,onCar(q,normalize(qn),patS)).r*patK);k
   /* the lights on a police car: a lamp, and the glow around it */
   const glows={};function glowMat(k,halo){const n=k+halo;if(glows[n])return glows[n];if(!halo)return glows[n]=new T.MeshBasicMaterial({color:k});
     const c=document.createElement('canvas');c.width=c.height=64;const q=c.getContext('2d'),r=q.createRadialGradient(32,32,0,32,32,32);r.addColorStop(0,k);r.addColorStop(.25,k+'99');r.addColorStop(1,k+'00');q.fillStyle=r;q.fillRect(0,0,64,64);return glows[n]=new T.SpriteMaterial({map:new T.CanvasTexture(c),transparent:true,depthWrite:false,blending:T.AdditiveBlending})}
-  let shadeM=null;const shadeMat=()=>shadeM||=new T.MeshBasicMaterial({transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4,map:(()=>{const c=document.createElement('canvas');c.width=64;c.height=128;const q=c.getContext('2d');q.shadowColor='rgba(8,8,18,.85)';q.shadowBlur=12;q.shadowOffsetX=500;q.fillStyle='#000';q.beginPath();q.roundRect?q.roundRect(-491,10,46,108,12):q.rect(-491,10,46,108);q.fill();return new T.CanvasTexture(c)})()});
+  let shadeM=null;const shadeMat=()=>shadeM||=new T.MeshBasicMaterial({transparent:true,depthWrite:false,
+    /* uneven ground beside the car must not cut the shadow off, so it counts as a bit nearer than it is */
+    onBeforeCompile:s=>{s.vertexShader=s.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\nvec4 near9=projectionMatrix*(mvPosition+vec4(normalize(-mvPosition.xyz)*.3,0.));gl_Position.z=near9.z/near9.w*gl_Position.w;')},map:(()=>{const c=document.createElement('canvas');c.width=64;c.height=128;const q=c.getContext('2d');q.shadowColor='rgba(8,8,18,.85)';q.shadowBlur=10;q.shadowOffsetX=500;q.fillStyle='#000';q.beginPath();q.roundRect?q.roundRect(-486,15,36,98,10):q.rect(-486,15,36,98);q.fill();return new T.CanvasTexture(c)})()});
   function dropCar(o){scene.remove(o.group);o.group.traverse(e=>e.isMesh&&e.geometry.dispose());o.m.dispose();if(o.tag){o.tag.material.map.dispose();o.tag.material.dispose()}}
-  function nameTag(p){
-    const c=document.createElement('canvas');c.width=256;c.height=64;const q=c.getContext('2d');q.font='900 34px Overpass,sans-serif';const k=p.crew?40:0,w=min(248,q.measureText(p.name).width+48+k);q.fillStyle='#14171c';q.beginPath();q.roundRect(128-w/2,6,w,52,10);q.fill();q.fillStyle='#fbfaf6';q.beginPath();q.roundRect(132-w/2,10,w-8,44,7);q.fill();q.fillStyle=PCOL[p.id];q.fillRect(132-w/2,10,14,44);q.fillStyle='#14171c';q.textAlign='center';q.textBaseline='middle';q.fillText(p.name,135+k/2,35,w-34-k);if(k)Crest.on(q,p.crew.l,150-w/2,14,36);
+  /* the plate over a friend's car. In team games its stripe has the colour of the team */
+  const hueOf=id=>act().on?act().tint(id):PCOL[id],wipe=s=>{s.removeFromParent();s.material.map.dispose();s.material.dispose()};
+  function tagUp(p,o){const hue=hueOf(p.id);if(p.tag?.hue==hue)return;if(p.tag)wipe(p.tag);p.tag=nameTag(o,hue);p.tag.hue=hue;p.car.group.add(p.tag);p.tag.position.y=p.car.c.H+1.1}
+  function nameTag(p,hue){
+    const c=document.createElement('canvas');c.width=256;c.height=64;const q=c.getContext('2d');q.font='900 34px Overpass,sans-serif';const k=p.crew?40:0,w=min(248,q.measureText(p.name).width+48+k);q.fillStyle='#14171c';q.beginPath();q.roundRect(128-w/2,6,w,52,10);q.fill();q.fillStyle='#fbfaf6';q.beginPath();q.roundRect(132-w/2,10,w-8,44,7);q.fill();q.fillStyle=hue;q.fillRect(132-w/2,10,14,44);q.fillStyle='#14171c';q.textAlign='center';q.textBaseline='middle';q.fillText(p.name,135+k/2,35,w-34-k);if(k)Crest.on(q,p.crew.l,150-w/2,14,36);
     const s=new T.Sprite(new T.SpriteMaterial({map:new T.CanvasTexture(c),transparent:true,depthTest:false,depthWrite:false,sizeAttenuation:false}));s.renderOrder=20;return s;
   }
 
@@ -525,7 +530,7 @@ if(k==6.){b=mix(b,patC*a.z,texture2D(patM,onCar(q,normalize(qn),patS)).r*patK);k
   function crowd(dt){
     for(const p of pals.values()){
       const n=Net.news(p.id),o=Net.who(p.id);if(!o)continue;if(!n){if(p.car)p.car.group.visible=false;continue}
-      if(!p.car){if(ready&&crowd.made==beatN)continue;crowd.made=beatN;p.car=carMesh(o.car,o.cfg,!ready&&ECO<2&&pals.size<4?1:0);dress(p.car,worn(p.id));p.tag=nameTag(o);p.car.group.add(p.tag);p.tag.position.y=p.car.c.H+1.1}
+      if(!p.car){if(ready&&crowd.made==beatN)continue;crowd.made=beatN;p.car=carMesh(o.car,o.cfg,!ready&&ECO<2&&pals.size<4?1:0);dress(p.car,worn(p.id));p.tag=null}tagUp(p,o);
       const [x,z,yaw,vx,vz,f,st]=n.d,a=n.age,tx=x+vx*a,tz=z+vz*a,d=Math.hypot(tx-p.x,tz-p.z),k=min(1,dt*7);p.x+=vx*dt;p.z+=vz*dt;
       if(p.fresh||d>35){p.fresh=false;p.x=tx;p.z=tz;p.yaw=yaw;p.y=floorAt(tx,tz).y}else{p.x+=(tx-p.x)*k;p.z+=(tz-p.z)*k;let q=yaw-p.yaw;q=Math.atan2(sin(q),cos(q));p.yaw+=q*min(1,dt*10)}
       p.vx=vx;p.vz=vz;p.v=vx*-sin(p.yaw)+vz*-cos(p.yaw);p.steer=st;p.flags=f;p.vy=0;p.air=!!(f&4)&&n.d.length>7;const y=p.air?n.d[7]:floorAt(p.x,p.z).y;p.y+=(y-p.y)*min(1,dt*14);p.far=Math.hypot(p.x-me.x,p.z-me.z);
@@ -578,7 +583,7 @@ if(k==6.){b=mix(b,patC*a.z,texture2D(patM,onCar(q,normalize(qn),patS)).r*patK);k
   const toot=()=>{if(act().tool?.())return;Net.honk();Sound.honk(Save.gear.horn)};
   function screen(){
     box=h('div',{id:'isle'});canvas=h('canvas',{class:'scene','aria-label':'The island'});
-    const pedal=(k,cls,ic,t)=>{const b=h('button',{class:cls,'data-i':k,'aria-label':t},ic?picto(ic):null,h('span',{},t)),off=()=>{input[k]=false;b.classList.remove('on')};b.addEventListener('pointerdown',e=>{e.preventDefault();try{b.setPointerCapture(e.pointerId)}catch{}input[k]=true;b.classList.add('on');if(k=='horn')toot()});for(const t2 of['pointerup','pointercancel','lostpointercapture'])b.addEventListener(t2,off);return b};
+    const pedal=(k,cls,ic,t)=>{const b=h('button',{class:cls,'data-i':k,'aria-label':t||{left:'Steer left',right:'Steer right'}[k]},ic?picto(ic):null,h('span',{},t)),off=()=>{input[k]=false;b.classList.remove('on')};b.addEventListener('pointerdown',e=>{e.preventDefault();try{b.setPointerCapture(e.pointerId)}catch{}input[k]=true;b.classList.add('on');if(k=='horn')toot()});for(const t2 of['pointerup','pointercancel','lostpointercapture'])b.addEventListener(t2,off);return b};
     map=h('canvas',{id:'imap',width:220,height:220});mapCtx=map.getContext('2d');
     box.append(canvas,h('div',{id:'itop'},h('span',{class:'ipurse'},h('i',{class:'coin'}),h('b',{id:'icoins'},num(Save.coins))),h('div',{class:'row'},h('button',{class:'sq t tapok','aria-label':'Change camera',onclick:press(()=>{view=(view+1)%VIEWS.length;look.yaw=me.yaw})},picto('camera')),solo?null:h('button',{class:'sq t tapok','aria-label':'Quick messages',onclick:press(()=>Talk.open())},picto('chat')),h('button',{class:'sq tapok','aria-label':'Map and menu',onclick:press(()=>{menuOpen=true;menu()})},picto('globe')))),
       map,h('div',{id:'iplace','aria-live':'polite'}),h('div',{id:'inote',class:'sign',role:'status'}),
