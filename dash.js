@@ -1,5 +1,6 @@
 /* ISLAND RACES through gates of light: along the roads, round the city blocks, or simply from here to there any way you like.
-   Alone against three pace cars, or with friends. With friends the host starts everybody at the same moment and keeps the list. */
+   Alone against three pace cars, or with friends. With friends the host starts everybody at the same moment and keeps the list.
+   In two teams the places are worth points, and the team with more points wins. */
 'use strict';
 const Dash=(()=>{
   const now=()=>performance.now(),W=()=>Island.inside,MEDAL=[['Bronze',1.75,120,'#d79a5b'],['Silver',1.28,350,'#c9d1d6'],['Gold',1,1500,'#ffcb05']],HOLD=3,MISS=4,PRIZE=[120,85,60,45,35,30,25,25],NAMES=['Benny','Lola','Turbo Tim'];
@@ -71,20 +72,22 @@ const Dash=(()=>{
 
   /* ================= WITH FRIENDS ================= */
   const playing=()=>Net.game.kind=='dash';
-  function start(i){const l=Net.list;if(l.length<2)return Net.set({kind:'lobby'});Net.set({kind:'dash',course:i,phase:'wait',at:Array(8).fill(0),ms:Array(8).fill(0),gain:Array(8).fill(0),ends:now()+30000})}
+  function start(i,team){const l=Net.list;if(l.length<2)return Net.set({kind:'lobby'});Net.set({kind:'dash',team:team||null,course:i,phase:'wait',at:Array(8).fill(0),ms:Array(8).fill(0),gain:Array(8).fill(0),ends:now()+30000})}
   function judge(){
     const g=Net.game,t=now();if(!playing()||!Net.host)return;const l=Net.list.filter(p=>p.can>2),to=(p,s)=>{g.phase=p;g.ends=t+s*1000;Net.share()};
     if(g.phase=='wait'){if(l.every(p=>p.id==Net.me?on&&n==g.n:Net.news(p.id))||t>g.ends)to('count',4);return}
     if(g.phase=='count'){if(t>g.ends)to('run',900);return}
     if(g.phase!='run')return;const home=l.filter(p=>g.ms[p.id]);if(home.length&&g.ends-t>60000)to('run',60);
-    if(home.length==l.length||t>g.ends){const s=clamp((made[g.course]?.L||2600)/2600,.8,3);[...home].sort((a,b)=>g.ms[a.id]-g.ms[b.id]).forEach((p,i)=>g.gain[p.id]=Math.round(PRIZE[i]*s*(l.length>1?1:.2)));to('over',36e5)}
+    if(home.length==l.length||t>g.ends){const s=clamp((made[g.course]?.L||2600)/2600,.8,3);[...home].sort((a,b)=>g.ms[a.id]-g.ms[b.id]).forEach((p,i)=>g.gain[p.id]=Math.round(PRIZE[i]*s*(l.length>1?1:.2)));const w=g.team&&score();if(w&&w.won>=0)for(const p of l)if(g.team[p.id]==w.won)g.gain[p.id]+=40;to('over',36e5)}
   }
+  const list=()=>Net.list.sort((a,b)=>(Net.game.ms[a.id]||1e9)-(Net.game.ms[b.id]||1e9)),score=()=>Plan.score(list().map(p=>p.id),Net.game.team,i=>Net.game.ms[i]);
+  function winners(){const g=Net.game,l=list();if(g.team){const {won}=score();return l.filter(p=>won<0||g.team[p.id]==won).map(p=>p.id)}return l[0]&&g.ms[l[0].id]?[l[0].id]:[]}
   function claim(id,m){
     const g=Net.game;if(!Net.host||!playing()||g.phase!='run'||g.ms[id])return;const v=course(g.course);
     if(m.k=='gate'&&Number.isInteger(m.g)&&m.g>g.at[id]&&m.g<v.g.length){g.at[id]=m.g;Net.share()}
     else if(m.k=='fin'&&Number.isInteger(m.ms)&&m.ms>v.L/170*1000&&m.ms<9e5){g.at[id]=v.g.length;g.ms[id]=m.ms;Net.share()}
   }
-  function clean(g){const int=(v,a,b)=>Number.isInteger(v)?Math.max(a,Math.min(b,v)):a,eight=(v,m)=>Array.from({length:8},(_,i)=>int(Array.isArray(v)?v[i]:0,0,m));return {course:int(g.course,0,COURSE.length-1),phase:['count','run','over'].includes(g.phase)?g.phase:'wait',at:eight(g.at,99),ms:eight(g.ms,9e5),gain:eight(g.gain,999)}}
+  function clean(g){const int=(v,a,b)=>Number.isInteger(v)?Math.max(a,Math.min(b,v)):a,eight=(v,m)=>Array.from({length:8},(_,i)=>int(Array.isArray(v)?v[i]:0,0,m));return {team:Plan.side(g.team),course:int(g.course,0,COURSE.length-1),phase:['count','run','over'].includes(g.phase)?g.phase:'wait',at:eight(g.at,99),ms:eight(g.ms,9e5),gain:eight(g.gain,999)}}
   function begin(){const g=Net.game;if(!playing()||!Island.ready||n==g.n)return;n=g.n;phase='';paid=g.phase=='over'?g.gain[Net.me]:0;set(g.course,true);go=1e15;news()}
   function news(){
     const g=Net.game;if(!playing()||g.n!=n)return;
@@ -94,10 +97,10 @@ const Dash=(()=>{
   }
   function sheet(){
     const g=Net.game,e=$('imenu');if(!e)return;if(!playing()||g.phase!='over'){if(e.classList.contains('dashed')){e.classList.remove('dashed','round');e.hidden=true}return}
-    const l=Net.list.sort((a,b)=>(g.ms[a.id]||1e9)-(g.ms[b.id]||1e9));e.classList.add('round','dashed');e.hidden=false;
-    e.replaceChildren(h('div',{class:'isheet one'},h('div',{class:'sign y result'},picto('goal'),h('h2',{},l[0]&&g.ms[l[0].id]?l[0].id==Net.me?'You win!':`${l[0].name} wins!`:'Nobody got there'),h('span',{},COURSE[g.course].name)),
-      h('ol',{class:'people tally'},l.map(p=>h('li',{style:`--p:${PCOL[p.id]}`},h('i'),h('b',{},p.name+(p.id==Net.me?' (you)':'')),h('span',{},g.ms[p.id]?clock(g.ms[p.id]):'Not finished'),h('em',{},h('strong',{},coin(),num(g.gain[p.id])))))),
-      Net.host?h('div',{class:'stack2'},h('button',{class:'cta',onclick:press(()=>start(g.course))},picto('goal'),'Again'),h('button',{class:'cta quiet',onclick:press(()=>Net.set({kind:'lobby'}))},'Everyone to the room')):h('p',{class:'sign w say'},`Waiting for ${Net.who(0)?.name||'the host'}.`)));
+    const l=list(),w=g.team&&score();e.classList.add('round','dashed');e.hidden=false;
+    e.replaceChildren(h('div',{class:'isheet one'},h('div',{class:'sign result '+(w&&w.won>=0?'t'+w.won:'y')},picto('goal'),h('h2',{},w?w.won<0?'A draw!':`${SIDES[w.won][0]} wins!`:l[0]&&g.ms[l[0].id]?l[0].id==Net.me?'You win!':`${l[0].name} wins!`:'Nobody got there'),h('span',{},w?`${w.sum[0]} : ${w.sum[1]} points`:COURSE[g.course].name)),
+      h('ol',{class:'people tally'},l.map(p=>h('li',{style:`--p:${Plan.col(p.id)}`},h('i'),h('b',{},p.name+(p.id==Net.me?' (you)':'')),h('span',{},g.ms[p.id]?clock(g.ms[p.id]):'Not finished'),h('em',{},h('strong',{},coin(),num(g.gain[p.id])))))),
+      Bet.line(),Net.host?h('div',{class:'stack2'},h('button',{class:'cta',onclick:press(()=>start(g.course,g.team&&Plan.sides()))},picto('goal'),'Again'),h('button',{class:'cta quiet',onclick:press(()=>Net.set({kind:'lobby'}))},'Everyone to the room')):Room.waiting()));
   }
   /* the round is over because the host chose something else */
   function end(){n=-1;phase='';stop();const e=$('imenu');if(e?.classList.contains('dashed')){e.classList.remove('dashed','round');e.hidden=true}}
@@ -109,5 +112,5 @@ const Dash=(()=>{
   function donePage({i,ms,rec,was,got,had,prize,next}){return [h('div',{class:'sign result y'},picto('goal'),h('h2',{},got>had?`${MEDAL[got-1][0]}!`:rec?'New best time!':'Finished'),h('span',{},COURSE[i].name)),h('ul',{class:'deeds'},[['clock','Your time',clock(ms)],...(was&&!rec?[['star','Your best',clock(was)]]:[]),...(next?[['goal','Next medal',next]]:[])].map(([ic,t,v])=>h('li',{},picto(ic),h('span',{},t),h('b',{},v)))),h('p',{class:'say bigpay'},coin(),h('b',{},num(prize))),h('button',{class:'cta',onclick:press(()=>set(i,false))},picto('again'),'Again'),h('button',{class:'cta quiet',onclick:press(()=>Island.sheet('dash'))},'Other races')]}
   function wake(b){T=W().T;box=b;on=false;n=-1;phase='';cars=[];big=h('b',{class:'bigcount',hidden:true});b.insertBefore(big,$('imenu'))}
   function sleep(){if(!box)return;stop();n=-1;box=null;big=null}
-  return {COURSE,wake,sleep,begin,end,start,judge,claim,clean,news,frame,meet,stop,page,donePage,set:i=>set(i,false),get medals(){return COURSE.reduce((q,_,i)=>q+medal(i),0)},get on(){return on},get frozen(){return frozen()},test:{course,point,goal,get at(){return at},get gates(){return gates},get cars(){return cars}}};
+  return {COURSE,winners,wake,sleep,begin,end,start,judge,claim,clean,news,frame,meet,stop,page,donePage,set:i=>set(i,false),get medals(){return COURSE.reduce((q,_,i)=>q+medal(i),0)},get on(){return on},get frozen(){return frozen()},test:{course,point,goal,get at(){return at},get gates(){return gates},get cars(){return cars}}};
 })();

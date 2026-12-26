@@ -377,12 +377,12 @@ function finishFriends(why){
 }
 const nth=n=>n+(['th','st','nd','rd'][n%100>10&&n%100<14?0:n%10]||'th');
 function friendsResult(){
-  const l=Room.order(),at=l.findIndex(p=>p.id==Net.me),over=Net.game.over,me=l[at];
-  if(over&&!G.paid){G.paid=true;tally('friend');const beaten=me?.fin?l.length-1-at:0;G.prize=beaten*45+(me?.fin&&l.length>1?25:0);addCoins(G.prize);addXp(G.prize*1.2);if(!at&&beaten)Save.st.friendWins=(Save.st.friendWins||0)+1;Save.st.runs=(Save.st.runs||0)+1;keep(1)}
-  const best=l[0]?.fin;
-  $('card').replaceChildren(h('div',{class:'slip'},h('div',{class:'head'},eightLogo({key:'#1c1f24'}),h('div',{},h('h2',{id:'ttl'},!over?me?.fin?`${nth(at+1)} so far`:'Finished':at==0&&me?.fin?'You win!':me?.fin?`${nth(at+1)} place`:'Out of time'),h('small',{},`Friends race, ${(line()/1000).toFixed(1)} km`))),
-      h('ul',{},l.map((p,i)=>h('li',{},h('span',{},h('i',{class:'pdot',style:`background:${PCOL[p.id]}`}),`${i+1}. ${p.name}`),h('u'),h('b',{},p.fin?i?`+${((p.fin-best)/1000).toFixed(2)} s`:(p.fin/1000).toFixed(2)+' s':over?'No time':'Driving…')))),
-      G.prize?h('div',{class:'sum'},h('span',{},'Prize money'),h('b',{class:'num'},coin(),num(G.prize))):h('p',{class:'txt'},over?'':'Waiting for the others to finish.')),
+  const l=Room.order(),at=l.findIndex(p=>p.id==Net.me),over=Net.game.over,me=l[at],t=Net.game.team,duel=t&&Plan.score(l.map(p=>p.id),t,i=>Net.who(i)?.fin);
+  if(over&&!G.paid){G.paid=true;tally('friend');const beaten=me?.fin?l.length-1-at:0;G.prize=beaten*45+(me?.fin&&l.length>1?25:0)+(duel&&duel.won==t[Net.me]?40:0);addCoins(G.prize);addXp(G.prize*1.2);if(!at&&beaten)Save.st.friendWins=(Save.st.friendWins||0)+1;Save.st.runs=(Save.st.runs||0)+1;keep(1)}
+  const best=l[0]?.fin,first=duel&&over?duel.won<0?'A draw!':`${SIDES[duel.won][0]} wins!`:'';
+  $('card').replaceChildren(h('div',{class:'slip'},h('div',{class:'head'},eightLogo({key:'#1c1f24'}),h('div',{},h('h2',{id:'ttl'},first||(!over?me?.fin?`${nth(at+1)} so far`:'Finished':at==0&&me?.fin?'You win!':me?.fin?`${nth(at+1)} place`:'Out of time')),h('small',{},duel?`Blue ${duel.sum[0]} : ${duel.sum[1]} Orange`:`Friends race, ${(line()/1000).toFixed(1)} km`))),
+      h('ul',{},l.map((p,i)=>h('li',{},h('span',{},h('i',{class:'pdot',style:`background:${Plan.col(p.id)}`}),`${i+1}. ${p.name}`),h('u'),h('b',{},p.fin?i?`+${((p.fin-best)/1000).toFixed(2)} s`:(p.fin/1000).toFixed(2)+' s':over?'No time':'Driving…')))),
+      G.prize?h('div',{class:'sum'},h('span',{},'Prize money'),h('b',{class:'num'},coin(),num(G.prize))):h('p',{class:'txt'},over?'':'Waiting for the others to finish.')),...[Bet.line(),Net.plan.at?Room.waiting():null].filter(Boolean),
     h('div',{class:'stack'},h('button',{class:'cta',id:'again',onclick:press(()=>Room.back())},picto('friends'),'Back to the room')));
 }
 const NOT_SHOWN={lesson:'check',coin:'coin',draft:'draft',check:'check_',mission:'mission',goal:'daily'};
@@ -453,7 +453,7 @@ function hourAt(z){
   let gap=mid(b)-mid(a);if(gap<=0)gap+=LAP;let h0=HOUR[ROUTE[a]],h1=HOUR[ROUTE[b]];while(h1<=h0)h1+=24;return h0+(h1-h0)*min(1,d/gap);
 }
 function layStrip(){
-  for(const k in shown)delete shown[k];const crew=RUN.mode=='friends',foe=RUN.mode=='rival'||RUN.mode=='ghost'||RUN.mode=='story'&&!!RUN.dist||crew;$('lap').hidden=!foe;$('mid2').className=$('hud').className=foe?'foe':'';if(foe)$('lap').replaceChildren(...(crew?Net.others.map(p=>h('i',{id:'pal'+p.id,style:`background:${PCOL[p.id]}`})):[h('i',{id:'foe'})]),h('i',{id:'here',style:crew?`background:${PCOL[Net.me]}`:''}),picto('check_'));
+  for(const k in shown)delete shown[k];const crew=RUN.mode=='friends',foe=RUN.mode=='rival'||RUN.mode=='ghost'||RUN.mode=='story'&&!!RUN.dist||crew;$('lap').hidden=!foe;$('mid2').className=$('hud').className=foe?'foe':'';if(foe)$('lap').replaceChildren(...(crew?Net.others.map(p=>h('i',{id:'pal'+p.id,style:`background:${Plan.col(p.id)}`})):[h('i',{id:'foe'})]),h('i',{id:'here',style:crew?`background:${PCOL[Net.me]}`:''}),picto('check_'));
   $('mini').replaceChildren(eightLogo({locked:ORDER.filter(w=>!ROUTE.includes(w)),key:'#fff',day:'#8fdcf0'}),h('i',{id:'dot'}));$('mini').hidden=$('hour').hidden=foe;
   $('lives').replaceChildren(...[0,1,2].map(()=>picto('life')));$('stars').replaceChildren(...[0,1,2,3,4].map(()=>picto('star')));$('rear').replaceChildren(...[0,1,2].map(()=>h('div',{hidden:true},picto('cop'),h('span'))));
   $('pows').replaceChildren(...['magnet','shield','slow','double'].map(k=>h('span',{id:'pow-'+k,hidden:true,style:`--c:${POWER[k][1]}`},picto(k))));

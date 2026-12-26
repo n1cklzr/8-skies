@@ -5,14 +5,14 @@
 'use strict';
 const Party=(()=>{
   const SITE={derby:[0,12000],ball:[-12000,2500]},Y=26,R=[60,37],WALK=[88,97],HX=40,HZ=62,GW=10,GH=7.5,GD=7,BR=2.5,LIVES=3,HEAD=3.2,GOALS=5,PAY={ko:20,win:90,goal:25,draw:40,play:15};
-  const TEAM=[['Blue','#3d8bff',[42,116,235]],['Orange','#ff8a1f',[246,122,22]]],SPEC={derby:{top:31,acc:21,brk:36,lat:15,boost:17,drain:.42,turn:1.7},ball:{top:32,acc:22,brk:38,lat:17,boost:16,drain:.34,turn:1.8}},POSTS=[0,1,2].map(i=>[Math.sin(i*2.094+.52)*21,Math.cos(i*2.094+.52)*21]);
+  const TEAM=SIDES,SPEC={derby:{top:31,acc:21,brk:36,lat:15,boost:17,drain:.42,turn:1.7},ball:{top:32,acc:22,brk:38,lat:17,boost:16,drain:.34,turn:1.8}},POSTS=[0,1,2].map(i=>[Math.sin(i*2.094+.52)*21,Math.cos(i*2.094+.52)*21]);
   const now=()=>performance.now(),zeros=()=>Array(8).fill(0),W=()=>Island.inside,name=id=>Net.who(id)?.name||'Somebody',here=()=>Net.list.filter(p=>p.can>1),kind=()=>Net.game.kind,playing=()=>kind()=='derby'||kind()=='ball',left=()=>Math.max(0,(Net.game.ends-now())/1000);
   const site=()=>SITE[kind()]||SITE.derby,size=()=>kind()=='derby'&&Net.game.phase=='run'&&left()<45?R[1]:R[0];
 
   /* ================= THE HOST ================= */
   const fell=new Map();let last=-1,before=-1,born=0;   /* born: when it began. A very short game pays less for the win */
   function start(k){
-    const l=here();if(l.length<2)return Net.set({kind:'lobby'});fell.clear();last=before=-1;born=now();const team=zeros(),lives=zeros();l.map(p=>p.id).sort(()=>Math.random()-.5).forEach((id,i)=>{team[id]=i%2;lives[id]=LIVES});
+    const l=here();if(l.length<2)return Net.set({kind:'lobby'});fell.clear();last=before=-1;born=now();const team=Plan.sides(),lives=zeros();for(const p of l)lives[p.id]=LIVES;
     Net.set({kind:k,phase:'wait',len:k=='derby'?150:180,rest:180,team,lives,pts:zeros(),gain:zeros(),goals:[0,0],by:-1,gold:false,won:[],ends:now()+30000});
   }
   const award=(id,n)=>{const g=Net.game;if(id>=0&&Net.who(id))g.gain[id]+=n};
@@ -231,7 +231,7 @@ const Party=(()=>{
     const derby=g.kind=='derby',l=here().sort((a,b)=>(g.won.includes(b.id)-g.won.includes(a.id))||g.lives[b.id]-g.lives[a.id]||g.pts[b.id]-g.pts[a.id]),draw=g.won.length==l.length&&l.length>1,t=g.goals[0]>g.goals[1]?0:1;e.classList.add('round');e.hidden=false;
     e.replaceChildren(h('div',{class:'isheet one'},h('div',{class:'sign result '+(derby?'y':draw?'y':'t'+t)},picto(derby?'derby':'ball'),h('h2',{},draw?'A draw!':derby?g.won.length>1?'Shared win!':g.won[0]==Net.me?'You win!':`${name(g.won[0])} wins!`:`${TEAM[t][0]} wins!`),h('span',{},derby?'Last car on the platform':`${g.goals[0]} : ${g.goals[1]}`)),
       h('ol',{class:'people tally'},l.map(p=>h('li',{style:`--p:${derby?PCOL[p.id]:TEAM[g.team[p.id]][1]}`},h('i'),h('b',{},p.name+(p.id==Net.me?' (you)':'')),h('span',{},derby?`${g.pts[p.id]} thrown off`:`${g.pts[p.id]} ${g.pts[p.id]==1?'goal':'goals'}`),h('em',{},h('strong',{},coin(),num(g.gain[p.id])))))),
-      Net.host?h('div',{class:'stack2'},h('button',{class:'cta',onclick:press(()=>start(g.kind))},picto(derby?'derby':'ball'),'Play again'),h('button',{class:'cta quiet',onclick:press(()=>Net.set({kind:'lobby'}))},'Everyone to the room')):h('p',{class:'sign w say'},`Waiting for ${name(0)}.`)));
+      Bet.line(),Net.host?h('div',{class:'stack2'},h('button',{class:'cta',onclick:press(()=>start(g.kind))},picto(derby?'derby':'ball'),'Play again'),h('button',{class:'cta quiet',onclick:press(()=>Net.set({kind:'lobby'}))},'Everyone to the room')):Room.waiting()));
   }
   /* the small map: the arena from above. k is pixels for a metre */
   function draw(q,at,k){

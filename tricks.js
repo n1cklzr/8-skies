@@ -90,7 +90,7 @@ const Tricks=(()=>{
   function secret(){if(got()<MOST||Save.own[SECRET]||!CAR[SECRET])return;Save.own[SECRET]=newCfg(CAR[SECRET]);cheer(`You found them all! The ${CAR[SECRET].name} is yours`)}
   /* ---- speed cameras ---- */
   function watch(me){
-    for(const c of cams){const dx=me.x-c.x,dz=me.z-c.z;if(dx*dx+dz*dz>3600){side[c.id]=0;continue}const s=dx*c.tx+dz*c.tz>0?1:-1,was=side[c.id];side[c.id]=s;if(!was||was==s||Math.abs(dx*-c.tz+dz*c.tx)>c.w+2||me.air||Chase.on)continue;snap(c,Math.round(Math.hypot(me.vx,me.vz)*10))}
+    for(const c of cams){const dx=me.x-c.x,dz=me.z-c.z;if(dx*dx+dz*dz>3600){side[c.id]=0;continue}const s=dx*c.tx+dz*c.tz>0?1:-1,was=side[c.id];side[c.id]=s;if(!was||was==s||Math.abs(dx*-c.tz+dz*c.tx)>c.w+2||me.air||Island.busy)continue;snap(c,Math.round(Math.hypot(me.vx,me.vz)*10))}
   }
   const bestOf=id=>{let b=null;for(const f of Social.list){const v=f.cams?.[id];if(v>0&&(!b||v>b.v))b={n:f.n,v}}return b};
   function snap(c,v){if(v<150)return;const was=Save.cams[c.id]||0,f=bestOf(c.id),say=q=>`${pace(q/10)} ${paceUnit()}`;let n=0;const e=$('iflash');if(e){e.classList.remove('on');void e.offsetWidth;if(!calm)e.classList.add('on')}Sound.tap();
