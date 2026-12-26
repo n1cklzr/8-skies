@@ -19,9 +19,9 @@ function goBack(){Sound.tap();stopPreview();if(U.view=='code')go(U.prev||'home')
 /* ---------- where the car stands ---------- */
 function carBox(){
   /* on the title and the main screen the car has the whole road to itself */
-  const w=innerWidth,h2=innerHeight,hero=U.view=='home'||U.view=='title',low=U.view=='title'?1.5:0,fit=U.view=='rivals'&&U.law==2?.87:1;      /* a truck is bigger than the stage */
+  const w=glassW(),h2=glassH(),hero=U.view=='home'||U.view=='title',low=U.view=='title'?1.5:0,fit=U.view=='rivals'&&U.law==2?.87:1;      /* a truck is bigger than the stage */
   if(WIDE.matches){const c=w*.56,s=Math.min(c/5.6,h2*(hero?.27:.25))*fit,cx=hero?Math.max(s*2.7,w*.29):c/2;return {cx,gy:h2*(h2<=480?hero?.77:.8:hero?.665:.74),s,w:hero?cx*2:c,low}}
-  const s=Math.min(w/5.25,h2*.155)*fit;return {cx:w/2,gy:hero?Math.min(h2*.47,h2-398):Math.max(64+s*2.05,h2*.4),s,w,low};
+  const s=Math.min(w/5.25,h2*.155)*fit;return {cx:w/2,gy:hero?Math.max(h2*.3,Math.min(h2*.47,h2-308-Math.round(s*1.5)-(parseFloat(getComputedStyle(el('glass')).paddingBottom)||0))):Math.max(64+s*2.05,h2*.4),s,w,low};
 }
 function stageSet(){
   const c=shownCar(),v=U.view,q=v=='daily'?challenge():null;SET.w=v=='title'?Title.world:v=='story'?Story.world:v=='rivals'?U.law==2?Rigs.world():U.law?Chiefs.world():foe().world:q?q.world:startWorld();SET.sky=q?(q.world==HARBOUR&&(q.sky=='clear'||q.sky=='fog')?'rain':q.sky):SET.w==HARBOUR?'rain':'clear';
@@ -39,7 +39,7 @@ function paint(){
   const s=el('sheet'),y=s.querySelector('.body')?.scrollTop||0,key=U.view+U.tab+(U.day||''),x=s.querySelector('.bays')?.scrollLeft,page={title:()=>[],home:homePage,market:()=>market(c),garage:()=>garage(c),modes:modesPage,missions:missionsPage,licence:licencePage,code:codePage,daily:()=>dailyPage(c),rivals:rivalsPage,badges:()=>Goals.page(),ghosts:()=>Ghosts.page(),story:()=>Story.page(),board:boardPage,room:()=>Room.page(),settings:settingsPage}[U.view];
   s.replaceChildren(...page().filter(Boolean));
   const b=s.querySelector('.body'),same=s.dataset.key==key;if(b&&same)b.scrollTop=y;const st=s.querySelector('.bays');if(st&&x!=null&&same)st.scrollLeft=x;if(st)centre(st);s.dataset.key=key;
-  SET.floor=home?s.querySelector(WIDE.matches?'.dock':'.launch').getBoundingClientRect().top:WIDE.matches?innerHeight:s.getBoundingClientRect().top;
+  SET.floor=home?s.querySelector(WIDE.matches?'.dock':'.launch').getBoundingClientRect().top:WIDE.matches?glassH():s.getBoundingClientRect().top;
   if(!staged&&b){const car=mini(18),e=h('div',{id:'edge','aria-hidden':'true'},car);s.append(e);const move=()=>{car.style.transform=`translateY(${b.scrollTop/Math.max(1,b.scrollHeight-b.clientHeight)*Math.max(0,e.clientHeight-46)+5}px) rotate(180deg)`};b.onscroll=move;move()}
   for(const e of document.querySelectorAll('.wallet'))e.textContent=num(Math.max(0,Save.coins));
 }

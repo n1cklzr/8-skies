@@ -509,3 +509,8 @@ body>#talk{right:calc(64px + var(--safe-r,0px));width:min(300px,calc(100% - 74px
 #shell[data-staged] .body{margin-right:calc(-1*var(--safe-r));padding-right:calc(16px + var(--safe-r))}#shell[data-staged] .lanes{margin-right:calc(-16px - var(--safe-r))}.lanes>div{padding-right:calc(14px + var(--safe-r))}
 @media(max-height:480px){#prev{left:calc(7px + var(--safe-l))}}
 #shell[data-page] #sheet:after{left:calc(-1*var(--safe-l));right:calc(-1*var(--safe-r))}
+/* Safari blows up text when a phone is held sideways */
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+/* tells the game how much of the screen the notch takes, see turned() in race.js */
+#glass{position:fixed;left:0;top:0;width:0;height:0;visibility:hidden;pointer-events:none;padding:var(--safe-t) var(--safe-r) var(--safe-b) var(--safe-l)}
+@media(max-height:480px){#next{right:max(7px,calc(var(--safe-r) + 24px + min(440px,43vw) - 44vw))}}

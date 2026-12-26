@@ -551,8 +551,17 @@ addEventListener('blur',()=>{if(performance.now()-wholeAt>1500)pause()});
 document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&performance.now()-wholeAt>1500)pause()});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
 /* Android's keyboard makes the page shorter. Redrawing then would throw away the box being typed in and close the keyboard again */
-const typing=()=>{const w=innerWidth,same=w==typing.w;typing.w=w;return !!document.activeElement?.matches('input,textarea')||same&&!!document.querySelector('#sheet input:not([type=range]):not([type=checkbox]),#sheet textarea')};typing.w=innerWidth;
-let refilm=0;addEventListener('resize',()=>{if(U.view=='open')Island.size();else if(U.view=='race'){size();dirty=true;clearTimeout(refilm);refilm=setTimeout(()=>{if(U.view=='race'){filmCar(MINE,FIT);dirty=true}},180)}else if(!typing())paint()});
+const typing=wide=>{const f=document.activeElement;return !!f?.matches('input,textarea')&&(!wide||$('sheet').contains(f))||!wide&&!!document.querySelector('#sheet input:not([type=range]):not([type=checkbox]),#sheet textarea')};
+/* A turned iPhone says "resize" too early: it still names the old size, and the right one and the notch come up to a second later without a word.
+   So the screen is measured again a few times, and everything is laid out anew whenever something is different. */
+let refilm=0,glass='',looks=[];
+const measure=()=>{const s=getComputedStyle($('glass'));return [glassW(),glassH(),devicePixelRatio,s.paddingTop,s.paddingRight,s.paddingBottom,s.paddingLeft].join()};
+function turned(){
+  const now=measure();if(now==glass)return;const wide=parseFloat(now)!=parseFloat(glass);glass=now;if(scrollX||scrollY)scrollTo(0,0);
+  if(U.view=='open')Island.size();else if(U.view=='race'){size();dirty=true;clearTimeout(refilm);refilm=setTimeout(()=>{if(U.view=='race'){filmCar(MINE,FIT);dirty=true}},180)}else if(!typing(wide))paint();
+}
+function lookAgain(){looks.forEach(clearTimeout);turned();looks=[60,160,320,550,900,1400,2200].map(t=>setTimeout(turned,t))}
+glass=measure();for(const e of['resize','orientationchange','pageshow'])addEventListener(e,lookAgain);window.visualViewport?.addEventListener('resize',lookAgain);if(typeof ResizeObserver!='undefined')new ResizeObserver(turned).observe(cv);
 
 /* ================= THE LOOP ================= */
 function sing(){

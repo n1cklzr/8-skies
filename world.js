@@ -83,7 +83,9 @@ let ECO=0,SIGHT=VIEW;
 /* points drawn for each point of the page: on the graphics chip, and when painting on a plain canvas */
 const SHARPS={low:d=>min(d,2)*.9,medium:d=>min(d,2),high:d=>min(d,2.5),ultra:d=>min(d,4)},PLAIN={low:[3,.9],medium:[2,1.15],high:[1,1.5],ultra:[0,2]};
 function setEco(v){const d=devicePixelRatio||1,n=ECO=GPU.on?GRADE[v]:PLAIN[v][0];lite=!GPU.on&&n>1;SIGHT=GPU.on?VIEW:[VIEW,VIEW,64,56,46][n];sharp=GPU.on?SHARPS[v](d):min(d,PLAIN[v][1]);document.documentElement.classList.toggle('lite',lite)}
-function size(w=innerWidth,h=innerHeight){
+/* the size of the screen, taken from the picture itself: right after a phone is turned the browser can still name the old one */
+const glassW=()=>cv.clientWidth||innerWidth,glassH=()=>cv.clientHeight||innerHeight;
+function size(w=glassW(),h=glassH()){
   W=w;H=h;if(GPU.on)GPU.size(W,H,sharp);else{cv.width=W*sharp;cv.height=H*sharp;g.setTransform(sharp,0,0,sharp,0,0)}
   F=F0=min(W,H)*CAM.f;HOR=H*CAM.hor;BACK=CAM.back||0;
   if(CAM.hood){NOSE.dist??=1.2;CAMH=NOSE.y??=1.3}else CAMH=clamp((H*CAM.at-HOR)*CAM.back/F,CAM.lo,CAM.hi);
@@ -777,7 +779,7 @@ const SET={w:0,sky:'clear',box:null,passers:[],next:0,name:null,label:'',floor:1
 const SHOW={name:'',show:1,back:9.6,y:1.55};
 /* box: cx, gy (where the car stands on screen) and s (pixels per metre there) */
 function frameSet(box){
-  W=innerWidth;H=innerHeight;if(GPU.on)GPU.size(W,H,sharp);else{const w=round(W*sharp),t=round(H*sharp);if(cv.width!=w||cv.height!=t){cv.width=w;cv.height=t}g.setTransform(sharp,0,0,sharp,0,0)}
+  W=glassW();H=glassH();if(GPU.on)GPU.size(W,H,sharp);else{const w=round(W*sharp),t=round(H*sharp);if(cv.width!=w||cv.height!=t){cv.width=w;cv.height=t}g.setTransform(sharp,0,0,sharp,0,0)}
   CAM=SHOW;SET.box=box;F=box.s*SHOW.back;HOR=box.gy-SHOW.y*box.s;Sky.fit(W,HOR,F,sharp,max(.22,abs(W/2-box.cx)*2/(1.2*F)+.04));
 }
 function setCamera(){const z=worldStart(SET.w)+SPOT[SET.w]+SET.run;cz=z-SHOW.back;cx=0;camY=SHOW.y;b0=bend(cz);b1=dBend(cz);h0=hill(cz);h1=dHill(cz);return z}
