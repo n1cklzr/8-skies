@@ -94,7 +94,7 @@ const Track=(()=>{
   function wipe(){for(const p of pieces.values())if(p.mesh)GPU.dropMesh(p.mesh);pieces.clear();job=null}
   GPU.onReset.push(chip=>{if(chip){pieces.clear();job=null}else wipe();shapes.clear()});
   /* what the pieces depend on besides the place */
-  const stateNow=()=>[ROUTE.join(),ROAD.two?1:0,CAM.show?1:0,GPU.gen,GPU.epoch].join('/');
+  const stateNow=()=>[ROUTE.join(),ROAD.two?1:0,CAM.show?1:0,GPU.gen,GPU.epoch,Holiday.id].join('/');
   /* builds a little of what is needed next: first a closer look at what is coming near, then what is about to appear on the horizon */
   let last=0;
   function prepare(ms){
@@ -165,7 +165,8 @@ const Track=(()=>{
     GPU.keep(r,o,0,(s,q)=>{o.kind(q.k==null?128:min(255,round(q.k*127.5)),0,q.k==null?0:255);o.colour(q,0,s.al)},true);return hold(key,GPU.mesh(o),null);
   }
   const placeAt=(x,z)=>[bend(z)-b0-b1*(z-cz)+x-cx,camY-(hill(z)-h0-h1*.7*(z-cz))];
-  function car(mesh,x,z,L,al,paint){const [oa,ya]=placeAt(x,z),[ob,yb]=placeAt(x,z+L);GPU.car(mesh,oa,ob,ya,yb,z-cz,L,al,AMB,paint)}
+  /* skew and hop: how far a car that was hit has been knocked round, and how high it is off the road */
+  function car(mesh,x,z,L,al,paint,skew=0,hop=0){const k=skew*L*.5,[oa,ya]=placeAt(x-k,z),[ob,yb]=placeAt(x+k,z+L);GPU.car(mesh,oa,ob,ya-hop,yb-hop*.4,z-cz,L,al,AMB,paint)}
   /* models that are about to be needed, one at a time */
   return {lay,prepare,car,model,lorry,wipe,get pieces(){return pieces},get shapes(){return shapes}};
 })();

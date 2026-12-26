@@ -13,7 +13,12 @@ const WORLD_LEVEL={[JUNGLE]:3,[DESERT]:6,[HARBOUR]:9};
 const HOUR={[COAST]:15,[BRIDGE]:19.5,[HARBOUR]:22,[CITY]:24,[DESERT]:27,[SNOW]:30.5,[JUNGLE]:33,[CANYON]:36};
 const clockText=t=>{t=((t%24)+24)%24;const h=Math.floor(t),m=Math.floor((t-h)*60);return `${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}`};
 /* what is on the radio: one station broadcasts from each world */
-const STATIONS={[COAST]:[88.1,'Salt and Sun'],[BRIDGE]:[91.4,'Golden Hour'],[HARBOUR]:[94.7,'Neon Rain'],[CITY]:[97.2,'After Midnight'],[DESERT]:[99.9,'Long Signal'],[SNOW]:[102.3,'First Light'],[JUNGLE]:[105,'Green Noise'],[CANYON]:[107.7,'High Noon']};
+const STATIONS={[COAST]:[88.1,'Salt and Sun'],[BRIDGE]:[91.4,'Golden Hour'],[HARBOUR]:[94.7,'Neon Rain'],[CITY]:[97.2,'After Midnight'],[DESERT]:[99.9,'Long Signal'],[SNOW]:[102.3,'First Light'],[JUNGLE]:[105,'Green Noise'],[CANYON]:[107.7,'High Noon'],
+  synth:[89.7,'Chrome Horizon','Synthwave'],surf:[92.9,'Big Wave Radio','Surf rock'],lofi:[96,'Slow Lane','Lo-fi'],latin:[98.6,'Calle Ocho','Latin'],house:[101.1,'Club 101','House'],dnb:[103.7,'Overtake','Drum and bass'],drift:[106.4,'Sideways','Drift phonk']};
+/* stations that belong to no world: you can only choose them yourself */
+const EXTRA=['synth','surf','lofi','latin','house','dnb','drift'];
+/* which station plays, given what was chosen and the world you are in. A mix changes station every minute and a half */
+const tuned=(r,w)=>r==='mix'?(l=>l[(Math.floor(Date.now()/90000)*7)%l.length])([...EXTRA,...ORDER]):STATIONS[r]?r:w;
 
 /* ================= PRICES AND PARTS: change these to tune the economy ================= */
 const UPGRADES=[
@@ -96,8 +101,8 @@ const MODES={
 
 /* ================= SAVED PROGRESS ================= */
 const newCfg=c=>({paint:c.paint,fin:'gloss',rim:c.rims,rimC:c.cfg?.rimC||'#c9ced5',cal:c.cfg?.cal||'#d8232a',wing:'stock',drop:0,tint:0,glow:'',stripe:c.cfg?.stripe||'none',stripeC:c.cfg?.stripeC||'#ffffff',pat:'none',patC:'#17191d',no:27,fire:'#ffd46b',up:{},has:{}});
-const Save={coins:0,best:0,pending:0,cur:'pip',own:{},gt:0,xp:null,eco:0,miss:[],dl:{last:'',n:0,done:'',day:'',best:0},riv:{},st:{},rec:{},tr:[],cams:{},wk:{id:'',best:0},ach:{},gear:{horn:'beep',smoke:'',trail:''},got:{},sea:{id:'',p:0,got:0},spin:{last:'',n:0},star:0,nick:'',mode:'endless',from:0,look:0,
-  set:{steer:'buttons',sens:1,sfx:.9,music:.7,gfx:'medium',cam:'far',radio:'road',unit:'km',shake:1,buzz:1}};
+const Save={coins:0,best:0,pending:0,cur:'pip',own:{},gt:0,xp:null,eco:0,miss:[],dl:{last:'',n:0,done:'',day:'',best:0},riv:{},st:{},rec:{},tr:[],cams:{},wk:{id:'',best:0},ach:{},gear:{horn:'beep',smoke:'',trail:''},got:{},sea:{id:'',p:0,got:0},spin:{last:'',n:0},star:0,hol:'',nick:'',mode:'endless',from:0,look:0,
+  set:{steer:'buttons',sens:1,sfx:.9,music:.7,gfx:'medium',cam:'far',radio:'road',unit:'km',shake:1,buzz:1,replay:1,holi:1}};
 const early=(best,cars,coins)=>Math.min(6000,Math.round(best/40+120*Math.max(0,cars-1)+Math.max(0,coins)/60));   /* driver level for people who played before levels existed */
 {let old={};try{old=JSON.parse(localStorage.getItem('skiesSave3')||'{}');for(const k of['coastSave','coastBest','coastMute','skiesSave2'])localStorage.removeItem(k)}catch{}   /* everybody started again from nothing with this version; saves from before it are thrown away */
  for(const k in Save)if(old[k]!=null)Save[k]=k=='best'?Math.max(old[k],Save[k]):k=='set'||k=='dl'?{...Save[k],...old[k]}:old[k];}
@@ -105,7 +110,7 @@ const WAS={pip:'#f2c230',dart:'#e4572e',nami:'#8fd3c8',yoru:'#5b4bb7',meister:'#
 function tidy(){
   if(!Array.isArray(Save.tr))Save.tr=[];Save.tr=[...new Set(Save.tr.filter(i=>Number.isInteger(i)&&i>=0&&i<50))];if(!Save.cams||typeof Save.cams!='object'||Array.isArray(Save.cams))Save.cams={};if(!Save.ach||typeof Save.ach!='object'||Array.isArray(Save.ach))Save.ach={};if(!Save.wk||typeof Save.wk!='object')Save.wk={id:'',best:0,got:0};
   const plain=(k,d)=>{if(!Save[k]||typeof Save[k]!='object'||Array.isArray(Save[k]))Save[k]={...d};else Save[k]={...d,...Save[k]}};plain('gear',{horn:'beep',smoke:'',trail:''});plain('got',{});plain('sea',{id:'',p:0,got:0});plain('spin',{last:'',n:0});Save.star=Math.max(0,Math.min(10,Save.star|0));
-  if(!Save.own.pip)Save.own.pip=newCfg(CAR.pip);
+  if(typeof Save.hol!='string')Save.hol='';if(!Save.own.pip)Save.own.pip=newCfg(CAR.pip);
   for(const id in Save.own){if(!CAR[id]){delete Save.own[id];continue}Save.own[id]={...newCfg(CAR[id]),...Save.own[id]}}
   /* cars nobody repainted take the colours they were redesigned in */
   if(!Save.look){Save.look=1;for(const id in Save.own){const o=Save.own[id],n=newCfg(CAR[id]);if(o.paint==WAS[id])o.paint=n.paint;if(o.rimC=='#c9ced5')o.rimC=n.rimC}}
@@ -186,7 +191,7 @@ function challenge(){
 function addCoins(n){Save.coins+=n;Save.pending+=n}
 function spend(n){if(Save.coins<n)return false;addCoins(-n);return true}
 let cloud=null,cloudBusy=false,Me={id:null,db:null};
-const SHARED=['cur','own','xp','miss','dl','riv','st','rec','tr','cams','wk','ach','gear','got','sea','spin','star','nick','mode','eco'];
+const SHARED=['cur','own','xp','miss','dl','riv','st','rec','tr','cams','wk','ach','gear','got','sea','spin','star','hol','nick','mode','eco'];
 let saveOff=false,onStore=()=>{};   /* saveOff: the page is about to open again with somebody else's progress */
 const store=()=>{if(saveOff)return;try{localStorage.setItem('skiesSave3',JSON.stringify(Save))}catch{}onStore()};
 function keep(touch){if(touch)Save.gt=Date.now();store();for(const e of document.querySelectorAll('.wallet'))e.textContent=num(Math.max(0,Save.coins));push()}

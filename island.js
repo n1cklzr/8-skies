@@ -449,7 +449,9 @@ if(k==6.){b=mix(b,patC*a.z,texture2D(patM,onCar(q,normalize(qn),patS)).r*patK);k
   /* ---- the camera ---- */
   const look={yaw:0,d:0};
   const VIEWS=[[7.4,2.7,1.2],[11.5,4.4,1.3],[.2,1.35,1.2]];
+  let posed=null;                                        /* set while a photo is being taken: {turn,h,back} */
   function film(dt){
+    if(posed){const a=me.yaw+posed.turn,x=me.x-sin(a)*posed.back,z=me.z-cos(a)*posed.back;cam.position.set(x,max(me.y+posed.h,floorAt(x,z).y+.35),z);cam.lookAt(me.x,me.y+.65,me.z);if(cam.fov!=50){cam.fov=50;cam.updateProjectionMatrix()}return}
     const [b,u,t]=VIEWS[view],v=abs(me.v),back=me.v<-2&&input.brake;let q=me.yaw+(me.drift?me.drift.dir*me.drift.beta*.6:0)+(view==2||calm?0:Tricks.swing*.85+Party.gaze())-look.yaw;q=Math.atan2(sin(q),cos(q));look.yaw+=q*min(1,dt*(view==2?30:5.5));
     const tall=cam.aspect<1,far=b*(tall?1.12:1)+v*.028,sn=-sin(look.yaw),cs=-cos(look.yaw);
     me.cy=me.cy==null?me.y:me.cy+(me.y-me.cy)*min(1,dt*9);
@@ -487,7 +489,7 @@ if(k==6.){b=mix(b,patC*a.z,texture2D(patM,onCar(q,normalize(qn),patS)).r*patK);k
     const chase=act().on;for(const g of[Tricks,Chase])g.draw(q,at,600/9400,1);
     for(const p of pals.values()){const s=p.car&&!p.fresh&&act().seen(p);if(s)arrow(q,...at(s.x,s.z),-p.yaw,chase?act().tint(p.id):PCOL[p.id],15)}arrow(q,...at(me.x,me.z),-me.yaw,chase?act().tint(Net.me):PCOL[Net.me],18);
     const shut=()=>{menuOpen=false;menu()};
-    e.replaceChildren(h('div',{class:'isheet'+(Party.on?' one':'')},Party.on?null:c,h('div',{class:'stack2'},chase?null:Tricks.list(),h('button',{class:'cta',onclick:press(shut)},picto('up'),'Drive on'),
+    e.replaceChildren(h('div',{class:'isheet'+(Party.on?' one':'')},Party.on?null:c,h('div',{class:'stack2'},chase?null:Tricks.list(),chase||Party.on?null:h('button',{class:'cta quiet',onclick:press(()=>{shut();Photo.open('isle')})},picto('photo'),'Photo mode'),h('button',{class:'cta',onclick:press(shut)},picto('up'),'Drive on'),
       ...(chase?[]:[...pals.values()]).map(p=>h('button',{class:'cta quiet',disabled:!p.car||p.fresh,onclick:press(()=>{toRoad(p.x,p.z,-3.8);moodSet=false;plan(true);work(60);shut();note(`Welcome to ${WORLDS[regionAt(me.x,me.z)].name}`)})},h('i',{class:'pdot',style:`background:${PCOL[p.id]}`}),`Go to ${p.name}`)),
       h('div',{class:Party.on?'stack2':'pair'},Party.on?null:h('button',{class:'cta quiet',onclick:press(()=>{toRoad();shut()})},'Back on the road'),Net.host?h('button',{class:'cta quiet',onclick:press(()=>Net.set({kind:'lobby'}))},'Everyone to the room'):h('button',{class:'cta quiet',onclick:press(()=>{if(!solo)Net.leave();Room.back()})},picto('exit'),'Leave')))));
   }
@@ -510,24 +512,24 @@ if(k==6.){b=mix(b,patC*a.z,texture2D(patM,onCar(q,normalize(qn),patS)).r*patK);k
     const r=roads[0],q=(r.x.length-24+(Net.me>>1)*2)%r.x.length,o=(Net.me%2?-1:1)*4.2;place1(r.x[q]-r.tz[q]*o,r.z[q]+r.tx[q]*o,Math.atan2(-r.tx[q],-r.tz[q]));if(Net.game.kind=='cops'){const [x,z,tx,tz]=Chase.startAt();place1(x,z,Math.atan2(-tx,-tz))}if(Party.here)place1(...Party.startAt());look.yaw=me.yaw;
     me.car=carMesh(MINE.id,FIT,1);await rest();if(box!==mineNow)return;people();chart();bar(.12);plan(true);const all=queue.length;
     while(queue.length){work(24);bar(.12+.86*(1-queue.length/all));await rest();if(box!==mineNow)return;if(queue.length<all*.45&&!queue.some(q=>q[2]))break}
-    size();ready=true;$('iload').remove();clock=0;last=performance.now();light(me.x,me.z,1);Tricks.begin(box);if(Net.game.kind=='cops')Chase.begin();else if(Party.here)Party.begin();else note(solo?'Drift, jump and find the treasures':'Meet your friends on the map');
+    Holiday.island(inside,0,cam);size();ready=true;$('iload').remove();clock=0;last=performance.now();light(me.x,me.z,1);Tricks.begin(box);if(Net.game.kind=='cops')Chase.begin();else if(Party.here)Party.begin();else note(solo?'Drift, jump and find the treasures':'Meet your friends on the map');
   }
   function leave(){
-    if(!on)return;Chase.end();Party.end(true);Talk.close();if(ready)Tricks.end();on=ready=false;keep(1);for(const [k,p] of pieces)drop(k,p);for(const p of pals.values()){Ribbon.drop(p);if(p.car){p.car.tag=p.tag;dropCar(p.car)}}pals.clear();Ribbon.drop(me);if(me?.car)dropCar(me.car);Pattern.forget('island');me=null;queue=[];lastKey='';
+    if(!on)return;Photo.close(true);posed=null;Chase.end();Party.end(true);Talk.close();if(ready)Tricks.end();on=ready=false;keep(1);for(const [k,p] of pieces)drop(k,p);for(const p of pals.values()){Ribbon.drop(p);if(p.car){p.car.tag=p.tag;dropCar(p.car)}}pals.clear();Ribbon.drop(me);if(me?.car)dropCar(me.car);Pattern.forget('island');Holiday.clearIsland();me=null;queue=[];lastKey='';
     try{dome?.geometry.dispose();sea?.geometry.dispose();coinsMesh?.geometry.dispose();shadeM?.map.dispose();shadeM?.dispose();ren?.dispose();ren?.forceContextLoss()}catch{}shadeM=null;dome=sea=mat=coinsMesh=scene=ren=null;box?.remove();box=null;canvas=null;cv.style.visibility='';U.view='room';Sound.drive(null);
   }
   function size(){if(!ren||!on)return;const w=innerWidth,h2=innerHeight,d=devicePixelRatio||1;ren.setPixelRatio(min(SHARPS[Save.set.gfx](d),[3,2,2,1.8][ECO]));ren.setSize(w,h2,false);cam.aspect=w/h2;cam.updateProjectionMatrix()}
   function frame(dt){
-    if(!ready||!on)return;beatN++;clock+=dt;const still=act().frame(dt),keys=input;if(still){input={};const k=Math.exp(-dt*5);me.vx*=k;me.vz*=k}let left=dt*Tricks.slow;while(left>.0001){const d=min(left,1/40);drive(d);left-=d}
-    U_.time.value=clock;light(me.x,me.z,dt);crowd(dt);me.wheel=me.drift?clamp(-me.drift.dir*me.drift.beta*1.2,-1,1):me.steer;pose(me.car,me,dt);me.pitch0=me.car.pitch;Tricks.frame(dt,me);Ribbon.island(me,view!=2&&Save.gear.trail,dt,T,scene);for(const p of pals.values())if(p.car)Ribbon.island(p,!p.fresh&&!p.ghost&&Net.who(p.id)?.gear?.trail,dt,T,scene);Season.drove(abs(me.v)*dt);me.car.fire.visible=me.burn;if(me.burn)me.car.fire.scale.set(1,1+random()*.9,1);me.car.m.uniforms.stop.value=input.brake?1:0;me.car.group.visible=view!=2;input=keys;
-    plan();if(queue.length)work(ECO>1?2:4);coinage();film(dt);
+    if(!ready||!on)return;beatN++;clock+=dt;const still=act().frame(dt)||posed,keys=input;if(still){input={};const k=Math.exp(-dt*5);me.vx*=k;me.vz*=k}let left=dt*Tricks.slow;while(left>.0001){const d=min(left,1/40);drive(d);left-=d}
+    U_.time.value=clock;light(me.x,me.z,dt);crowd(dt);me.wheel=me.drift?clamp(-me.drift.dir*me.drift.beta*1.2,-1,1):me.steer;pose(me.car,me,dt);me.pitch0=me.car.pitch;Tricks.frame(dt,me);Ribbon.island(me,view!=2&&Save.gear.trail,dt,T,scene);for(const p of pals.values())if(p.car)Ribbon.island(p,!p.fresh&&!p.ghost&&Net.who(p.id)?.gear?.trail,dt,T,scene);Season.drove(abs(me.v)*dt);me.car.fire.visible=me.burn;if(me.burn)me.car.fire.scale.set(1,1+random()*.9,1);me.car.m.uniforms.stop.value=input.brake?1:0;me.car.group.visible=view!=2||!!posed;input=keys;
+    plan();if(queue.length)work(ECO>1?2:4);coinage();film(dt);Holiday.island(inside,dt,cam);
     U_.eye.value.copy(cam.position);sea.position.set(cam.position.x,SEA,cam.position.z);U_.lampP.value.set(me.x-sin(me.yaw)*1.5,me.y+.8,me.z-cos(me.yaw)*1.5);U_.lampD.value.set(-sin(me.yaw),-.03,-cos(me.yaw)).normalize();
     ren.render(scene,cam);
     if(beatN%4==0){put('ikm',String(pace(abs(me.v))));const f=box.querySelector('.nos');if(f)f.style.setProperty('--n',me.nos.toFixed(2))}
     if(beatN%6==0)minimap();
     if(beatN%20==0){const w=regionAt(me.x,me.z);if(w!=place){place=w;if(act().on)return;const e=$('iplace');e.textContent=WORLDS[w].name;e.classList.remove('on');void e.offsetWidth;e.classList.add('on')}}
   }
-  function sing(){if(!ready||!me)return;const r0=Save.set.radio;Sound.play(r0==='road'||!STATIONS[r0]?max(0,place):r0);Sound.tense(act().tense());Sound.drive({v:abs(me.v),max:D.top+D.boost*.8,snd:MINE.snd,ev:MINE.ev,burn:me.burn,push:!!(input.gas||input.nos),idle:abs(me.v)<1.5,rev:input.gas?.5:.05,rain:0,skid:me.skid,siren:act().siren(),heli:false})}
+  function sing(){if(!ready||!me)return;Sound.play(tuned(Save.set.radio,max(0,place)));Sound.tense(act().tense());Sound.drive({v:abs(me.v),max:D.top+D.boost*.8,snd:MINE.snd,ev:MINE.ev,burn:me.burn,push:!!(input.gas||input.nos),idle:abs(me.v)<1.5,rev:input.gas?.5:.05,rain:0,skid:me.skid,siren:act().siren(),heli:false})}
   const where=()=>ready&&me?[me.x,me.z,Math.atan2(sin(me.yaw),cos(me.yaw)),me.vx*Tricks.slow,me.vz*Tricks.slow,(me.burn?1:0)+(input.brake?2:0)+(me.air?4:0)+(me.drift?8:0),me.wheel??me.steer,me.y]:null;
   /* for games that are played on the island */
   const spot=id=>!ready?null:id==Net.me?[me.x,me.z]:(p=>p&&p.car&&!p.fresh?[p.x,p.z]:null)(pals.get(id));
@@ -535,8 +537,9 @@ if(k==6.){b=mix(b,patC*a.z,texture2D(patM,onCar(q,normalize(qn),patS)).r*patK);k
   /* a word above somebody's car */
   function speech(id,t){const p=pals.get(id);if(!p?.car)return;if(p.say){p.car.group.remove(p.say.s);p.say=null}const c=document.createElement('canvas');c.width=384;c.height=96;const q=c.getContext('2d');q.font='900 44px Overpass,sans-serif';const w=min(376,q.measureText(t).width+52);q.fillStyle='#ffcb05';q.beginPath();q.roundRect(192-w/2,8,w,66,18);q.fill();q.beginPath();q.moveTo(176,72);q.lineTo(208,72);q.lineTo(192,92);q.fill();q.fillStyle='#14171c';q.textAlign='center';q.textBaseline='middle';q.fillText(t,192,45,w-30);const s=new T.Sprite(new T.SpriteMaterial({map:new T.CanvasTexture(c),transparent:true,depthTest:false,depthWrite:false,sizeAttenuation:false}));s.renderOrder=21;s.center.set(.5,-.55);s.position.y=p.car.c.H+1.1;p.car.group.add(s);p.say={s,t:clock+3}}
   const inside={shake(v){shakeT=max(shakeT,v)},get T(){return T},get scene(){return scene},get me(){return me},get pals(){return pals},get box(){return box},get bright(){const a=U_.amb.value;return(a.x+a.y+a.z)/3},get clock(){return clock},Shape,surface,floorAt,toRoad,roads,land(x,z,yaw){place1(x,z,yaw);me.skid=me.burn=false;look.yaw=yaw;moodSet=false;menuOpen=false;menu();plan(true);work(60)}};
+  const photo={canvas:()=>canvas,render(){film(0);ren.render(scene,cam);return canvas},set(o){if(o&&!posed)me.vx=me.vz=me.v=0;posed=o;input={};box?.classList.toggle('posing',!!o);if(!o&&me)look.yaw=me.yaw},world:()=>max(0,regionAt(me.x,me.z))};
   const KEYS={ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',ArrowDown:'brake',KeyS:'brake',ArrowUp:'gas',KeyW:'gas',Space:'nos',KeyH:'horn'};
-  addEventListener('keydown',e=>{if(U.view!='open')return;if(e.code=='Escape'&&!e.repeat){menuOpen=!menuOpen;menu();return}if(e.code=='KeyC'&&!e.repeat)view=(view+1)%VIEWS.length;const k=KEYS[e.code];if(k){if(k=='horn'){if(!e.repeat){Net.honk();Sound.honk(Save.gear.horn)}}else input[k]=true;e.preventDefault()}});
+  addEventListener('keydown',e=>{if(U.view!='open'||posed)return;if(e.code=='Escape'&&!e.repeat){menuOpen=!menuOpen;menu();return}if(e.code=='KeyC'&&!e.repeat)view=(view+1)%VIEWS.length;const k=KEYS[e.code];if(k){if(k=='horn'){if(!e.repeat){Net.honk();Sound.honk(Save.gear.horn)}}else input[k]=true;e.preventDefault()}});
   addEventListener('keyup',e=>{const k=KEYS[e.code];if(k)input[k]=false});addEventListener('blur',()=>{input={}});
-  return {enter,leave,frame,size,people,speech,get busy(){return act().on},note,honked,where,sing,spot,redress,inside,get on(){return on},get ready(){return ready},test:{height,wild,regionAt,roads,survey,go:(x,z,y)=>{place1(x,z,y);look.yaw=y;moodSet=false;plan(true);while(work(50));},get me(){return me},get input(){return input},pieces,get ren(){return ren}}};
+  return {enter,leave,frame,size,people,speech,get busy(){return act().on},note,honked,where,sing,spot,redress,inside,photo,get on(){return on},get ready(){return ready},test:{height,wild,regionAt,roads,survey,go:(x,z,y)=>{place1(x,z,y);look.yaw=y;moodSet=false;plan(true);while(work(50));},get me(){return me},get input(){return input},pieces,get ren(){return ren}}};
 })();

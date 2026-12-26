@@ -236,6 +236,14 @@ const Studio=(()=>{
     pc.projectionMatrix.makePerspective(-BOX.w*k,BOX.w*k,(BOX.hi-o.y)*k,(BOX.lo-o.y)*k,near,60);pc.position.set(0,o.y,o.back+o.L/2);
     const s=snap(n,m,pc,mood,-(i/STEPS)*RANGE);a.set(i,s);return s;
   }
+  /* the car this very moment, turned and leaning any way: for crashes and photos. One canvas is used over and over */
+  let liveCv=null;const livePc=()=>livePc.c||(livePc.c=new T.PerspectiveCamera());
+  function live(o){
+    if(!ok)return null;setCar(o.c,o.cfg);const B=o.box,n=Math.min(o.most,Math.ceil(B.w*2*o.scale/32)*32),m=Math.round(n*(B.hi-B.lo)/(B.w*2)),near=.4,k=near/o.back,pc=livePc();
+    pc.projectionMatrix.makePerspective(-B.w*k,B.w*k,(B.hi-o.y)*k,(B.lo-o.y)*k,near,60);pc.projectionMatrixInverse.copy(pc.projectionMatrix).invert();pc.position.set(0,o.y,o.back+o.c.L/2);pc.updateMatrixWorld();
+    ren.setPixelRatio(1);if(cv.width!=n||cv.height!=m)ren.setSize(n,m,false);size=[0,0,0];light(o.mood);const g=glow.visible,s=shadow.visible;shadow.visible=glow.visible=false;holder.position.set(0,0,0);holder.rotation.set(0,-o.yaw,o.roll);holder.updateMatrixWorld(true);ren.render(scene,pc);holder.rotation.set(0,0,0);shadow.visible=s;glow.visible=g;
+    if(!liveCv)liveCv=document.createElement('canvas');if(liveCv.width!=n||liveCv.height!=m){liveCv.width=n;liveCv.height=m}const q=liveCv.getContext('2d');q.globalCompositeOperation='copy';q.drawImage(cv,0,0);return liveCv;
+  }
   /* the view over your own bonnet, matching the road below the horizon */
   function hood(mood){
     const o=film;if(!ok||!o||!o.hood)return null;const a=album(mood);if(a.has(0))return a.get(0);
@@ -264,5 +272,5 @@ const Studio=(()=>{
     node.addEventListener('pointermove',e=>{if(!spin.drag)return;const d=(e.clientX-x)*.011;spin.a-=d;spin.v=-d*22;x=e.clientX;y=e.clientY;spin.idle=0});
     for(const t of['pointerup','pointercancel'])node.addEventListener(t,()=>{spin.drag=false;spin.idle=0;spin.v=lim(spin.v,-3,3)});
   }
-  return {init,shape,setCar,tick:tick0,park,enter,thumb,hasThumb,prepare,shot,flat,hood,bakeNext,drag,spin,BOX,light,get ok(){return ok}};
+  return {init,shape,setCar,tick:tick0,park,enter,thumb,hasThumb,prepare,shot,live,flat,hood,bakeNext,drag,spin,BOX,light,get ok(){return ok}};
 })();

@@ -63,7 +63,7 @@ function homePage(){
   return [h('div',{class:'go'},h('button',{id:'play',class:'dir y',onclick:press(()=>start(Lesson.wanted()?{mode:'lesson'}:undefined))},h('i',{class:'face'}),h('span',{},h('b',{},'Drive'),h('small',{},WORLDS[w].name),h('small',{class:'num'},clockText(HOUR[w])+(best?`. ${best}`:'')))),h('button',{class:'sign g mode','aria-label':`Mode: ${m.name}. Change mode or place`,onclick:press(()=>go('modes'))},picto(m.icon),h('span',{},m.name))),
     h('div',{class:'two'},h('button',{class:'sign g crew',onclick:press(()=>go('room'))},picto('friends'),h('b',{},Net.on?`Room ${Net.code}`:'Friends'),h('span',{},Net.on?`${Net.list.length} in the room`:Social.asks?`${Social.asks} new request${Social.asks==1?'':'s'}`:Social.online?h('b',{class:'live'},`${Social.online} online`):'Play together')),
       h('button',{class:'sign y crew',onclick:press(()=>Room.solo())},picto('globe'),h('b',{},'Island'),h('span',{},Save.tr.length?`${Save.tr.length} of 50 found`:'Drive freely'))),
-    h('nav',{class:'services'},s('garage','garage','Garage'),s('market','market','Market'),s('missions','missions','Missions'),s('daily','daily','Daily',giftReady()?'Gift':Wheel.ready?'Spin':Season.ready>0?'Reward':null),s('rivals','rivals','Rivals',beaten&&beaten<RIVALS.length?`${beaten}/${RIVALS.length}`:null),s('board','board','Leaders'))];
+    h('nav',{class:'services'},s('garage','garage','Garage'),s('market','market','Market'),s('missions','missions','Missions'),s('daily','daily','Daily',giftReady()||Holiday.ready?'Gift':Wheel.ready?'Spin':Season.ready>0?'Reward':null),s('rivals','rivals','Rivals',beaten&&beaten<RIVALS.length?`${beaten}/${RIVALS.length}`:null),s('board','board','Leaders'))];
 }
 function swapCar(d){queueMicrotask(()=>Net.refresh());const own=CARS.filter(k=>Save.own[k.id]),i=own.findIndex(k=>k.id==Save.cur);Save.cur=own[(i+d+own.length)%own.length].id;Sound.tap();keep(1);paint()}
 
@@ -179,11 +179,11 @@ function licencePage(){
 /* ---------- daily: a punch card, and today's diversion ---------- */
 const DAYTABS=[['today','Today'],['wheel','Wheel'],['season','Season']];
 function dailyPage(c){
-  const t=U.day||'today';return [h('div',{class:'tabs2 three',role:'tablist'},DAYTABS.map(([k,n])=>h('button',{role:'tab',class:k==t?'on':'','aria-selected':String(k==t),onclick:press(()=>{U.day=k;paint()})},n,(k=='today'?giftReady():k=='wheel'?Wheel.ready:Season.ready>0)?h('i',{class:'new','aria-label':'Something to collect'}):null))),...(t=='wheel'?Wheel.page():t=='season'?Season.page():todayPage(c))];
+  const t=U.day||'today';return [h('div',{class:'tabs2 three',role:'tablist'},DAYTABS.map(([k,n])=>h('button',{role:'tab',class:k==t?'on':'','aria-selected':String(k==t),onclick:press(()=>{U.day=k;paint()})},n,(k=='today'?giftReady()||Holiday.ready:k=='wheel'?Wheel.ready:Season.ready>0)?h('i',{class:'new','aria-label':'Something to collect'}):null))),...(t=='wheel'?Wheel.page():t=='season'?Season.page():todayPage(c))];
 }
 function todayPage(c){
   const ready=giftReady(),n=Math.max(1,giftDay()),at=(n-1)%7,q=challenge(),sky=q.world==HARBOUR&&(q.sky=='clear'||q.sky=='fog')?'rain':q.sky,wic=q.world==DESERT&&sky=='storm'?'sand':q.world==SNOW&&(sky=='rain'||sky=='storm')?'snow':sky;
-  return [h('div',{class:'body'},Goals.card(),h('section',{class:'sign o divert'},h('h2',{},q.text),h('ul',{class:'facts'},[['cars',`${c.brand} ${c.name}`],['w'+q.world,WORLDS[q.world].name],[wic,skyName(q.world,sky)]].map(([i,t])=>h('li',{},picto(i),t))),
+  return [h('div',{class:'body'},Holiday.card(),Goals.card(),h('section',{class:'sign o divert'},h('h2',{},q.text),h('ul',{class:'facts'},[['cars',`${c.brand} ${c.name}`],['w'+q.world,WORLDS[q.world].name],[wic,skyName(q.world,sky)]].map(([i,t])=>h('li',{},picto(i),t))),
       h('p',{},q.done?'You reached today’s goal. You can still improve your score.':['Pays ',coin(),` ${num(q.coins)} and ${q.xp} XP. The car is on loan. Try as often as you like.`]),Save.dl.day==today()&&Save.dl.best?h('p',{class:'num'},`Your best today: ${num(Save.dl.best)} points`):null),
     h('section',{class:'ticket'},h('h3',{},ready?`Day ${n}: your coins are ready`:`Day ${n} is punched. Come back tomorrow`),h('div',{class:'punch'},GIFTS.map((g2,i)=>h('div',{class:i<at||!ready&&i==at?'got':i==at?'now':''},String(i+1),coin(),h('b',{},num(g2))))),
       ready&&h('button',{class:'cta',onclick:()=>{const got=claimGift();paint();cheer(`${num(got)} coins added`);Sound.cash()}},'Collect ',coin(),num(GIFTS[at])))),
@@ -274,14 +274,15 @@ async function setSteer(v){
 /* the radio plays while you choose, and goes quiet again when you leave */
 let preview=null,quiet=0;const stopPreview=()=>{preview=null;clearTimeout(quiet)};
 function radio(){
-  const s=Save.set,road=s.radio==='road'||STATIONS[s.radio]==null,here=mode=='pause'&&G?worldAt(G.z):startWorld(),w=road?here:s.radio,f=STATIONS[w],X=v=>(v-86.5)/23,list=['road',...ORDER],cur=road?0:list.indexOf(w);
-  const set=v=>{s.radio=v;store();const n=v=='road'?here:v;preview=n;clearTimeout(quiet);quiet=setTimeout(()=>preview=null,14000);paint()};
+  const s=Save.set,mix=s.radio==='mix',road=mix||STATIONS[s.radio]==null,here=mode=='pause'&&G?worldAt(G.z):startWorld(),w=road?here:s.radio,X=v=>(v-86.5)/23,w0=mix?tuned('mix'):here,f=STATIONS[road?w0:w],list=['road',...Object.keys(STATIONS).sort((a,b)=>STATIONS[a][0]-STATIONS[b][0]).map(k=>+k==k?+k:k),'mix'],cur=list.indexOf(mix?'mix':road?'road':w);
+  const set=v=>{s.radio=v;store();const n=tuned(v,here);preview=n;clearTimeout(quiet);quiet=setTimeout(()=>preview=null,14000);paint()};
   let marks='';for(let v=87;v<=109;v+=.5)marks+=`<path d="M${(4+92*X(v))*3} ${v%1?56:v%4==0?46:51}V66" stroke="#e8c98a" stroke-width="${v%4==0?1.6:1}" opacity="${v%4==0?.95:.5}"/>`;
   const dial=h('div',{class:'dial',style:`--p:${X(f[0])}`});dial.innerHTML=`<svg viewBox="0 0 300 66" preserveAspectRatio="none" aria-hidden="true">${marks}</svg>`;
   for(const v of[88,92,96,100,104,108])dial.append(h('span',{style:`position:absolute;top:24px;left:${4+92*X(v)}%;transform:translateX(-50%);font-size:14px;font-weight:700;color:#e8c98a`},String(v)));
   for(const q of ORDER){const e=EIGHT.find(e=>e[0]==q);dial.append(h('span',{style:`position:absolute;top:6px;left:${4+92*X(STATIONS[q][0])}%;width:9px;height:13px;margin-left:-4.500px;border-radius:2px;background:${e[1]}`}))}
+  for(const q of EXTRA)dial.append(h('span',{style:`position:absolute;top:8px;left:${4+92*X(STATIONS[q][0])}%;width:9px;height:9px;margin-left:-4.500px;border-radius:50%;background:#f5e6c8`}));
   dial.append(h('i'));
-  return h('div',{class:'radio'},dial,h('div',{class:'tune'},h('button',{class:'sq','aria-label':'Previous station',onclick:()=>set(list[(cur-1+list.length)%list.length])},picto('go')),h('div',{'aria-live':'polite'},h('b',{},road?'Follow the road':`${f[1]} ${f[0].toFixed(1)}`),h('span',{},road?`Now: ${f[1]} ${f[0].toFixed(1)}`:`From the ${WORLDS[w].name.toLowerCase()}`)),h('button',{class:'sq','aria-label':'Next station',onclick:()=>set(list[(cur+1)%list.length])},picto('go'))));
+  return h('div',{class:'radio'},dial,h('div',{class:'tune'},h('button',{class:'sq','aria-label':'Previous station',onclick:()=>set(list[(cur-1+list.length)%list.length])},picto('go')),h('div',{'aria-live':'polite'},h('b',{},mix?'Mix':road?'Follow the road':`${f[1]} ${f[0].toFixed(1)}`),h('span',{},road?`Now: ${f[1]} ${f[0].toFixed(1)}`:f[2]||`From the ${WORLDS[w].name.toLowerCase()}`)),h('button',{class:'sq','aria-label':'Next station',onclick:()=>set(list[(cur+1)%list.length])},picto('go'))));
 }
 /* real pictures of your car on the road, one from each camera */
 const camPics={key:'',done:{}};
@@ -299,7 +300,7 @@ function settingsPage(){
     h('section',{},h('h3',{},'Camera'),trio(Object.entries(CAMS).map(([k,c])=>[k,c.name]),s.cam,v=>{s.cam=v;store();paint()},camPic)),
     h('section',{},h('h3',{},'Radio'),radio(),slider('music','music','Music volume','music',0,1,.05,pct,()=>Sound.levels()),slider('sfx','sound','Engine and effects','sfx',0,1,.05,pct,()=>Sound.levels())),
     h('section',{},h('h3',{},'Speedometer'),h('div',{class:'limits'},[['km','km/h'],['mi','mph']].map(([v,t])=>h('button',{class:s.unit==v?'on':'','aria-pressed':String(s.unit==v),onclick:press(()=>{s.unit=v;store();paint()})},h('i',{},t))))),
-    h('section',{},h('h3',{},'Feel'),flip('shake','Camera shake','When you crash or trade paint','shake'),flip('buzz','Vibration','On phones that support it','buzz',()=>buzz(60))),
+    h('section',{},h('h3',{},'Feel'),flip('shake','Camera shake','When you crash or trade paint','shake'),flip('buzz','Vibration','On phones that support it','buzz',()=>buzz(60)),flip('again','Crash replay','Your last crash again, in slow motion','replay'),flip('star','Holiday looks','Snow at Christmas, pumpkins at Halloween','holi',()=>{Holiday.dress();U.dirty=3})),
     h('section',{},h('h3',{},'Graphics'),h('div',{class:'seg'},[['low','Low'],['medium','Medium'],['high','High'],['ultra','Ultra']].map(([v,t])=>h('button',{class:s.gfx==v?'on':'','aria-pressed':String(s.gfx==v),onclick:press(()=>{s.gfx=v;store();setGraphics();paint()})},t))),h('p',{class:'dim note'},{low:'Smoothest. Nearly as sharp, with fewer effects.',medium:'Balanced. Right for most phones.',high:'Sharper, with every effect.',ultra:'As sharp as your screen can show. For fast phones.'}[s.gfx])),h('section',{},codeLink(),mode=='pause'?null:lessonLink()),Account.settings())];
 }
 

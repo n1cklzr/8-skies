@@ -32,7 +32,7 @@ function begin(run={}){
   if(Save.miss.some(m=>m.done))freshMissions();
   MINE=daily?CAR[daily.car]:myCar();FIT=daily?newCfg(MINE):myCfg();D=driveOf(MINE,FIT);
   forget();buildRoute(daily||crew||rv?.wins?ORDER:openWorlds());const w=daily?daily.world:crew?RUN.world:rv?rv.world:RUN.world>=0&&worldOpen(RUN.world)?RUN.world:startWorld();
-  G=fresh();G.z=G.z0=worldStart(w);G.lives=M.lives;cars=[];coins=[];things=[];sparks=[];shake=flash=0;ROAD.two=RUN.mode=='twoway';ROAD.marks.clear();
+  G=fresh();G.z=G.z0=worldStart(w);G.lives=M.lives;cars=[];coins=[];things=[];sparks=[];shake=flash=0;Smash.start();ROAD.two=RUN.mode=='twoway';ROAD.marks.clear();
   wx.kind=daily?daily.sky:'clear';wx.flash=wx.boom=0;weather(0,w);G.nextWx=daily||crew?1e9:G.z+650+random()*600;
   G.nextCoins=G.z+110;G.nextPow=G.z+(rv?700:380)+random()*150;G.nextBlock=1e9;
   if(M.ready)G.count=3.3;else G.v=D.top*.62;
@@ -234,6 +234,7 @@ function rival(dt){
 
 /* ================= MOVING EVERYTHING ================= */
 function update(raw){
+  Smash.record();
   if(G.count>0){const n=Math.ceil(G.count);G.count-=raw;CLOCK+=raw;if(Math.ceil(G.count)!=n)Sound.count(G.count<=0);if(G.count<=0)move(raw);return}
   for(const k in G.pow)if(G.pow[k]>0)G.pow[k]=max(0,G.pow[k]-raw);
   const slow=G.pow.slow>0,dt=raw*(slow?.5:1),side=raw*(slow?.8:1),z0=G.z,M=rules(),tun=inTunnel(G.z),w=worldAt(G.z);
@@ -327,15 +328,15 @@ const made=k=>G.log[k]?.n||0;
 function goalNow(){return {coins:G.coins,km:floor(far()/100)/10,needle:made('needle'),close:made('close')+made('razor')+made('truck'),dodge:made('dodge'),escape:G.escapes,mult:G.topMulti}[RUN.daily.goal.ev]}
 function move(dt){
   sparks=sparks.filter(p=>(p.t-=dt)>0);for(const p of sparks){p.x+=p.vx*dt;p.y=max(0,p.y+p.vy*dt);p.vy-=14*dt;p.z+=p.vz*dt}
-  shake=max(0,shake-dt*2.2);
+  Smash.tick(dt);shake=max(0,shake-dt*2.2);
 }
 function crash(c){
-  if(G.safe)return;const d=G.x<c.x?-1:1,M=rules();c.hit=true;if(c.v){c.v*=c.on?.2:1;c.now=max(0,c.now)+9}
+  if(G.safe)return;const d=G.x<c.x?-1:1,M=rules(),v0=G.v;c.hit=true;if(c.v){c.v*=c.on?.2:1;c.now=max(0,c.now)+9}
   if(RUN.mode=='relax'||Lesson.on){G.safe=.7;G.v=max(14,G.v*.62);G.push=d*5;Sound.thud();burst((G.x+c.x)/2,.7,G.z+3,6);feed('Bump',0,0,0,'crash');return}
   if(G.pow.shield>0){G.pow.shield=0;G.safe=1.3;G.push=d*4;G.v*=.85;Sound.thud();burst(G.x,1,G.z+3,18,'#78cdff');jolt(.5);feed('Shield saved you',0,1,0,'shield');return}
   G.safe=1.8;G.chain=0;G.hitKm=true;jolt(1);G.v=c.on?5:max(8,max(0,c.now-9)*.6);G.x=clamp(G.x+d*.7,-7,7);swipe.to=G.x;
-  burst((G.x+c.x)/2,.7,G.z+3,24);Sound.crash();buzz(120)
-  if(M.lives){G.lives--;if(G.lives<=0)finish('wrecked');else feed(G.lives==1?'Crash! Last car':'Crash!',0,1,1,'crash')}else feed('Crash!',0,1,1,'crash');
+  burst((G.x+c.x)/2,.7,G.z+3,24);Smash.hit(c,d,v0);Sound.crash();buzz(120);
+  if(M.lives){G.lives--;if(G.lives<=0){G.wreck={c,d,v:v0,after:G.v,now:c.now||0};G.spin=Smash.whirl(d,v0);finish('wrecked')}else feed(G.lives==1?'Crash! Last car':'Crash!',0,1,1,'crash')}else feed('Crash!',0,1,1,'crash');
 }
 
 /* ================= THE END OF A RUN ================= */
@@ -360,7 +361,7 @@ function finish(why){
   if(why=='lost')line=`Beaten by ${max(1,round(G.riv.z+G.riv.l-G.z-D.l))} metres. ${RUN.row?`Back to 0 of ${RUN.foe.wins} in a row.`:'Tune your car and try again.'}`;
   if(why=='won'||why=='time'&&record)Sound.good();else Sound.bad();Goals.check();
   Save.st.runs=(Save.st.runs||0)+1;Save.st.top=max(Save.st.top||0,round(G.v*KMH));const got=addXp(xp);bank();postScore();
-  setTimeout(()=>results({title,line,lost,prize,got}),why=='won'||why=='lost'?1300:900);
+  Smash.end(why,()=>results({title,line,lost,prize,got}));
 }
 /* everybody's time is counted from their own green light, so a slow connection costs nobody a place */
 function finishFriends(why){
@@ -410,6 +411,7 @@ function pausePage(){
   $('card').replaceChildren(h('div',{class:'parked'},h('div',{class:'sq'},picto('parked')),h('div',{},h('h2',{id:'ttl'},'Parked'),h('p',{},`${WORLDS[worldAt(G.z)].name}, ${clockText(hourAt(G.z))}. `,G.pals?'The race goes on without you!':G.star?`The police are after you: ${num(G.hot)} coins at risk.`:`${num(G.coins)} coins so far.`))),
     h('div',{class:'stack'},h('button',{class:'cta',id:'again',onclick:press(resume)},picto('up'),'Drive on'),
       h('div',{class:'pair'},h('button',{class:'cta quiet',id:'cams',onclick:press(()=>{nextView();pausePage()})},picto('camera'),CAM.name),h('button',{class:'cta quiet',id:'opts',onclick:press(()=>{$('panel').hidden=true;$('hud').hidden=true;go('settings')})},picto('settings'),'Settings')),
+      G.pals||lite?null:h('button',{class:'cta quiet',onclick:press(()=>Photo.open('race',()=>{show('pause');pausePage()}))},picto('photo'),'Photo mode'),
       h('button',{class:'cta quiet',id:'quit',onclick:press(()=>G.pals?Room.back():toMenu())},picto('exit'),G.pals?'Leave this race':'End this run')));
 }
 function pause(){if(mode!='play')return;store();show('pause');pausePage()}
@@ -526,8 +528,8 @@ let refilm=0;addEventListener('resize',()=>{if(U.view=='open')Island.size();else
 /* ================= THE LOOP ================= */
 function sing(){
   if(U.view=='open'){Island.sing();return}
-  const race=U.view=='race'&&(mode=='play'||mode=='over'||mode=='done'||mode=='pause');
-  const r0=Save.set.radio;Sound.play(preview??(race?(r0==='road'||!STATIONS[r0]?worldAt(G.z):r0):'menu'));Sound.tense(race&&mode=='play'?(G.star?.5+.1*G.star:G.riv||G.pals?.6:0):0);
+  const race=U.view=='race'&&(mode=='play'||mode=='over'||mode=='replay'||mode=='done'||mode=='pause');
+  Sound.play(preview??(race?tuned(Save.set.radio,worldAt(G.z)):Holiday.tune));Sound.tense(race&&mode=='play'?(G.star?.5+.1*G.star:G.riv||G.pals?.6:0):0);
   Sound.drive(mode=='play'?{v:G.v,max:D.top+D.boost*.8,snd:MINE.snd,ev:MINE.ev,burn:G.burn,push:!G.braking,idle:G.count>0,rev:keys.nos?.9:.35+.35*sin(CLOCK*5),rain:inTunnel(G.z)||S?.snow>.5?0:wx.rain,skid:G.skid||abs(G.x)>7.25,siren:G.star&&G.near<150?clamp(1.05-G.near/110,.12,1):0,heli:!!G.heli}:null);
 }
 /* works out the shapes of the traffic while you are still in the menus, so none has to be made in the middle of a race */
@@ -542,12 +544,13 @@ function frame(t){
   else if(mode=='play')update(dt);
   else if((mode=='pause'||mode=='done')&&G?.pals&&U.view=='race'){crewCars(dt);dirty=mode=='done'?false:dirty}
   else if(mode=='over'){if(G.pals)crewCars(dt);G.v*=1-dt*2;G.z+=G.v*dt;CLOCK+=dt;move(dt);for(const c of cars)c.z+=(c.now||0)*dt}
+  else if(mode=='replay')Smash.roll(dt);
   if(U.view!='race'){
     if(spare%8==4)modelNext();
     const staged=STAGED.includes(U.view);if(!Studio.spin.drag&&++spare%3==0&&!thumbNext())shootCams();      /* pictures first, so the parked car is always drawn last */
     if(staged){CLOCK+=dt;idle+=dt;if(U.dirty||idle>(calm?9:lite?.12:.05)){drawSet(U.dirty?0:idle);idle=0;if(U.dirty)U.dirty--}Studio.tick(dt)}
   }
-  else if(mode=='play'||mode=='over'||dirty){draw(dt);if(printed){snapshot(printed);printed=''}beats++;Track.prepare(ECO>2?1.5:2.5);if(lite&&beats%3||!Studio.bakeNext(moodsAhead(G.z)))Sky.work(skiesAhead(G.z),lite?3:4);if(dirty||mode!='play'||beats%(ECO>1?4:2)==0)hud();dirty=false}
+  else if(mode=='play'||mode=='over'||mode=='replay'||dirty){draw(dt);if(printed){snapshot(printed);printed=''}beats++;Track.prepare(ECO>2?1.5:2.5);if(lite&&beats%3||!Studio.bakeNext(moodsAhead(G.z)))Sky.work(skiesAhead(G.z),lite?3:4);if(dirty||mode!='play'||beats%(ECO>1?4:2)==0)hud();dirty=false}
   sing();
   requestAnimationFrame(frame);
 }
