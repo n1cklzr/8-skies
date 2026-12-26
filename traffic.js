@@ -58,7 +58,9 @@ const Traffic=(()=>{
   const seen=(x,z)=>{const m=W().me,sn=-Math.sin(m.yaw),cs=-Math.cos(m.yaw);return (x-m.x)*sn+(z-m.z)*cs>-25};
   function drive(q,dt,t,me,pals){
     q.far=Math.hypot(q.x-me.x,q.z-me.z);
-    if(q.hit){const h2=q.hit;h2.t+=dt;q.x+=h2.x*dt;q.z+=h2.z*dt;q.yaw+=h2.w*dt;const v=Math.hypot(h2.x,h2.z),k=Math.max(0,v-(q.m>5?16:9)*dt)/(v||1);h2.x*=k;h2.z*=k;h2.w*=Math.exp(-dt*(v>2?1.2:5));q.y+=(W().floorAt(q.x,q.z).y-q.y)*Math.min(1,dt*12);q.hop=Math.max(0,q.hop-dt*3);q.now=0;
+    if(q.hit){const h2=q.hit;h2.t+=dt;q.push-=dt;q.x+=h2.x*dt;q.z+=h2.z*dt;q.yaw+=h2.w*dt;const v=Math.hypot(h2.x,h2.z),k=Math.max(0,v-(q.push>0?q.m>5?7:2.5:q.m>5?16:9)*dt)/(v||1);h2.x*=k;h2.z*=k;h2.w*=Math.exp(-dt*(v>2?1.2:5));q.y+=(W().floorAt(q.x,q.z).y-q.y)*Math.min(1,dt*12);q.hop=Math.max(0,q.hop-dt*3);q.now=0;
+      /* only a bump: after a moment the driver finds the lane again and goes on */
+      if(h2.t>2.6&&v<.4){const o=spot(q.l,q.u),u=wrap(q.u-(q.x-o.x)*Math.sin(o.yaw)-(q.z-o.z)*Math.cos(o.yaw),q.l.len),p=spot(q.l,u),w=Math.atan2(Math.sin(q.yaw-p.yaw),Math.cos(q.yaw-p.yaw));if(Math.hypot(q.x-p.x,q.z-p.z)<7&&Math.abs(w)<1.25){q.off={x:q.x-p.x,z:q.z-p.z,w,k:1};q.hit=null;q.u=u;q.now=0;return}}
       if(h2.t>9&&(q.far>170||!seen(q.x,q.z)&&q.far>60)||h2.t>45)active.delete(q.id);return}
     const l=q.l,want=due(l,q.c,t);let lag=want-q.u;if(lag<-l.len/2)lag+=l.len;if(lag>l.len/2)lag-=l.len;
     if(lag>260&&(q.far>150||!seen(q.x,q.z))){active.delete(q.id);return}
@@ -71,7 +73,7 @@ const Traffic=(()=>{
     const gap=who===me?11:2.4,go=room<gap?0:room<reach+gap?Math.max(0,(room-gap)*.85):lag>1?l.v*1.28:l.v;q.now+=clamp(go-q.now,-17*dt,5*dt);
     if(who&&q.now<1.5){q.cross+=dt;if((who===me||who.id!=null&&who.car)&&q.cross>1.3&&q.far<60){q.cross=-2-Math.random()*3;Sound.honk(q.horn,clamp(.75-q.far/90,.1,.6))}}else q.cross=Math.max(0,q.cross-dt);
     if(lag<=.6&&room>1e8&&Math.abs(q.now-l.v)<1.5){q.u=want;q.now=l.v}else q.u=wrap(q.u+q.now*dt,l.len);
-    const p=spot(l,q.u);q.x=p.x;q.y=p.y;q.z=p.z;q.yaw=p.yaw;q.up=p.up;q.hop=Math.max(0,q.hop-dt*3);
+    const p=spot(l,q.u);q.x=p.x;q.y=p.y;q.z=p.z;q.yaw=p.yaw;q.up=p.up;if(q.off){const o=q.off,e=o.k*o.k*(3-2*o.k);q.x+=o.x*e;q.z+=o.z*e;q.yaw+=o.w*e;if((o.k-=q.now*dt/16)<=0)q.off=null}q.hop=Math.max(0,q.hop-dt*3);
   }
   /* your car against the others. Both have weight: a small car flies, a bus hardly notices */
   function meet(nx,nz,me,dt){
@@ -83,8 +85,9 @@ const Traffic=(()=>{
         const side=ob<oa*.8,s=Math.sign(side?b:a)||1,n=side?[-cs*s,sn*s]:[sn*s,cs*s],d=side?ob:oa;nx+=n[0]*d;nz+=n[1]*d;res=[nx,nz];
         const vx=q.hit?q.hit.x:sn*q.now,vz=q.hit?q.hit.z:cs*q.now,v=(me.vx-vx)*n[0]+(me.vz-vz)*n[1];if(v>=0)break;
         const j=-v*1.3,m=q.m;me.vx+=n[0]*j*m/(1+m);me.vz+=n[1]*j*m/(1+m);
-        if(v<-4||q.hit){q.hit||={x:vx,z:vz,w:0,t:0};q.hit.x-=n[0]*j/(1+m);q.hit.z-=n[1]*j/(1+m);q.hit.w+=clamp((x*n[1]-z*n[0])*-v*.09/m,-3,3);q.hit.t=Math.min(q.hit.t,2);q.hop=Math.min(1,-v/22)}
-        else q.now=Math.max(0,q.now+v*.5);
+        if(v<-4||q.hit){q.off=null;q.hit||={x:vx,z:vz,w:0,t:0};q.hit.x-=n[0]*j/(1+m);q.hit.z-=n[1]*j/(1+m);q.hit.w+=clamp((x*n[1]-z*n[0])*-v*.09/m,-3,3);if(v<-2)q.hit.t=Math.min(q.hit.t,2);q.hop=Math.min(1,-v/22)}
+        else q.now=Math.max(0,q.now+(n[0]*sn+n[1]*cs)*v*.5);      /* a push from behind helps it along, one from the front stops it */
+        q.push=.2;if(Math.abs(me.v)<7&&(q.hit||q.now<2))me.wall=[n[0],n[1],W().clock+.1];
         W().bang(v);if(v<-9&&q.far<30&&!(q.said>W().clock)){q.said=W().clock+4;setTimeout(()=>on&&Sound.honk(q.horn,.5),500)}
         break;
       }

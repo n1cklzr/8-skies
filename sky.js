@@ -240,11 +240,18 @@ const Sky=(()=>{
 
   /* ---------- small moving things ---------- */
   const at=(x,pan)=>-mg+pan+x*w;
-  function balloon(x,y,r,c,c2){
-    g.save();g.translate(x,y);g.beginPath();g.moveTo(-r*.2,r*1.36);g.bezierCurveTo(-r*.62,r*.86,-r,r*.5,-r,-.02*r);g.arc(0,0,r,PI,0);g.bezierCurveTo(r,r*.5,r*.62,r*.86,r*.2,r*1.36);g.closePath();g.fillStyle=c;g.fill();g.save();g.clip();
+  function bag(g,r,c,c2){
+    g.save();g.beginPath();g.moveTo(-r*.2,r*1.36);g.bezierCurveTo(-r*.62,r*.86,-r,r*.5,-r,-.02*r);g.arc(0,0,r,PI,0);g.bezierCurveTo(r,r*.5,r*.62,r*.86,r*.2,r*1.36);g.closePath();g.fillStyle=c;g.fill();g.save();g.clip();
     g.fillStyle=c2;for(const [a,b] of[[-.78,-.45],[-.16,.16],[.45,.78]]){g.beginPath();g.moveTo(0,-r);g.quadraticCurveTo(a*r*1.5,0,a*r*.3,r*1.4);g.lineTo(b*r*.3,r*1.4);g.quadraticCurveTo(b*r*1.5,0,0,-r);g.fill()}
     const v=g.createLinearGradient(-r,0,r,0);v.addColorStop(0,'rgba(255,255,255,.3)');v.addColorStop(.45,'rgba(255,255,255,0)');v.addColorStop(1,'rgba(40,20,50,.34)');g.fillStyle=v;g.fillRect(-r,-r,r*2,r*2.5);g.restore();
     g.strokeStyle='rgba(60,40,30,.8)';g.lineWidth=max(.5,r*.03);g.beginPath();for(const m of[-1,1]){g.moveTo(m*r*.19,r*1.36);g.lineTo(m*r*.15,r*1.66)}g.stroke();g.fillStyle='#7a4f30';g.fillRect(-r*.17,r*1.64,r*.34,r*.26);g.fillStyle='#5b3820';g.fillRect(-r*.17,r*1.64,r*.34,r*.06);g.restore();
+  }
+  /* painted once and then moved about as a picture: cutting its stripes out afresh every time was more work than the whole road */
+  const bags=new Map();
+  function balloon(x,y,r,c,c2){
+    const k=[c,round(r*8),sharp].join();let s=bags.get(k);
+    if(!s){const z=lim(sharp,1,3),p=paper((r*2+4)*z,(r*2.95+4)*z),q=p.getContext('2d');q.scale(z,z);q.translate(r+2,r+2);bag(q,r,c,c2);if(bags.size>11)bags.clear();bags.set(k,s={p,w:p.width/z,h:p.height/z})}
+    g.drawImage(s.p,x-r-2,y-r-2,s.w,s.h);
   }
   function flock(x,y,s,n,c){g.strokeStyle=c;g.lineWidth=max(.8,s*.16);g.lineCap='round';for(let k=0;k<n;k++){const a=(k%2?1:-1)*ceil_(k/2),X=x+a*s*2.3,Y=y+abs(a)*s*1.15,f=calm?.5:sin(CLOCK*6+k)*.5+.35;g.beginPath();g.moveTo(X-s,Y-f*s*.8);g.quadraticCurveTo(X-s*.4,Y-f*s*.5,X,Y);g.quadraticCurveTo(X+s*.4,Y-f*s*.5,X+s,Y-f*s*.8);g.stroke()}}
   const ceil_=Math.ceil;

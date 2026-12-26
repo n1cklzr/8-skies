@@ -14,7 +14,6 @@ c.hollow([(-.50,.435),(.50,.435),(.62,.185),(-.62,.185)],View('y+'),.09,'mesh','
 for i in range(6):c.tube([(-.46,.225+i*.036),(.46,.225+i*.036)],View('y+'),.009,'steel',.075,both=False,sides=4)
 c.hollow([(.69,.42),(.84,.46),(.83,.215),(.725,.20)],F,.06,'black','black',.015)
 c.tube([(-.20,.505),(.20,.505)],View('y+'),.004,'dark',-.001,both=False)
-rod([V((.40+math.cos(a)*.032,2.18+.0,.165+math.sin(a)*.032)) for a in [i/14*2*pi for i in range(14)]],.008,'accent',True)
 for q in([(.13,1.45),(.40,1.32),(.42,1.23),(.13,1.35)],):c.hollow(q,View('z+'),.03,'black','black',.02)
 # back: two glowing rings on each side in one dark panel
 c.lamp([(-.78,.785),(.78,.785),(.815,.70),(.78,.60),(-.78,.60),(-.815,.70)],B,.045,cover=True,wall='gloss',floor='black',r=.03,both=False,lit=False,glow='tail')

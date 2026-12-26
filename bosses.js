@@ -47,13 +47,13 @@ const Chiefs=(()=>{
     burst(c.x,1,c.z+2,22,'#53c8ff');jolt(.4);Sound.crash();draw();const left=b.q.hits-b.hits;if(left>0)feed(left==1?'Hit! One more':`Hit! ${left} more`,0,1,0,'bolt');else{c.dead=true;burst(c.x,.8,c.z+2,40);tally('cop');finish('won')}
   }
   function slip(t){t.done=true;if(abs(t.x-G.x)>t.r+D.w/2-.35||G.safe)return;G.push=(random()<.5?-1:1)*7.5;G.v*=.86;G.flat=Math.max(G.flat,.8);Sound.tyre();feed('Ice cream!',0,1,1,'cream')}
+  let look='';
   /* what the end screen says, and the prize */
   function result(why){
     const b=G.boss,q=b.q,first=!beat(q);if(why!='won')return {title:why=='time'?`${q.name} got away`:'Wrecked',line:`${b.hits} of ${q.hits} hits. ${why=='time'?'Pick up every Shock you see.':'Stay calm and keep an eye on the road.'}`,prize:0,xp:0};
     Save.st['chief_'+q.id]=1;const car=CAR[q.prize];if(first&&car&&!Save.own[car.id]){Save.own[car.id]=newCfg(car);G.levels.push([0,[`${q.name} hands you the keys. The ${car.name} is yours!`],0])}
-    return {title:'Chief beaten!',line:`${q.name} gives up with ${Math.ceil(b.clock)} seconds left.`,prize:first?q.coins:round(q.coins*.05),xp:first?q.coins*.5:60};
+    return {title:'Chief beaten!',line:`${q.name} gives up with ${Math.ceil(b.clock)} seconds left.`,prize:first?q.coins:round(q.coins*.05),xp:first?q.coins*.5:60,then:first&&next()?(look='','Next chief'):''};
   }
-  let look='';
   const shown=()=>by(look)||next()||CHIEFS[3],car=()=>CAR[shown().prize]||CAR.meister,world=()=>shown().world;
   function page(){
     const q=shown(),k=lock(q),done=beat(q),car=CAR[q.prize],row=h('div',{class:'bays',role:'listbox','aria-label':'Police chiefs'},CHIEFS.map(c=>h('button',{class:'bay face'+(c==q?' on':''),role:'option','aria-selected':String(c==q),onclick:press(()=>{look=c.id;paint()})},h('span',{class:'chiefpic'},picto(c.ic)),h('b',{},c.name.split(' ').pop()),h('small',{},beat(c)?[picto('check'),'Beaten']:lock(c)?[picto('lock'),level()<c.lvl?`Level ${c.lvl}`:'Locked']:[coin(),num(c.coins)]))));

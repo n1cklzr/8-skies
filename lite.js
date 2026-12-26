@@ -66,7 +66,7 @@ function drawCarPic(c,paint){
     CLEAR1=true;try{snapPic(m,p[0],p[1],s,paint,min(p[0],e[0])-(hw+night+.2)*s*big,min(p[1],e[1])-(l>9?4.4:2.5)*s,max(p[0],e[0])+(hw+night+.45)*s*big,p[1]+(NITE>.3&&wx.rain>.2?3:.7)*s)}finally{CLEAR1=false}
     m.key=key;m.dx=dx;m.dy=dy;m.lean=lean;m.at=FRAME;
   }
-  if(!m.none){g.globalAlpha=clear(z);hang(m,p[0],p[1],s);g.globalAlpha=1}
+  if(!m.none){g.globalAlpha=clear(z)*(c.veil??1);hang(m,p[0],p[1],s);g.globalAlpha=1}
 }
 let FRAME=0,CLEAR1=false;
 

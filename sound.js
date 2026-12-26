@@ -77,8 +77,11 @@ const Sound=(()=>{
     count:last=>run([last?1175:587],'square',.07,0,last?.5:.16),
     power:()=>run([392,523,659,784,1047],'square',.05,.045,.13),
     crash:()=>{if(!on())return;const t=now();hiss(sfx,t,.5,.75,'lowpass',1400);hiss(sfx,t,.22,.4,'highpass',2600);tone(sfx,120,t,.35,.5,'sine',{to:38});for(let i=0;i<5;i++)tone(sfx,1900+Math.random()*2600,t+.04+i*.05,.12,.04,'triangle')},
+    knock:big=>{if(!on())return;const t=now();hiss(sfx,t,.07,big?.34:.2,'bandpass',big?1500:2300);tone(sfx,big?410:620,t,big?.3:.12,big?.16:.08,'triangle',{to:big?330:480});if(big)tone(sfx,90,t,.14,.3,'sine',{to:48})},
     thud:()=>{if(!on())return;hiss(sfx,now(),.14,.4,'lowpass',700);tone(sfx,95,now(),.16,.35,'sine',{to:45})},
     shutter:()=>{burst('highpass',3000,.7,.05,.25);if(on())hiss(sfx,now()+.07,.05,.2,'highpass',2400)},
+    /* the rush of air from a car you pass: on its side, and falling in tone */
+    pass:(pan,v,big)=>{if(!on())return;const t=now(),s=ac.createBufferSource(),e=gain(0,sfx),p=ac.createStereoPanner?.(),b=filt('bandpass',big?620:980,.8,p||e);if(p){p.pan.value=Math.max(-.85,Math.min(.85,pan));p.connect(e)}s.buffer=noise;b.frequency.setValueAtTime(big?620:980,t);b.frequency.exponentialRampToValueAtTime(big?210:340,t+.34);e.gain.setValueAtTime(.0001,t);e.gain.exponentialRampToValueAtTime(Math.max(.001,(big?.3:.2)*v),t+.05);e.gain.exponentialRampToValueAtTime(.0001,t+(big?.46:.34));s.connect(b);s.start(t,Math.random()*1.4);s.stop(t+.5)},
     whoosh:()=>{if(!on())return;hiss(sfx,now(),.28,.16,'bandpass',1100,.9)},
     horn:f=>{if(!on())return;const t=now(),b=filt('lowpass',1500,.7,gain(1,sfx));for(const m of[1,1.26]){tone(b,f*m*1.05,t,.5,.06,'sawtooth',{to:f*m*.86,att:.02})}},
     /* somebody's own horn, see HORNS. v: how near they are */

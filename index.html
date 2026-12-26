@@ -34,26 +34,25 @@ html.locked,html.locked body{height:100%;background:#2a2d32}html.locked body>:no
 <canvas id="c" aria-label="Highway racing game"></canvas>
 
 <!-- ============ MENUS ============ -->
-<div id="shell" data-view="home" data-staged>
+<div id="shell" data-view="title" data-staged>
   <div id="hall" aria-label="Your car in 3D. Drag to turn it.">
     <canvas id="stage" aria-hidden="true"></canvas>
-    <div id="gantry"><div class="truss"></div><div class="plate"></div></div>
     <button id="prev" class="swap" aria-label="Previous car"></button><button id="next" class="swap" aria-label="Next car"></button>
     <p id="wait">Bringing the car round…</p>
   </div>
   <header id="top"><button id="back" class="sq" aria-label="Back"></button><button id="lv" aria-label="Your licence"></button><h1 id="screen"></h1><div class="purse"><i class="coin"></i><span class="wallet">0</span></div><button id="toSettings" class="sq t" aria-label="Settings"></button></header>
   <main id="sheet"></main>
   <div id="cheer" class="sign" role="status"></div>
+  <div id="title"><i class="dip"></i><div class="mark"></div><div class="greet"><h2 class="hello"></h2><p class="news"></p><p class="tap">Loading…</p></div><button id="enter" aria-label="Start the game"></button></div>
 </div>
 
 <!-- ============ RACE ============ -->
 <div id="hud" hidden>
-  <div><span id="purse2"><i class="coin"></i><b id="coins">0</b></span><p id="pts"><span id="score">0</span> points</p><div id="lives"></div><div id="pows"></div></div>
+  <div id="gains"><div id="purse2"><span><i class="coin"></i><b id="coins">0</b></span><p id="pts"><span id="score">0</span> pts</p><div id="lives"></div></div><div id="pows"></div></div>
   <div id="right"><div class="row"><button id="chat" class="sq t" aria-label="Quick messages" hidden></button><button id="camera" class="sq t" aria-label="Change camera"></button><button id="pause" class="sq" aria-label="Pause"></button></div><div id="mini"></div><span id="hour"></span><span id="sky" hidden></span></div>
-  <div id="lap" hidden></div>
   <div id="mult"><div class="diamond"><b>×<span id="mx">1</span></b></div><i><u id="mt"></u></i></div>
 </div>
-<div id="mid2"><div id="cops" hidden><div class="up"><span id="stars"></span><b><i class="coin"></i> <span id="hot">0</span></b></div><div id="chase"><i class="b"></i><i class="a"></i></div><span id="fleet">At risk</span></div><div id="timer" hidden></div></div>
+<div id="mid2"><div id="lap" hidden></div><div id="cops" hidden><div class="up"><span id="stars"></span><b><i class="coin"></i> <span id="hot">0</span></b></div><div id="chase"><i class="b"></i><i class="a"></i></div><span id="fleet">At risk</span></div><div id="timer" hidden></div></div>
 <div id="ready" hidden><i></i><i></i><i></i></div>
 <div id="rear" aria-hidden="true"></div>
 <div id="feed" role="status"></div>
@@ -65,6 +64,7 @@ html.locked,html.locked body{height:100%;background:#2a2d32}html.locked body>:no
 <div id="panel" hidden><div id="card"></div></div>
 
 <script type="game" src="icons.js"></script>
+<script type="game" src="title.js"></script>
 <script type="game" src="cars.js"></script>
 <script type="game" src="models.js"></script>
 <script type="game" src="studio.js"></script>

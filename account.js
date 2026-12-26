@@ -26,7 +26,7 @@ const Account=(()=>{
   function adopt(r){
     const s=r.save&&typeof r.save=='object'?r.save:{};s.coins=+r.coins||0;s.set=Save.set;s.nick=me.name=r.name;s.pending=0;
     try{localStorage.setItem('skiesSave3',JSON.stringify(s));if(U.view=='room'&&Room.typed)sessionStorage.setItem('skiesRoom',Room.typed)}catch{throw fail('store')}
-    me.rev=r.rev;me.got=0;me.mark='';me.dirty=false;note();saveOff=true;location.reload();
+    me.rev=r.rev;me.got=0;me.mark='';me.dirty=false;note();saveOff=true;Title.pass();location.reload();
   }
   /* compares this phone with what is saved online */
   async function sync(){
@@ -36,7 +36,7 @@ const Account=(()=>{
       if(r.rev!=me.rev){
         /* a save of ours arrived although its answer did not */
         if(me.mark&&r.mark==me.mark){me.rev=r.rev;me.got=0;me.mark='';note()}
-        else{live=false;busy=false;if(U.view=='home'||U.view=='room'&&!Net.on||gate)adopt(r);return}
+        else{live=false;busy=false;if(U.view=='home'||U.view=='title'||U.view=='room'&&!Net.on||gate)adopt(r);return}
       }
       const more=r.gift-(me.got||0);if(more>0){me.got=r.gift;addCoins(more);keep(1);note();setTimeout(()=>cheer(`A gift: ${num(more)} coins!`),700)}
       Save.nick=me.name;live=true;
@@ -63,8 +63,8 @@ const Account=(()=>{
   function changed(){if(!active||!me)return;turn++;if(!me.dirty){me.dirty=true;note()}if(live)later()}
 
   /* ---- the way in ---- */
-  const shut=()=>{gate?.remove();gate=null};
-  function open(...kids){shut();gate=h('div',{id:'gate',class:'tapok'},h('div',{class:'gatebox'},h('img',{src:'icons/icon-192.png',alt:''}),...kids));document.body.append(gate)}
+  const shut=()=>{gate?.remove();gate=null;Title.hush(false)};
+  function open(...kids){shut();Title.hush(true);gate=h('div',{id:'gate',class:'tapok'},h('div',{class:'gatebox'},Title.on?null:wordmark('#fff'),...kids));document.body.append(gate)}
   function out(why){const n=me?.name;me=null;live=false;note();saveOff=true;try{if(why)sessionStorage.setItem('skiesName',n||'');localStorage.setItem('skiesSave3',JSON.stringify({set:Save.set}));why?sessionStorage.setItem('skiesWhy',why):0}catch{}location.reload()}
   const WORDS={taken:'That name is taken. Pick another one, or log in if it is yours.',wrong:'Wrong name or password.',name:'The name needs 3 to 14 letters or numbers, without spaces.',pass:'The password needs at least 6 characters.',wait:'Too many tries. Wait a few minutes.',store:'This browser does not let the game save anything. Leave private browsing and try again.',offline:'No internet, or the login service is not answering. Try again.'};
   const words=e=>WORDS[e.code]||'That did not work. Try again.';
@@ -78,7 +78,7 @@ const Account=(()=>{
       try{const r=await ask(isNew?'signup':'login',{p_name:n,p_pass:p});me={name:r.name,token:r.token};adopt(r)}
       catch(x){me=null;go.disabled=false;say.textContent=words(x)}
     };
-    open(h('h1',{},'8 Skies'),h('form',{onsubmit:send},h('div',{class:'seg'},tab(true,'New player'),tab(false,'Log in')),h('div',{class:'plate-no'},h('i',{},'8'),name),h('div',{class:'plate-no'},h('i',{},'#'),pass,eye),say,go,
+    open(h('form',{onsubmit:send},h('div',{class:'seg'},tab(true,'New player'),tab(false,'Log in')),h('div',{class:'plate-no'},h('i',{},'8'),name),h('div',{class:'plate-no'},h('i',{},'#'),pass,eye),say,go,
       h('p',{class:'fine'},isNew?'Remember your password, and do not use one you use elsewhere.':'Your cars, coins and level come with you. Forgot your password? Ask the owner of the game.')));name.value=known;
   }
 
@@ -93,11 +93,11 @@ const Account=(()=>{
   }
 
   async function start(){
-    if(!active)return;let why='',n='';try{why=sessionStorage.getItem('skiesWhy')||'';n=sessionStorage.getItem('skiesName')||'';sessionStorage.removeItem('skiesWhy');sessionStorage.removeItem('skiesName')}catch{}
+    if(!active)return Title.done('account');let why='',n='';try{why=sessionStorage.getItem('skiesWhy')||'';n=sessionStorage.getItem('skiesName')||'';sessionStorage.removeItem('skiesWhy');sessionStorage.removeItem('skiesName')}catch{}
     if(!me)return login(!why,why,n);
-    Save.nick=me.name;open(h('h1',{},'8 Skies'),h('p',{},`Opening ${me.name}'s garage…`));
+    Save.nick=me.name;if(!Title.on)open(h('p',{},`Opening ${me.name}'s garage…`));
     /* without a connection the game still opens, with what is on this phone */
-    await Promise.race([sync(),new Promise(r=>setTimeout(r,5000))]);if(!saveOff&&me)shut();
+    await Promise.race([sync(),new Promise(r=>setTimeout(r,5000))]);if(!saveOff&&me){shut();Title.done('account')}
     addEventListener('online',sync);setInterval(()=>{if(!document.hidden&&!(live&&me.dirty))sync()},45000);
     document.addEventListener('visibilitychange',()=>{if(document.hidden)push();else sync()});addEventListener('pagehide',push);
   }

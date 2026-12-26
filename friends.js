@@ -64,8 +64,9 @@ const Social=(()=>{
       asks.length?h('ul',{class:'people'},asks.map(n=>h('li',{class:'ask'},picto('friends'),h('b',{},n),h('span',{},'wants to be friends'),h('div',{},h('button',{class:'cta',onclick:press(()=>tell(n,'yes'))},'Yes'),h('button',{class:'cta quiet',onclick:press(()=>tell(n,'no'))},'No'))))):null,
       Net.on&&!show.length&&online()?h('p',{class:'dim note'},'All your online friends are here.'):show.length?h('ul',{class:'people'},show.map(f=>h('li',{class:f.on?'':'off',style:`--p:${f.on?'#45d06a':'#6c7680'}`},h('i'),h('b',{},f.n),h('span',{},f.on?f.room?'In a room':`Online, level ${f.l}`:`Offline, level ${f.l}`),act(f)))):h('p',{class:'dim note'},!known?'Looking for your friends…':Net.on?'No friends online right now. Send them the code instead.':'Add a friend with the name they play under. You see when they are online and can play with one tap.'),
       sent.length&&!Net.on?h('p',{class:'dim note'},`Waiting for a yes from ${sent.join(', ')}.`):null,
-      Net.on?null:h('form',{class:'pairin',onsubmit:e=>{e.preventDefault();Sound.tap();const n=input.value.trim();input.blur();if(!/^[A-Za-z0-9_]{3,14}$/.test(n)){say='A name has 3 to 14 letters or numbers.';return paint()}tell(n,'ask')}},h('div',{class:'plate-no'},h('i',{},'8'),input),h('button',{class:'cta'},'Add')),
-      say?h('p',{class:'note roomsay',role:'status'},say):null)];
+      Net.on&&say?h('p',{class:'note roomsay',role:'status'},say):null),
+      Net.on?null:h('section',{class:'addmate'},h('h3',{},'Add a friend'),h('form',{class:'pairin',onsubmit:e=>{e.preventDefault();Sound.tap();const n=input.value.trim();input.blur();if(!/^[A-Za-z0-9_]{3,14}$/.test(n)){say='A name has 3 to 14 letters or numbers.';return paint()}tell(n,'ask')}},h('div',{class:'plate-no'},h('i',{},'8'),input),h('button',{class:'cta'},'Add')),
+      say?h('p',{class:'note roomsay',role:'status'},say):null)].filter(Boolean);
   }
 
   /* ================= LEADERBOARD ================= */

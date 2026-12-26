@@ -601,12 +601,18 @@ function box(x,z,w,l,y0,y1,c,o={}){
 function rect(x,z,l,r,y0,y1,c){poly(c,P(x+l,y0,z),P(x+r,y0,z),P(x+r,y1,z),P(x+l,y1,z))}
 /* soft round light */
 function lightAt(p,r,c){if(GPU.on)return g.disc(p[0],p[1],r,r,c);g.fillStyle=c;g.beginPath();g.arc(p[0],p[1],r,0,7);g.fill()}
+/* the shadow under a car that may stand at an angle. al: how dark */
+function castShade(x,z,w,l,turn=0,al=.62){
+  const c=cos(turn),s=sin(turn),at=(u,v)=>P(x+.1+u*c+v*s,0,z+l/2-u*s+v*c),a=w/2,b=l/2;
+  if(GPU.on)return g.soft(at(-a-.46,-b-.5),at(a+.46,-b-.5),at(a+.46,b+.42),at(-a-.46,b+.42),al);
+  const k=.32,u=a+.06,v=b+.1;poly(`rgba(15,10,30,${al*.65})`,at(k-u,-v),at(u-k,-v),at(u,k-v),at(u,v-k),at(u-k,v),at(k-u,v),at(-u,v-k),at(-u,k-v));
+}
 /* tail lights and headlights stretch out across a wet road */
 function reflect(p,s,c){if(wx.rain<.2||NITE<.3||s<9)return;const a=g.globalAlpha,l=2.6*s,w=.4*s,q=g.createLinearGradient(0,p[1],0,p[1]+l);q.addColorStop(0,c);q.addColorStop(1,c+'00');g.globalAlpha=a*.5*wx.rain;g.fillStyle=q;g.beginPath();g.moveTo(p[0]-w*.5,p[1]);g.lineTo(p[0]+w*.5,p[1]);g.lineTo(p[0]+w*.8,p[1]+l);g.lineTo(p[0]-w*.8,p[1]+l);g.fill();g.globalAlpha=a}
 /* vans, trucks and buses */
 function lorryBody(c,far){
   const {x,z,w,l}=c,Z=z-.02,R=GPU.rec;
-  poly('rgba(15,10,30,.36)',P(x-w/2-.1,0,z-.25),P(x+w/2+.55,0,z-.1),P(x+w/2+.55,0,z+l),P(x-w/2,0,z+l));
+  if(!R)castShade(x,z,w,l);
   const glass='#27384a';
   if(c.t=='truck'){
     box(x,z,w,l-2.4,.55,3.5,'#f4efe6',{top:tone(c.c,1.1)});
@@ -623,8 +629,15 @@ function lorryBody(c,far){
     else box(x,z+.55,w*.9,l*.6,hh,1.42,c.c,{w2:w*.68,rake:.5,nose:.8,side:'#1d2a38',sideL:glass,rear:'#2d4055',glass});
   }
 }
+/* what stands between the camera and your own car can be seen through, or a bus behind you would hide everything */
+const veil=c=>{
+  let v=1;if(!CAM.hood&&mode=='play'&&c.z<G.z-1){const l=c.l||4.5,t=clamp((c.z+l*.6-cz)/max(1,G.z-cz),0,1);if((l>9?3.5:CAR[c.model]?.H||1.6)>camY+(.8-camY)*t-.1)v=clamp(.3+(abs(c.x-cx-(G.x-cx)*t)-(c.w||1.9)/2-t*MINE.W/2)*1.6,.3,1)}
+  c.vl=(c.vl??1)+(v-(c.vl??1))*.16;
+  /* and nothing vanishes at once: it fades when it falls behind */
+  return c.veil=c.vl*(CAM.hood||mode!='play'?1:max(clamp((c.z-cz-2.5)/2.2,0,1),GPU.on?clamp((c.z+(c.l||4.5)-G.z+.5)/2.5,0,1):0));
+};
 function drawCar(c){
-  const {x,z,w,l}=c,far=z-cz>90,Z=z-.02,tun=ambience(z),tail=NITE>.4?'#ff4a3c':'#c3241d';g.globalAlpha=clear(z);
+  const {x,z,w,l}=c,far=z-cz>90,Z=z-.02,tun=ambience(z),tail=NITE>.4?'#ff4a3c':'#c3241d';g.globalAlpha=clear(z)*(CLEAR1?1:c.veil??1);
   if(GPU.on)Track.car(Track.lorry(c).mesh,x,z,l,g.globalAlpha,[255,255,255],c.skew,c.hop);else lorryBody(c,far);
   const ty=l>9?.7:.6,blink=c.blink>0||c.to!=c.lane&&c.to!=null;
   for(const s of[-1,1]){
@@ -642,9 +655,9 @@ function drawLow(c,id,col){
   const turn=c.on?180:c.turn||0,m=GPU.on&&Models.ready?turn==90?{L:CAR[id].W,W:CAR[id].L}:CAR[id]:lowCar(id,turn),{x,z}=c,w=m.W,tun=ambience(z);
   const r0=z-cz,s0=z+m.L,oA=bend(z)-b0-b1*r0+x-cx,oB=bend(s0)-b0-b1*(s0-cz)+x-cx,yA=camY-(hill(z)-h0-h1*.7*r0),yB=camY-(hill(s0)-h0-h1*.7*(s0-cz)),sc=F/max(r0,1.2);
   const Q=(px,py,pz)=>{const t=pz/m.L,s=F/max(r0+pz,1.2);return [W/2+(oA+(oB-oA)*t+px)*s,HOR+(yA+(yB-yA)*t-py)*s]};
-  g.globalAlpha=clear(z)*(c.fade||1);
+  g.globalAlpha=clear(z)*(CLEAR1?1:c.veil??1);
   if(GPU.on)Track.car(Track.model(id,turn,c.cop,c.t=='taxi',sc<8).mesh,x,z,m.L,g.globalAlpha,hex(col||'#f4f6f8'),c.skew,c.hop);else{
-  poly('rgba(15,10,30,.36)',Q(-w/2-.1,0,-.2),Q(w/2+.55,0,-.05),Q(w/2+.55,0,m.L),Q(-w/2,0,m.L));
+  {const u=w/2+.06,k=.32,e=m.L+.08;poly('rgba(15,10,30,.4)',Q(k-u+.1,0,-.12),Q(u-k+.1,0,-.12),Q(u+.1,0,k),Q(u+.1,0,e-k),Q(u-k+.1,0,e),Q(k-u+.1,0,e),Q(.1-u,0,e-k),Q(.1-u,0,k))}
   if(turn==90)for(const [a,R] of[[m.zf,m.rf],[m.zr,m.rr]])for(const [k,cc] of[[1,'#141519'],[.66,tint('#aab0b7',.9)]]){const p=Q(a-w/2,R,-.01);g.fillStyle=cc;g.beginPath();g.ellipse(p[0],p[1],R*k*sc,R*k*sc,0,0,7);g.fill()}
   else{const seen=x<cx?1:-1;
     for(const [a,R] of[[m.zf,m.rf],[m.zr,m.rr]]){for(const e of[-1,1])poly('#121317',Q(e*(w/2-.02),0,a-R*.8),Q(e*(w/2-m.tw),0,a-R*.8),Q(e*(w/2-m.tw),R*1.5,a-R*.6),Q(e*(w/2-.02),R*1.5,a-R*.6));
@@ -679,21 +692,26 @@ function moods(z){const w=where(z,SKYEASE),l=[[w.a,1]];if(w.f>.02)l.push([w.b,w.
 const skiesAhead=z=>{const w=where(z+6,SKYEASE),l=[w.a],left=START[ROUTE.indexOf(w.a)+1]-w.u;if(w.b!=w.a&&left<800)l.push(w.b);if(wx.kind!='clear'||wx.dark>.02||left<800)l.push('storm');return l};
 /* the photographs worth having ready */
 function moodsAhead(z){const w=where(z+3,SKYEASE),l=[w.a],left=START[ROUTE.indexOf(w.a)+1]-w.u;if(left<620&&w.b!=w.a)l.push(w.b);if(TUBES.some(b=>{const d=((b-100-w.u)%LAP+LAP)%LAP;return d<520||d>LAP-205})||LONG&&z<LONG[1]+205)l.push('tunnel');return l}
+/* the car turned by d more than its nearest photograph shows: the near end slides across as a whole, and from the boot up the picture slants towards the far end */
+function between(im,X,Y,s,d,c){
+  const B=Studio.BOX,Y0=c.H*.75,top=c.H*(.7+.2*clamp((c.H-1.35)/.4,0,1)),mid=camY-(camY-top)*BACK/(BACK+c.L/2),q=c.L*.46*d,m=q/max(.25,mid-Y0),cut=round((B.hi-Y0)/(B.hi-B.lo)*im.height),y=Y+cut/im.height*(B.hi-B.lo)*s,w=B.w*2*s;
+  g.drawImage(im,0,cut,im.width,im.height-cut,X-q*s,y,w,(im.height-cut)/im.height*(B.hi-B.lo)*s);
+  g.save();g.transform(1,0,-m,1,m*y-q*s,0);const n=min(im.height,cut+2);g.drawImage(im,0,0,im.width,n,X,Y,w,n/im.height*(B.hi-B.lo)*s);g.restore();
+}
 function drawMine(){
-  const c=MINE,x=G.x,z=G.z,yaw=G.steer*.15,L=c.L,w=c.W,tun=ambience(z+3);
+  const c=MINE,x=G.x,z=G.z,yaw=heading(),L=c.L,w=c.W,tun=ambience(z+3);
   if(NITE>.45)beams(x,z,L,yaw);if(CAM.hood)return;
-  const wide=c.bike?.16:.5,pose=G.spin||CAM.pose||(CAM.live?{yaw:0}:null),turned=pose?.yaw||0,ct=cos(turned),st=sin(turned);
-  if(pose){const lift=pose.hop||0,at=(u,v)=>P(x+u*ct+v*st+.2,0,z+L/2-u*st+v*ct);poly(`rgba(15,10,30,${.4/(1+lift)})`,at(-w/2,-L/2),at(w/2,-L/2),at(w/2,L/2),at(-w/2,L/2))}
-  else poly('rgba(15,10,30,.4)',P(x-w/2-.1-yaw,0,z-.2),P(x+w/2+wide-yaw,0,z-.05),P(x+w/2+wide+.05+yaw*L/2,0,z+L),P(x-w/2+yaw*L/2,0,z+L));
+  const pose=G.spin||CAM.pose||(CAM.live?{yaw:0}:null),turned=pose?.yaw||0;
+  castShade(x,z,w,L,pose?turned:yaw,.66/(1+(pose?.hop||0)));
   if(FIT.glow){const a=P(x,0,z+L/2),b=P(x,0,z-.7),t=P(x,0,z+L+.6),ry=(b[1]-t[1])/2,q=g.createRadialGradient(0,0,0,0,0,1),k=NITE>.4?'cc':'77';q.addColorStop(0,FIT.glow+k);q.addColorStop(.6,FIT.glow+k);q.addColorStop(1,FIT.glow+'00');g.save();g.translate(a[0],(b[1]+t[1])/2);g.scale(w*a[2],ry);g.fillStyle=q;g.fillRect(-1,-1,2,2);g.restore()}
-  const p=P(x,0,z),s=p[2],B=Studio.BOX,a=yaw+(dBend(z+L/2)-b1)-Math.atan((x-cx)/(BACK+L/2)),bob=calm?0:sin(CLOCK*31)*.006*min(1,G.v/40),lit=moods(z+3),off=-yaw*L*.42,[tx,ty]=tails(c),lamp=G.braking;
+  const p=P(x,0,z),s=p[2],B=Studio.BOX,a=yaw+(dBend(z+L/2)-b1)-Math.atan((x-cx)/(BACK+L/2)),bob=(calm?0:sin(CLOCK*31)*.006*min(1,G.v/40))-SURGE*.022,lit=moods(z+3),off=-yaw*L*.42,[tx,ty]=tails(c),lamp=G.braking;
   const live=pose&&Smash.paint(p,a,lit);if(live&&abs(sin(turned/2))>.15)return;
   if(!tun)for(const e of tx?[-1,1]:[0])reflect(P(x+e*tx+off,0,z-.1),s,'#ff4a34');
-  /* a motorbike leans into the bend */
-  const lean=c.bike&&!pose&&abs(G.steer)>.01;if(lean){g.save();g.translate(p[0],p[1]);g.rotate(G.steer*.4);g.translate(-p[0],-p[1])}
-  if(live);else if(Studio.ok){const at=im=>im&&g.drawImage(im,p[0]-B.w*s,p[1]-(B.hi+bob+(pose?.hop||0))*s,B.w*2*s,(B.hi-B.lo)*s);for(const [m,o] of lit){g.globalAlpha=o;at(Studio.shot(a+turned,m))}if(wx.dark>.05&&TUN<.95){g.globalAlpha=wx.dark*.4*(1-TUN);at(Studio.flat(a+turned))}g.globalAlpha=1}
+  /* a motorbike leans into the bend, a car rolls a little the other way */
+  const lean=c.bike&&!pose&&abs(G.steer)>.01,tilt=pose||calm?0:c.bike?G.steer*.4:-G.steer*.021*min(1,G.v/40);if(tilt){g.save();g.translate(p[0],p[1]);g.rotate(tilt);g.translate(-p[0],-p[1])}
+  if(live);else if(Studio.ok){const at=im=>{if(!im)return;const X=p[0]-B.w*s,Y=p[1]-(B.hi+bob+(pose?.hop||0))*s,d=im.at==null?0:clamp(a+turned-im.at,-.09,.09);if(abs(d)>.002)between(im,X,Y,s,d,c);else g.drawImage(im,X,Y,B.w*2*s,(B.hi-B.lo)*s)};for(const [m,o] of lit){g.globalAlpha=o;at(Studio.shot(a+turned,m))}if(wx.dark>.05&&TUN<.95){g.globalAlpha=wx.dark*.4*(1-TUN);at(Studio.flat(a+turned))}g.globalAlpha=1}
   else drawLow({x,z,lane:0},c.id,FIT.paint);
-  if(lean)g.restore();
+  if(tilt)g.restore();
   if(lamp||NITE>.4)for(const e of tx?[-1,1]:[0]){const q=P(x+e*tx+off+(lean?G.steer*.4*ty:0),ty,z),r=(lamp?.62:.4)*s;if(lite){glowAt(q,r*1.25,lamp?'#ff5a46':'#ff4632',lamp?1:.6);continue}const h2=g.createRadialGradient(q[0],q[1],0,q[0],q[1],r);h2.addColorStop(0,lamp?'rgba(255,90,70,.95)':'rgba(255,70,50,.45)');h2.addColorStop(1,'rgba(255,50,30,0)');g.fillStyle=h2;g.fillRect(q[0]-r,q[1]-r,r*2,r*2)}
   if(G.burn)TONGUES=()=>{const ex=(c.ex||[[.55,.3,.06]]).slice(0,lite?1:2),o=g.globalCompositeOperation,deep='#'+mix(hex(FIT.fire),[235,60,20],.5).map(v=>round(v).toString(16).padStart(2,'0')).join('');for(const [ex0,ey] of ex)for(const e of ex0?[-1,1]:[0]){
     const X=x+e*ex0+off,n=1.5+random()*.9,a=P(X,ey,z-.02),s=a[2];
@@ -755,14 +773,14 @@ function drawPool(c){const p=P(c.lx,.02,c.lz),n=P(c.lx,.02,c.lz-3.4),f=P(c.lx,.0
 /* ================= THE ROAD BEHIND THE MENUS =================
    The same road, filmed with a longer lens. Your car is parked in the middle lane and the traffic goes round it. */
 const SPOT={[COAST]:392,[BRIDGE]:330,[CITY]:236,[SNOW]:300,[CANYON]:330,[JUNGLE]:262,[DESERT]:215,[HARBOUR]:246};
-const SET={w:0,sky:'clear',box:null,passers:[],next:0,name:null,label:'',floor:1e4};
+const SET={w:0,sky:'clear',box:null,passers:[],next:0,name:null,label:'',floor:1e4,run:0,v:0,ink:1};      /* run and v: how far and how fast the car is rolling, on the title. ink: how much of the painted name can be seen */
 const SHOW={name:'',show:1,back:9.6,y:1.55};
 /* box: cx, gy (where the car stands on screen) and s (pixels per metre there) */
 function frameSet(box){
   W=innerWidth;H=innerHeight;if(GPU.on)GPU.size(W,H,sharp);else{const w=round(W*sharp),t=round(H*sharp);if(cv.width!=w||cv.height!=t){cv.width=w;cv.height=t}g.setTransform(sharp,0,0,sharp,0,0)}
-  CAM=SHOW;SET.box=box;F=box.s*SHOW.back;HOR=box.gy-SHOW.y*box.s;Sky.fit(W,HOR,F,sharp,.22);
+  CAM=SHOW;SET.box=box;F=box.s*SHOW.back;HOR=box.gy-SHOW.y*box.s;Sky.fit(W,HOR,F,sharp,max(.22,abs(W/2-box.cx)*2/(1.2*F)+.04));
 }
-function setCamera(){const z=worldStart(SET.w)+SPOT[SET.w];cz=z-SHOW.back;cx=0;camY=SHOW.y;b0=bend(cz);b1=dBend(cz);h0=hill(cz);h1=dHill(cz);return z}
+function setCamera(){const z=worldStart(SET.w)+SPOT[SET.w]+SET.run;cz=z-SHOW.back;cx=0;camY=SHOW.y;b0=bend(cz);b1=dBend(cz);h0=hill(cz);h1=dHill(cz);return z}
 /* the car's name in road paint, stretched like the words on a real road */
 function roadName(t){
   const c=document.createElement('canvas');c.width=640;c.height=150;const q=c.getContext('2d');q.font='900 170px Overpass,"Trebuchet MS",sans-serif';q.textAlign='center';q.textBaseline='middle';q.fillStyle='#f5f4ef';q.fillText(t,320,88,628);
@@ -773,18 +791,20 @@ function drawSet(dt){
   backdrop(z,0);Holiday.sky(dt);const n0=floor(cz/SEG);for(let j=GPU.on?VIEW:0;j<=VIEW;j++)secs[j]=slice((n0+j)*SEG);
   const e=secs[VIEW],ty=min(HOR+3,e.p[1]);g.fillStyle=css(S.low);g.fillRect(-W,ty,W*3,H-ty+20);seaFill(e,ty);
   /* a few cars come and go */
-  if(dt&&!calm){SET.next-=dt;if(SET.next<0){SET.next=1.6+random()*3.4;const on=random()<.5,c=CAR[pick(STREET)];if(!SET.passers.some(p=>p.on==on&&abs(p.z-(on?z+290:z+11))<22))SET.passers.push({model:c.id,x:on?-4.3:4.3,z:on?z+290:z+11,v:on?-24-random()*8:15+random()*8,on,w:c.W,l:c.L,c:pick(PAINT),lane:0})}
-    for(const p of SET.passers)p.z+=p.v*dt;SET.passers=SET.passers.filter(p=>p.z>z+8&&p.z<z+300)}
-  const all=SET.passers.slice().sort((a,b)=>b.z-a.z);let k=0;ROAD.two=false;
-  layRoad(n0,i=>{for(;k<all.length&&all[k].z>=i*SEG;k++)drawLow(all[k],all[k].model,all[k].c)});
+  if(dt&&!calm){SET.next-=dt;if(SET.next<0){SET.next=1.6+random()*3.4;const on=random()<.5,c=CAR[pick(STREET)];if(!SET.passers.some(p=>p.on==on&&abs(p.z-(on?z+290:z+11))<22))SET.passers.push({model:c.id,x:on?-4.3:4.3,z:on||SET.v?z+290:z+11,v:on?-24-random()*8:15+random()*8,on,w:c.W,l:c.L,c:pick(PAINT),lane:0})}
+    for(const p of SET.passers)p.z+=p.v*dt;SET.passers=SET.passers.filter(p=>p.z>z+(SET.v?-6:8)&&p.z<z+300)}
+  SET.ink=SET.v?0:min(1,SET.ink+dt*2.2);
+  const all=Models.done||U.flat?SET.passers.slice().sort((a,b)=>b.z-a.z):[];let k=0;ROAD.two=false;      /* while the cars are still loading the road is empty: standing in for them would only make the loading longer */
+  layRoad(n0,i=>{for(;k<all.length&&all[k].z-.55>=i*SEG;k++)drawLow(all[k],all[k].model,all[k].c)});
   if(U.flat){const c=shownCar();drawLow({x:0,z:z-c.L/2,on:1,lane:0,to:0},c.id,shownCfg().paint)}         /* no 3D here: the simple model stands in */
-  if(SET.name){const far=SHOW.back-2.62,near=SHOW.back-4.72,x=P(0,0,z-2)[0],wide=2.9,y0=HOR+SHOW.y*F/far,y1=HOR+SHOW.y*F/near,st=1/sharp;g.globalAlpha=.9;if(y1<SET.floor+3)for(let y=y0;y<y1;y+=st){const d=SHOW.y*F/(y-HOR),v=(far-d)/(far-near),ww=wide*F/d;g.drawImage(SET.name,0,v*149,640,1,x-ww/2,y,ww,st*1.6)}g.globalAlpha=1}
+  Title.smoke();
+  if(SET.name&&SET.ink>0){const far=SHOW.back-2.62,near=SHOW.back-4.72,x=P(0,0,z-2)[0],wide=2.9,y0=HOR+SHOW.y*F/far,y1=HOR+SHOW.y*F/near,st=1/sharp;g.globalAlpha=.9*SET.ink;if(y1<SET.floor+3)for(let y=y0;y<y1;y+=st){const d=SHOW.y*F/(y-HOR),v=(far-d)/(far-near),ww=wide*F/d;g.drawImage(SET.name,0,v*149,640,1,x-ww/2,y,ww,st*1.6)}g.globalAlpha=1}
   if(S.snow>.1||wx.rain>.05||Holiday.snow){TUN=0;falling(0,false)}
   if(wx.dark>.05){g.fillStyle=`rgba(18,26,46,${wx.dark*.3*(1-S.night*.6)})`;g.fillRect(-W,-20,W*3,H+40)}
   g.restore();if(GPU.on)GPU.run(true);
 }
 /* where the parked car stands, for the 3D view laid over the road */
-function setPark(){const z=setCamera(),B=SET.box,p=P(0,0,z);return {W:B.w||W,y0:max(0,round(B.gy-B.s*2.75)),y1:min(H,round(B.gy+B.s*.66)),F,HOR,back:SHOW.back,y:(p[1]-HOR)/B.s,cx:p[0]+B.cx-W/2,mood:SET.w}}
+function setPark(){const z=setCamera(),B=SET.box,p=P(0,0,z);return {W:B.w||W,y0:max(0,round(B.gy-B.s*2.75)),y1:min(H,round(B.gy+B.s*(B.low||.66))),F,HOR,back:SHOW.back,y:(p[1]-HOR)/B.s,cx:p[0]+B.cx-W/2,mood:SET.w}}
 
 /* ================= PAINT ONE FRAME ================= */
 const seaFill=(e,ty)=>{if(S.sl>.5||S.sr>.5){const q=g.createLinearGradient(0,ty,0,max(ty+2,(S.sl>.5?e.L:e.R)[0][1])),k=wx.fog;q.addColorStop(0,css(mix(S.l0,S.low,.8+.2*k)));q.addColorStop(1,css(mix(S.l0,S.low,.5+.5*k)));g.fillStyle=q;if(S.sl>.5)g.fillRect(-W,ty,max(0,e.p[0]+W),H);if(S.sr>.5)g.fillRect(e.p[0],ty,W*2-e.p[0],H)}};
@@ -816,9 +836,14 @@ function falling(v,inside){
 }
 /* ================= THE FEELING OF SPEED ================= */
 /* the lens opens and the camera closes in as you speed up; nitro does it harder */
+let CAMX=0,LEAN=0,SURGE=0,WASV=0;
 function lens(dt){
   const go=mode=='play'||mode=='over'||mode=='replay';FAST+=((go?clamp((G.v-30)/42,0,1):0)-FAST)*min(1,dt*3);BURN+=((go&&G.burn?1:0)-BURN)*min(1,dt*(G.burn?7:3.2));
-  LENS=calm||G.pow.slow>0?0:.16*max(0,FAST)**1.15+.13*BURN;F=F0*(1-LENS);if(!CAM.hood)BACK=CAM.back*(1-LENS*.7);
+  LENS=calm||G.pow.slow>0?0:.16*max(0,FAST)**1.15+.13*BURN;F=F0*(1-LENS);
+  /* the camera hangs a little behind the car in everything: it follows sideways a moment late, leans into the bend, and falls back when you pull away */
+  if(calm||CAM.live||CAM.pose||mode=='replay'){CAMX=G.x;LEAN=SURGE=0}
+  else if(go&&dt>0){const k=clamp((G.v-WASV)/dt/32,-1,1);CAMX=abs(G.x-CAMX)>6?G.x:CAMX+(G.x-CAMX)*min(1,dt*9);SURGE+=(k-SURGE)*min(1,dt*5);LEAN+=((Save.set.shake&&mode=='play'?clamp(G.steer,-1.2,1.2)*clamp(G.v/45,0,1)*(CAM.hood?.02:.014):0)-LEAN)*min(1,dt*4.5)}WASV=G.v;
+  if(!CAM.hood)BACK=CAM.back*(1-LENS*.7+SURGE*.045);
 }
 const airHex=c=>'#'+mix(c,[255,255,255],.45).map(v=>round(v).toString(16).padStart(2,'0')).join('');
 /* mist, grit and wind that stand still in the world, so they rush past you */
@@ -849,8 +874,9 @@ function windscreen(){
 function draw(dt){
   if(GPU.on)GPU.begin();
   lens(dt);
-  aim(G.x,G.z,D.l);TUN+=((inTunnel(G.z+3)?1:0)-TUN)*min(1,dt*5);
+  aim(CAM.hood?G.x:G.x+(CAMX-G.x)*.65,G.z,D.l);TUN+=((inTunnel(G.z+3)?1:0)-TUN)*min(1,dt*5);
   g.save();const buzzing=calm||!Save.set.shake||mode!='play'?0:.5*FAST*FAST+1.5*BURN;if(shake||buzzing>.1)g.translate((random()-.5)*(16*shake+buzzing*2),(random()-.5)*(12*shake+buzzing*2));
+  if(abs(LEAN)>2e-4){g.translate(W/2,HOR);g.rotate(-LEAN);g.translate(-W/2,-HOR)}
   backdrop(G.z);if(TUN<.5)Holiday.sky(dt);
   const n0=floor(cz/SEG);for(let j=GPU.on?VIEW:0;j<=VIEW;j++)secs[j]=slice((n0+j)*SEG);
   const e=secs[VIEW],ty=min(HOR+3,e.p[1]);
@@ -860,12 +886,12 @@ function draw(dt){
   const near=cz+(CAM.hood?1.3:2.5),one=c=>{
     if(c.me){Smash.draw(true);if(!(G.safe&&CLOCK*12%2<.8&&mode=='play'))drawMine();return Ribbon.road(0,G.x,G.z-.05,MINE.W*.4,MINE.H*.5,Save.gear.trail,G.burn)}
     if(c.id!=null&&c.tag){const t=Net.who(c.id)?.gear?.trail;if(t)Ribbon.road(c.id,c.x,c.z-.05,c.w*.4,.7,t,c.burn)}
-    if((CAM.hood?c.z+(c.l||0):c.z)<near||c.z-cz>SIGHT*SEG)return;
-    if(c.coin)drawCoin(c);else if(c.draw)c.draw(c);else{const full=()=>c.model&&(c.tag||c.z-cz<125)?drawLow(c,c.model,c.c):drawCar(c);lite?drawCarPic(c,full):full()}
+    if((CAM.hood?c.z+(c.l||0):c.z)<near&&!(GPU.on&&!c.coin&&!c.draw&&c.l&&c.z+c.l>G.z-.5&&mode=='play')||c.z-cz>SIGHT*SEG)return;
+    if(c.coin)drawCoin(c);else if(c.draw)c.draw(c);else{veil(c);const full=()=>c.model&&(c.tag||c.z-cz<125)?drawLow(c,c.model,c.c):drawCar(c);lite?drawCarPic(c,full):full()}
   };
   let k=0;while(k<all.length&&all[k].z>=(n0+VIEW)*SEG)k++;
-  layRoad(n0,i=>{for(;k<all.length&&all[k].z>=i*SEG;k++)one(all[k])});
-  if(CAM.hood)for(;k<all.length;k++)one(all[k]);
+  layRoad(n0,i=>{for(;k<all.length&&all[k].z-.55>=i*SEG;k++)one(all[k])});       /* .55: the shadow reaches that far behind a car, and the next piece of road would cut it off */
+  if(CAM.hood||GPU.on)for(;k<all.length;k++)one(all[k]);
   if(TONGUES){TONGUES();TONGUES=null}                    /* after the road, or the strips nearer to you would cover the tips */
   Smash.draw();
   const inside=inTunnel(cz+4);if(G.heli&&!inside)drawHeli(G.heli);

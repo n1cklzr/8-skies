@@ -92,7 +92,7 @@ const Track=(()=>{
   function finish(b){const old=pieces.get(b.q);b.mesh=GPU.mesh(W1,old?.mesh);if(old)old.mesh=null;pieces.set(b.q,b)}
   function whole(q,near){const b=start(q,near);job=null;while(!step(b));finish(b);return b}
   function wipe(){for(const p of pieces.values())if(p.mesh)GPU.dropMesh(p.mesh);pieces.clear();job=null}
-  GPU.onReset.push(chip=>{if(chip){pieces.clear();job=null}else wipe();shapes.clear()});
+  GPU.onReset.push(chip=>{if(chip){pieces.clear();job=null}else wipe();shapes.clear();coming1=''});
   /* what the pieces depend on besides the place */
   const stateNow=()=>[ROUTE.join(),ROAD.two?1:0,CAM.show?1:0,GPU.gen,GPU.epoch,Holiday.id].join('/');
   /* builds a little of what is needed next: first a closer look at what is coming near, then what is about to appear on the horizon */
@@ -104,7 +104,7 @@ const Track=(()=>{
         const near=q0+ceil_(NEAR/(N*SEG)),far=q0+VIEW/N;
         for(let q=q0;q<=near&&!job;q++){const p=pieces.get(q);if(!p||!p.near)job=start(q,true)}
         for(let q=far;q<=far+1&&!job;q++)if(!pieces.has(q))job=start(q,false);
-        if(!job)return;
+        if(!job){if(++rest>12){rest=0;ahead()}return}
       }
       if(step(job)){finish(job);job=null}
     }while(performance.now()<end);
@@ -116,8 +116,8 @@ const Track=(()=>{
   function view(n0){
     for(let j=0;j<GPU.PATH;j++){const z=max((n0+j)*SEG,cz+1.2),r=z-cz;PATHS[j*2]=bend(z)-b0-b1*r-cx;PATHS[j*2+1]=camY-(hill(z)-h0-h1*.7*r)}
     const b=k=>calm||sin(CLOCK*3+k)>0?1:0,X=-b1*F;CH[0]=1;CH[1]=b(0);CH[2]=b(2.1);CH[3]=b(4.2);CH[4]=calm||hash(floor(CLOCK*7)+3)>.04?1:0;CH[5]=calm||hash(floor(CLOCK*7)+31)>.04?1:0;CH[6]=1;CH[7]=(1-wx.fog)*(1-wx.dark)*clamp(1-wx.rain*3,0,1);
-    SUN[0]=W*WORLDS[COAST].sx+X;SUN[1]=W*WORLDS[BRIDGE].sx+X;SUN[2]=W*WORLDS[HARBOUR].sx+X;SUN[3]=(W/390)**.5;const [sx,sy]=GPU.shift();
-    GPU.look({path:PATHS,W,H,sx,sy,HOR,F,PR:sharp,sight:SIGHT*SEG,clock:calm?0:CLOCK%7200,hazeFog:wx.fog*.97,fadeFog:wx.fog*.92,rain:wx.rain,haze:S.low,low:TUNHAZE,mid:S.mid,sun:SUN,ch:CH});
+    SUN[0]=W*WORLDS[COAST].sx+X;SUN[1]=W*WORLDS[BRIDGE].sx+X;SUN[2]=W*WORLDS[HARBOUR].sx+X;SUN[3]=(W/390)**.5;const [sx,sy,m]=GPU.shift();
+    GPU.look({path:PATHS,W,H,sx,sy,m,HOR,F,PR:sharp,sight:SIGHT*SEG,clock:calm?0:CLOCK%7200,hazeFog:wx.fog*.97,fadeFog:wx.fog*.92,rain:wx.rain,haze:S.low,low:TUNHAZE,mid:S.mid,sun:SUN,ch:CH});
   }
   function lay(n0,after){
     W1||(W1=GPU.writer(6000));const s=stateNow();if(s!==state){state=s;wipe()}
@@ -133,12 +133,14 @@ const Track=(()=>{
 
   /* ================= TRAFFIC ================= */
   const shapes=new Map();
+  /* the soft shadow beneath: the same picture for all of them, lying on the road */
+  function under(o,w,L){const s=GPU.shade,x0=-w/2-.36,x1=w/2+.56,z0=-.5,z1=L+.42,q=[[x0,z0,s.u0,s.v1],[x1,z0,s.u1,s.v1],[x1,z1,s.u1,s.v0],[x0,z1,s.u0,s.v0]];o.kind(128,0,0);o.colour([15,10,30,.62]);for(const i of[0,1,2,0,2,3,0,2,1,0,3,2]){const [x,z,u,v]=q[i];o.t=((v<<16)|u)>>>0;o.v(x,0,z)}o.t=GPU.white}
   /* one model as seen from one side, by day or by night */
   function model(id,turn,cop,taxi,far){
     const night=NITE>.4?2:NITE>.3?1:0,key=id+turn+(cop?'c':taxi?'t':'')+night+(far?'f':'')+(Models.ready?'n':'');let s=shapes.get(key);if(s)return s;
     const m=Models.low(id,turn,cop)||lowCar(id,turn),w=m.W,o=W2||(W2=GPU.writer(4000));o.clear();
     const set=(c,k,paint,amb)=>{o.kind(min(255,round(k*127.5)),paint?1:0,amb?255:0);o.colour(paint?[255,255,255]:c)},both=(a,b,c,d)=>{o.quad(a,b,c,d);o.quad(a,d,c,b)};
-    set([15,10,30],1);o.colour([15,10,30,.36]);both([-w/2-.1,0,-.2],[w/2+.55,0,-.05],[w/2+.55,0,m.L],[-w/2,0,m.L]);
+    under(o,w,m.L);
     const grey=hex('#aab0b7'),tyre=hex('#141519');
     if(turn==90)for(const [a,R] of[[m.zf,m.rf],[m.zr,m.rr]])for(const [k,cc] of[[1,0],[.66,1]]){cc?set(grey,.9,0,1):set(tyre,1);for(let i=1;i<13;i++){const p=t=>[a-w/2+cos(t/14*2*PI)*R*k,R+sin(t/14*2*PI)*R*k,-.01-cc*.015];o.v(...p(0));o.v(...p(i));o.v(...p(i+1))}}
     else for(const [a,R,hw=w/2] of[[m.zf,m.rf,m.xf],[m.zr,m.rr,m.xr]]){
@@ -162,11 +164,17 @@ const Track=(()=>{
   function lorry(c){
     const night=(NITE>.4?2:0)+(NITE>.6?1:0),key=c.t+c.c+(c.rig?'':night);let s=shapes.get(key);if(s)return s;const o=W2||(W2=GPU.writer(4000));o.clear();
     const r=GPU.record({S:100,near:true},r=>{r.z0=0;r.deep=true;(c.rig?Rigs.body:lorryBody)({rig:c.rig,t:c.t,c:c.c,w:c.w,l:c.l,x:0,z:0})});
-    GPU.keep(r,o,0,(s,q)=>{o.kind(q.k==null?128:min(255,round(q.k*127.5)),0,q.k==null?0:255);o.colour(q,0,s.al)},true);const mesh=GPU.mesh(o);mesh.deep=!!c.rig;return hold(key,mesh,null);
+    under(o,c.w,c.l);GPU.keep(r,o,0,(s,q)=>{o.kind(q.k==null?128:min(255,round(q.k*127.5)),0,q.k==null?0:255);o.colour(q,0,s.al)},true);const mesh=GPU.mesh(o);mesh.deep=!!c.rig;return hold(key,mesh,null);
   }
   const placeAt=(x,z)=>[bend(z)-b0-b1*(z-cz)+x-cx,camY-(hill(z)-h0-h1*.7*(z-cz))];
   /* skew and hop: how far a car that was hit has been knocked round, and how high it is off the road */
   function car(mesh,x,z,L,al,paint,skew=0,hop=0){const k=skew*L*.5,[oa,ya]=placeAt(x-k,z),[ob,yb]=placeAt(x+k,z+L);GPU.car(mesh,oa,ob,ya-hop,yb-hop*.4,z-cz,L,al,AMB,paint)}
-  /* models that are about to be needed, one at a time */
-  return {lay,prepare,car,model,lorry,wipe,get pieces(){return pieces},get shapes(){return shapes}};
+  /* cars that may come by any moment: made one at a time in quiet moments (and in the menus), not when they appear. Again whenever it gets dark or light */
+  let coming=[],coming1='',rest=0;
+  function ahead(){
+    if(!GPU.on||GPU.lost||!Models.ready)return false;const k=[NITE>.4?2:NITE>.3?1:0,ROAD.two,GPU.gen].join();
+    if(k!==coming1){coming1=k;coming=[];for(const m of new Set(STREET))for(const t of ROAD.two?[180,0]:[0])coming.push([m,t,false,false,false],[m,t,false,false,true])}
+    const m=coming.pop();if(!m)return false;model(...m);return true;
+  }
+  return {lay,prepare,ahead,car,model,lorry,wipe,get pieces(){return pieces},get shapes(){return shapes}};
 })();

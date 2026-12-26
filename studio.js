@@ -144,8 +144,15 @@ const Studio=(()=>{
   }
   function make(c,cfg){
     const {bufs,wheels,info}=shape(c,cfg),M=info.real?realMaterials(c,cfg):materials(c,cfg),G=new T.Group(),body=new T.Group(),low=[0,.014,.026][cfg.drop||0];
-    for(const [set,to] of[[bufs,body],[wheels,G]])for(const m in set){const b=set[m],q=new T.BufferGeometry();q.setAttribute('position',new T.Float32BufferAttribute(b.p,3));q.setAttribute('normal',new T.Float32BufferAttribute(b.n,3));q.setAttribute('uv',new T.Float32BufferAttribute(b.u,2));if(m=='paint'||info.real)q.setAttribute('color',new T.Float32BufferAttribute(b.c,3));q.setIndex(b.i);to.add(new T.Mesh(q,M[m]||M.dark))}
-    body.position.y=-low;G.add(body);G.userData={M,L:c.L,W:c.W,H:c.H,info,c,real:info.real};return G;
+    const skin=(b,m)=>{const q=new T.BufferGeometry();q.setAttribute('position',new T.Float32BufferAttribute(b.p,3));q.setAttribute('normal',new T.Float32BufferAttribute(b.n,3));q.setAttribute('uv',new T.Float32BufferAttribute(b.u,2));if(m=='paint'||info.real)q.setAttribute('color',new T.Float32BufferAttribute(b.c,3));return q};
+    for(const m in bufs){const q=skin(bufs[m],m);q.setIndex(bufs[m].i);body.add(new T.Mesh(q,M[m]||M.dark))}
+    /* the wheels hang on two axles, so that they can turn */
+    let far=1e9,near=-1e9;for(const m in wheels)for(let k=2,p=wheels[m].p;k<p.length;k+=3){far=Math.min(far,p[k]);near=Math.max(near,p[k])}
+    const mid=(far+near)/2,axles=[0,1].map(a=>{let lo=1e9,hi=-1e9,top=0;for(const m in wheels)for(let k=0,p=wheels[m].p;k<p.length;k+=3)if(p[k+2]>mid==!!a){lo=Math.min(lo,p[k+2]);hi=Math.max(hi,p[k+2]);top=Math.max(top,p[k+1])}const g=new T.Group();g.position.set(0,top/2,(lo+hi)/2);G.add(g);return {g,R:top/2||.33}});
+    for(const m in wheels){const b=wheels[m],q=skin(b,m);
+      if(m=='cal'){q.setIndex(b.i);G.add(new T.Mesh(q,M[m]||M.dark));continue}
+      axles.forEach((x,a)=>{const l=[];for(let k=0;k<b.i.length;k+=3)if(b.p[b.i[k]*3+2]>mid==!!a)l.push(b.i[k],b.i[k+1],b.i[k+2]);if(!l.length)return;const e=a?skin(b,m):q;e.setIndex(l);const o=new T.Mesh(e,M[m]||M.dark);o.position.copy(x.g.position).negate();x.g.add(o)})}
+    body.position.y=-low;G.add(body);G.userData={M,L:c.L,W:c.W,H:c.H,info,c,real:info.real,axles};return G;
   }
   function drop(G){G.userData.shade?.dispose();G.traverse(o=>{if(o.isMesh){o.geometry.dispose();o.material.map&&!Object.values(tex).includes(o.material.map)&&o.material.map.dispose();o.material.dispose()}})}
 
@@ -174,7 +181,8 @@ const Studio=(()=>{
   function tick(dt){
     if(!ok||!car)return;
     if(!spin.drag){spin.idle+=dt;spin.a+=spin.v*dt;spin.v+=((spin.idle>2.4&&!still?.16:0)-spin.v)*Math.min(1,dt*2.5)}
-    roll-=roll*Math.min(1,dt*6.5);if(Math.abs(roll)<.002)roll=0;
+    const was=roll;roll-=roll*Math.min(1,dt*6.5);if(Math.abs(roll)<.002)roll=0;
+    for(const x of car.userData.axles)x.g.rotation.x=(x.g.rotation.x-(SET.v*dt+(roll-was)*7)/x.R)%6.283;
     if(lite&&!spin.drag&&++skip%2&&size[0])return;      /* half the pictures while it only turns by itself */
     const v=view;if(!v)return;const w=Math.max(1,v.W),h=Math.max(1,v.y1-v.y0),d=Math.min(devicePixelRatio||1,[2,2,1.5,1.5,1][ECO]);
     if(size[0]!=w||size[1]!=h||size[2]!=d){ren.setPixelRatio(d);ren.setSize(w,h,false);size=[w,h,d];cv.style.width=w+'px';cv.style.height=h+'px';cv.style.top=v.y0+'px'}
@@ -237,7 +245,7 @@ const Studio=(()=>{
     const a=album(mood);if(a.has(i))return a.get(i);
     const o=film,n=o.n,m=Math.round(n*(BOX.hi-BOX.lo)/(BOX.w*2)),pc=new T.PerspectiveCamera(),near=.5,k=near/o.back;
     pc.projectionMatrix.makePerspective(-BOX.w*k,BOX.w*k,(BOX.hi-o.y)*k,(BOX.lo-o.y)*k,near,60);pc.position.set(0,o.y,o.back+o.L/2);
-    const s=snap(n,m,pc,mood,-(i/STEPS)*RANGE);a.set(i,s);return s;
+    const s=snap(n,m,pc,mood,-(i/STEPS)*RANGE);s.at=i/STEPS*RANGE;a.set(i,s);return s;
   }
   /* the car this very moment, turned and leaning any way: for crashes and photos. One canvas is used over and over */
   let liveCv=null;const livePc=()=>livePc.c||(livePc.c=new T.PerspectiveCamera());
@@ -265,7 +273,7 @@ const Studio=(()=>{
   }
   /* the car's bare outline, laid over a photograph to darken it under storm clouds */
   const flats=new Map();
-  function flat(angle){if(!ok||!film||film.hood)return null;const i=step(angle),mood=[...shots.keys()][0];if(mood===undefined)return null;if(flats.key!=shotKey){flats.clear();flats.key=shotKey}if(!flats.has(i)){const s=shoot(i,mood);flats.set(i,sheet(s.width,s.height,q=>{q.drawImage(s,0,0);q.globalCompositeOperation='source-in';q.fillStyle='#121a2e';q.fillRect(0,0,s.width,s.height)}))}return flats.get(i)}
+  function flat(angle){if(!ok||!film||film.hood)return null;const i=step(angle),mood=[...shots.keys()][0];if(mood===undefined)return null;if(flats.key!=shotKey){flats.clear();flats.key=shotKey}if(!flats.has(i)){const s=shoot(i,mood);const f=sheet(s.width,s.height,q=>{q.drawImage(s,0,0);q.globalCompositeOperation='source-in';q.fillStyle='#121a2e';q.fillRect(0,0,s.width,s.height)});f.at=s.at;flats.set(i,f)}return flats.get(i)}
   const step=a=>Math.round(lim(a/RANGE,-1,1)*STEPS),
     /* slower phones show the nearest photograph that is ready instead of stopping to take one */
     shot=(angle,mood)=>{if(!ok||!film||film.hood)return null;const i=step(angle),a=album(mood);if((lite||ECO)&&!a.has(i)&&a.size){let b=null;for(const k of a.keys())if(b===null||Math.abs(k-i)<Math.abs(b-i))b=k;return a.get(b)}return shoot(i,mood)};

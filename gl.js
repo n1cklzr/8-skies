@@ -23,7 +23,7 @@ void main(){q=t;k=c;h=d.rgb;gl_Position=vec4(p.x*A.x-1.,1.-p.y*A.y,0.,1.);}`;
   /* the world: metres in, screen out. `path` says how far the road has turned and climbed at each slice ahead */
   const WORLD=`precision highp float;
 attribute vec3 p;attribute vec4 c;attribute vec4 e;attribute vec2 t;attribute vec2 w;
-uniform vec2 path[${PATH}];uniform vec4 A;uniform vec4 B;uniform vec4 C;uniform vec4 D;uniform vec3 hz;uniform vec3 hzT;uniform vec3 mid;uniform vec4 sun;uniform float ch[8];
+uniform vec2 path[${PATH}];uniform vec4 A;uniform vec4 M;uniform vec4 B;uniform vec4 C;uniform vec4 D;uniform vec3 hz;uniform vec3 hzT;uniform vec3 mid;uniform vec4 sun;uniform float ch[8];
 varying vec2 q;varying vec4 k;varying vec3 h;
 void main(){
   float kind=floor(e.y*255.+.5),chn=floor(e.z*255.+.5),mo=floor(e.w*255.+.5);
@@ -55,16 +55,16 @@ void main(){
   if((kind>3.5&&kind<4.5)||kind>6.5){a*=1.-f;f=0.;}                                   /* light from lamps */
   f*=e.x;a*=ch[int(chn)];
   k=vec4(col*(1.-f)*a,a);h=(tun?hzT:hz)*f*a;q=t;
-  vec2 S=(P+A.zw)*A.xy;gl_Position=vec4(S.x-1.,1.-S.y,0.,1.);
+  vec2 S=(vec2(P.x*M.x+P.y*M.z,P.x*M.y+P.y*M.w)+A.zw)*A.xy;gl_Position=vec4(S.x-1.,1.-S.y,0.,1.);
 }`;
   /* cars: a stiff body that follows the road between its two ends. V: offsets left and up at both ends; distance, length, how clear, how bright; paint.
      Cars are the only things here with real depth. e.w brings lamps and thin lines up to 25 cm nearer, so they never sink into the paint */
   const CAR=`precision highp float;
-attribute vec3 p;attribute vec4 c;attribute vec4 e;attribute vec2 t;uniform vec4 A;uniform vec4 B;uniform vec4 V[3];varying vec2 q;varying vec4 k;varying vec3 h;
+attribute vec3 p;attribute vec4 c;attribute vec4 e;attribute vec2 t;uniform vec4 A;uniform vec4 M;uniform vec4 B;uniform vec4 V[3];varying vec2 q;varying vec4 k;varying vec3 h;
 void main(){
   float u=p.z/V[1].y,s=B.z/max(V[1].x+p.z,1.2);vec2 P=vec2(B.x+(mix(V[0].x,V[0].y,u)+p.x)*s,B.y+(mix(V[0].z,V[0].w,u)-p.y)*s);
   vec3 col=min(mix(c.rgb,V[2].rgb,e.x)*e.y*2.*mix(1.,V[1].w,e.z),1.);float a=c.a*V[1].z;k=vec4(col*a,a);h=vec3(0.);q=t;
-  vec2 S=(P+A.zw)*A.xy;gl_Position=vec4(S.x-1.,1.-S.y,1.-2.4/max(V[1].x+p.z-e.w*.25,1.2),1.);
+  vec2 S=(vec2(P.x*M.x+P.y*M.z,P.x*M.y+P.y*M.w)+A.zw)*A.xy;gl_Position=vec4(S.x-1.,1.-S.y,1.-2.4/max(V[1].x+p.z-e.w*.25,1.2),1.);
 }`;
   const ATT=['p','c','e','t','w','d'];                   /* the same places in every program */
   function program(v,f,names){
@@ -86,7 +86,7 @@ void main(){
   function build(){
     const x=gl.getExtension('OES_vertex_array_object');
     vao=gl.createVertexArray?{make:()=>gl.createVertexArray(),bind:v=>gl.bindVertexArray(v),drop:v=>gl.deleteVertexArray(v)}:x?{make:()=>x.createVertexArrayOES(),bind:v=>x.bindVertexArrayOES(v),drop:v=>x.deleteVertexArrayOES(v)}:null;
-    pFlat=program(FLAT,FRAG,['A','s']);pWorld=program(WORLD,FRAG,['path','A','B','C','D','hz','hzT','mid','sun','ch','s']);pCar=program(CAR,FRAG,['A','B','V','s']);
+    pFlat=program(FLAT,FRAG,['A','s']);pWorld=program(WORLD,FRAG,['path','A','M','B','C','D','hz','hzT','mid','sun','ch','s']);pCar=program(CAR,FRAG,['A','M','B','V','s']);
     held=null;streams=[0,1,2].map(()=>holder(gl.createBuffer(),true,gl.createBuffer()));
     maxTex=gl.getParameter(gl.MAX_TEXTURE_SIZE);gl.disable(gl.DEPTH_TEST);gl.disable(gl.DITHER);gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.clearColor(0,0,0,1);
     gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);sheetInit();
@@ -122,6 +122,8 @@ void main(){
     const u=x=>round(x/SW*65535),v=y=>round(y/SH*65535);s={u0:u(rowX+pad),v0:v(rowY+pad),u1:u(rowX+pad+w),v1:v(rowY+pad+h),w,h};spots.set(id,s);rowX+=W;rowH=max(rowH,H);return s;
   }
   const glowSpot=()=>spot('glow',64,64,q=>{const r=q.createRadialGradient(32,32,0,32,32,32);r.addColorStop(0,'#fff');r.addColorStop(.22,'#ffffffa8');r.addColorStop(.55,'#ffffff38');r.addColorStop(1,'#ffffff00');q.fillStyle=r;q.fillRect(0,0,64,64)},10);
+  /* the shadow under a car: dark in the middle, soft all round. Made with a canvas shadow, which every browser can blur */
+  const shadeSpot=()=>spot('shade',64,128,(q,a,b)=>{q.shadowColor='#fff';q.shadowBlur=13;q.shadowOffsetX=500;q.fillStyle='#fff';for(const [i,j] of[[13,14],[19,24]]){q.globalAlpha=.75;q.beginPath();q.roundRect?q.roundRect(i-500,j,a-i*2,b-j*2,9):q.rect(i-500,j,a-i*2,b-j*2);q.fill()}},4);
   const discSpot=()=>spot('disc',126,126,q=>{q.fillStyle='#fff';q.beginPath();q.arc(63,63,63,0,7);q.fill()});
   const fonts=new Map(),fontOf=f=>{let v=fonts.get(f);if(!v){const m=/([\d.]+)px\s*(.*)$/.exec(f)||[0,10,'sans-serif'];v={px:+m[1],face:m[2]};if(fonts.size>400)fonts.clear();fonts.set(f,v)}return v};
   function word(t,face,big){
@@ -199,6 +201,7 @@ void main(){
     setTransform(){a11=a22=size1=1;a12=a21=dx=dy=0},     /* the painter counts in CSS pixels, so the scale for sharp screens is not needed here */
     translate(x,y){dx+=a11*x+a21*y;dy+=a12*x+a22*y},scale(x,y){a11*=x;a12*=x;a21*=y;a22*=y;size1*=sqrt(abs(x*y))},
     rotate(r){const c=cos(r),s=sin(r),p=a11,q=a12;a11=p*c+a21*s;a12=q*c+a22*s;a21=a21*c-p*s;a22=a22*c-q*s},
+    transform(a,b,c,d,e,f){const p=a11,q=a12,r=a21,s=a22;dx+=p*e+r*f;dy+=q*e+s*f;a11=p*a+r*b;a12=q*a+s*b;a21=p*c+r*d;a22=q*c+s*d},
     beginPath(){np=0;sub.length=shut.length=0},closePath(){if(sub.length)shut[sub.length-1]=1},
     moveTo(x,y){sub.push(np);shut.push(0);put(x,y)},lineTo(x,y){if(!sub.length){sub.push(np);shut.push(0)}put(x,y)},
     quadraticCurveTo(cx,cy,x,y){
@@ -234,6 +237,8 @@ void main(){
     /* ---------- three things a canvas does not have ---------- */
     glow(x,y,rx,ry,c,a){mark(glowSpot(),x-rx,y-ry,rx*2,ry*2,c,a)},
     disc(x,y,rx,ry,c){mark(discSpot(),x-rx,y-ry,rx*2,ry*2,c)},
+    /* a soft shadow between four points on the ground */
+    soft(a,b,c,d,al){const s=shadeSpot(),k=ink32([15,10,30,1],al*pen.globalAlpha);if(!k)return;loose(sheet.tex,4,6);const n=vn,p=(q,u,v)=>vert(a11*q[0]+a21*q[1]+dx,a12*q[0]+a22*q[1]+dy,((v<<16)|u)>>>0,k,0);p(a,s.u0,s.v1);p(b,s.u1,s.v1);p(c,s.u1,s.v0);p(d,s.u0,s.v0);for(const i of[0,1,2,0,2,3])si[inn++]=n+i},
     icon(name,x,y,r,c,hole){const [all,top]=icon(name);if(hole)mark(all,x-r,y-r,r*2,r*2,hole);mark(top,x-r,y-r,r*2,r*2,c)},
     /* a picture whose colours are pulled towards c by k */
     toned(im,x,y,w,h,c,k){const t=texOf(im);if(!t.tex)return;const a=pen.globalAlpha;face(t.tex,x,y,w,h,0,0,65535,65535,((a*255+.5|0)<<24|((1-k)*a*255+.5|0)*0x10101)>>>0,ink32(c,k*a))}
@@ -280,7 +285,9 @@ void main(){
   function loose(tex,nv,ni){if(vn+nv>VC||inn+ni>IC)run(false);const l=nj&&jobs[nj-1];if(l&&l.k==0&&l.tex===tex)l.n+=ni;else{const j=job();nj++;j.k=0;j.tex=tex;j.a=inn;j.n=ni}}
   const vert=(x,y,uv,c,h)=>{const f=vn++*5;sf[f]=x;sf[f+1]=y;su[f+2]=uv;su[f+3]=c;su[f+4]=h};
   function face(tex,x,y,w,h,u0,v0,u1,v1,c,hz){
-    if(!c&&!hz)return;loose(tex,4,6);const b=vn,p=(x,y,u,v)=>vert(a11*x+a21*y+dx,a12*x+a22*y+dy,((v<<16)|u)>>>0,c,hz);p(x,y,u0,v0);p(x+w,y,u1,v0);p(x+w,y+h,u1,v1);p(x,y+h,u0,v1);
+    if(!c&&!hz)return;loose(tex,4,6);const b=vn,x0=a11*x+a21*y+dx,y0=a12*x+a22*y+dy,wx=a11*w,wy=a12*w,hx=a21*h,hy=a22*h;let f=b*5;vn+=4;
+    sf[f]=x0;sf[f+1]=y0;su[f+2]=(v0<<16)|u0;su[f+3]=c;su[f+4]=hz;f+=5;sf[f]=x0+wx;sf[f+1]=y0+wy;su[f+2]=(v0<<16)|u1;su[f+3]=c;su[f+4]=hz;f+=5;
+    sf[f]=x0+wx+hx;sf[f+1]=y0+wy+hy;su[f+2]=(v1<<16)|u1;su[f+3]=c;su[f+4]=hz;f+=5;sf[f]=x0+hx;sf[f+1]=y0+hy;su[f+2]=(v1<<16)|u0;su[f+3]=c;su[f+4]=hz;
     si[inn++]=b;si[inn++]=b+1;si[inn++]=b+2;si[inn++]=b;si[inn++]=b+2;si[inn++]=b+3;
   }
   function area(a,n){
@@ -334,7 +341,7 @@ void main(){
   }
 
   /* ================= PUTTING THE FRAME TOGETHER ================= */
-  let view=null,smearTex=null;const shift=()=>[dx,dy];
+  let view=null,smearTex=null;const shift=()=>[dx,dy,[a11,a12,a21,a22]];
   const chunk=(m,a,n,z,zp)=>{const l=nj&&jobs[nj-1];if(l&&l.k==1&&l.m===m&&l.a+l.n==a){l.n+=n;return}const j=job();nj++;j.k=1;j.m=m;j.a=a;j.n=n;j.z=z;j.zp=zp};
   function car(m,oa,ob,ya,yb,r,l,al,amb,c){const j=job();nj++;j.k=2;j.m=m;const V=j.V;V[0]=oa;V[1]=ob;V[2]=ya;V[3]=yb;V[4]=r;V[5]=l;V[6]=al;V[7]=amb;V[8]=c[0]/255;V[9]=c[1]/255;V[10]=c[2]/255}
   /* copies the picture so far; what comes next may use it */
@@ -342,7 +349,7 @@ void main(){
   function begin(){frameNo++;vn=inn=nj=0;pile.length=0;clips=null;pen.setTransform();pen.globalAlpha=1;pen.globalCompositeOperation='source-over';view=null;if(frameNo%300==0)tidy();fresh=true}
   let fresh=true;
   function uniforms(p,v){
-    const u=p.u;gl.uniform4f(u.A,2/v.W,2/v.H,v.sx,v.sy);gl.uniform4f(u.B,v.W/2,v.HOR,v.F,.5/v.PR);if(p!==pWorld)return;
+    const u=p.u,m=v.m;gl.uniform4f(u.A,2/v.W,2/v.H,v.sx,v.sy);m?gl.uniform4f(u.M,m[0],m[1],m[2],m[3]):gl.uniform4f(u.M,1,0,0,1);gl.uniform4f(u.B,v.W/2,v.HOR,v.F,.5/v.PR);if(p!==pWorld)return;
     gl.uniform2fv(u.path,v.path);gl.uniform4f(u.D,v.hazeFog,v.fadeFog,v.rain,0);const c=(l,a)=>gl.uniform3f(l,a[0]/255,a[1]/255,a[2]/255);c(u.hz,v.haze);c(u.hzT,v.low);c(u.mid,v.mid);gl.uniform4f(u.sun,v.sun[0],v.sun[1],v.sun[2],v.sun[3]);gl.uniform1fv(u.ch,v.ch);
   }
   function run(last){
@@ -416,7 +423,7 @@ void main(){
     c.addEventListener('webglcontextrestored',()=>{gen++;texs.clear();spare.length=0;smearTex=null;bound=held=null;pFlat=null;try{build();for(const f of onReset)f(true)}catch{location.reload()}});
     return c;
   }
-  const api={init,pen,begin,run,chunk,car,echo,smearOut,writer,mesh,dropMesh,record,keep,forget,grab,free,warm,onReset,rec:null,shift,read,rgba,PATH,
+  const api={init,pen,begin,run,chunk,car,echo,smearOut,writer,mesh,dropMesh,record,keep,forget,grab,free,warm,onReset,rec:null,shift,get shade(){return shadeSpot()},read,rgba,PATH,
     size(w,h,p){VW=w;VH=h;PR=p;const a=max(1,round(w*p)),b=max(1,round(h*p));if(cvs.width!=a)cvs.width=a;if(cvs.height!=b)cvs.height=b},
     look(v){view=v},get on(){return on},get gen(){return gen},get epoch(){return epoch},get gl(){return gl},get lost(){return on&&gl.isContextLost()},get white(){return WHITE},get stats(){return {verts:vn,index:inn,jobs:nj,texs:texs.size}}};
   return api;

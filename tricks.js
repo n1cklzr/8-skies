@@ -30,9 +30,12 @@ const Tricks=(()=>{
   const keepClear=(x,z,d)=>chests.some(c=>Math.abs(c.x-x)<d+7&&Math.abs(c.z-z)<d+7);
   function build(S,ox,oz,size,fine){
     const inside=q=>q.x>=ox&&q.x<ox+size&&q.z>=oz&&q.z<oz+size;
-    for(const r of ramps){if(!inside(r))continue;const n=r.k>1?10:6,lift=fine?.02:.9,at=(u,v,y)=>[r.x+r.tx*u-r.tz*v-ox,y+lift,r.z+r.tz*u+r.tx*v-oz],Y=u=>r.y+r.up*u+r.H*(u/r.L)**1.35,h=r.w/2;
-      for(let i=0;i<n;i++){const a=i/n*r.L,b=(i+1)/n*r.L,c=i%2?'#ffcb05':'#20242b';S.quad(at(a,-h,Y(a)),at(a,h,Y(a)),at(b,h,Y(b)),at(b,-h,Y(b)),i>n-2?'#e8402f':c);for(const e of[-1,1]){const g=r.y+r.up*a-1,g2=r.y+r.up*b-1,p=[at(a,e*h,g),at(b,e*h,g2),at(b,e*h,Y(b)),at(a,e*h,Y(a))];S.quad(...(e>0?p:[p[1],p[0],p[3],p[2]]),'#c9d0d8')}}
-      S.quad(at(r.L,h,r.y+r.up*r.L-1),at(r.L,-h,r.y+r.up*r.L-1),at(r.L,-h,Y(r.L)),at(r.L,h,Y(r.L)),'#8f98a3');S.k=1;for(const e of[-1,1]){const p=at(r.L-.3,e*(h-.2),Y(r.L));S.box(p[0],p[1],p[2],.4,.5,.4,'#ff5a3c')}
+    /* a ramp: dark steel with arrows pointing up, kerbs in red and white, closed sides, and a red light on each corner */
+    for(const r of ramps){if(!inside(r))continue;const n=r.k>1?12:8,lift=fine?.02:.9,at=(u,v,y)=>[r.x+r.tx*u-r.tz*v-ox,y+lift,r.z+r.tz*u+r.tx*v-oz],Y=u=>r.y+r.up*u+r.H*(Math.max(0,u)/r.L)**1.35,h=r.w/2,top=(a,b,v,w,c,e)=>S.quad(at(a,v,Y(a)+e),at(a,w,Y(a)+e),at(b,w,Y(b)+e),at(b,v,Y(b)+e),c);
+      for(let i=0;i<n;i++){const a=i/n*r.L,b=(i+1)/n*r.L,k=i%2?'#e8402f':'#f4f4f0';top(a,b,-h+.7,h-.7,i==n-1?'#e8402f':'#414955',0);top(a,b,-h,-h+.7,k,0);top(a,b,h-.7,h,k,0);
+        for(const e of[-1,1]){const g=r.y+r.up*a-1,g2=r.y+r.up*b-1,p=[at(a,e*h,g),at(b,e*h,g2),at(b,e*h,Y(b)),at(a,e*h,Y(a))],q=[at(a,e*(h+.03),Y(a)-.45),at(b,e*(h+.03),Y(b)-.45),at(b,e*(h+.03),Y(b)),at(a,e*(h+.03),Y(a))];S.quad(...(e>0?p:[p[1],p[0],p[3],p[2]]),'#5b6675');S.quad(...(e>0?q:[q[1],q[0],q[3],q[2]]),k)}}
+      if(fine)for(let a=r.L*.12;a<r.L*.8;a+=r.L*.23)for(let k=0;k<3;k++){const f=q=>a+q*r.L*.05,u0=f(k),u1=f(k+1),v0=h*.52*(1-k/3),v1=h*.52*(1-(k+1)/3);for(const e of[-1,1]){const p=[at(u0,e*v0,Y(u0)+.05),at(u0+r.L*.075,e*v0,Y(u0+r.L*.075)+.05),at(u1+r.L*.075,e*v1,Y(u1+r.L*.075)+.05),at(u1,e*v1,Y(u1)+.05)];S.quad(...(e>0?p:[p[3],p[2],p[1],p[0]]),'#ffcb05')}}
+      S.quad(at(r.L,h,r.y+r.up*r.L-1),at(r.L,-h,r.y+r.up*r.L-1),at(r.L,-h,Y(r.L)),at(r.L,h,Y(r.L)),'#434c59');S.k=1;for(const e of[-1,1]){const p=at(r.L-.3,e*(h-.35),Y(r.L));S.box(p[0],p[1],p[2],.4,.5,.4,'#ff5a3c')}
       if(r.k>1)for(const e of[-1,1]){const p=at(0,e*(h+1.2),r.y);S.k=0;S.box(p[0],p[1],p[2],.35,7,.35,'#4a5160');S.k=1;S.box(p[0],p[1]+7,p[2],1.1,1.1,1.1,'#ffcb05')}S.k=0}
     for(const c of cams){if(!inside(c))continue;const q=c.w+1.6,x=c.x-c.tz*q-ox,z=c.z+c.tx*q-oz,yaw=Math.atan2(c.tx,c.tz);S.box(x,c.y-1,z,.28,5,.28,'#59606c',{yaw});S.box(x,c.y+3.9,z,1,1.3,1.1,'#ffcb05',{yaw});S.k=1;S.box(x-c.tx*.6,c.y+4.2,z-c.tz*.6,.6,.6,.2,'#e8f4ff',{yaw});S.k=0}
   }

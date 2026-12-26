@@ -81,7 +81,7 @@ const Swap=(()=>{
     if(!Account.live)return h('p',{class:'dim'},'Trading needs the internet. Try again in a moment.');
     if(!mine||performance.now()-last>60000)load();
     if(!mine)return h('p',{class:'dim'},bad?'No internet right now. Try again in a moment.':'Looking for offers…');
-    const note=say?h('p',{class:'note roomsay',role:'status'},say):null;if(step)return h('div',{class:'swappage'},note,maker());
+    const note=say?h('p',{class:'note roomsay',role:'status'},say):null;if(step)return h('div',{class:'swappage one'},note,maker());
     return h('div',{class:'swappage'},!forme.length&&!mine.length?h('p',{class:'dim'},'Give a car to a friend: for one of theirs, for coins, or as a present. Both of you have to say yes.'):null,note,
       forme.length?h('section',{},h('h3',{},'For you'),h('ul',{class:'swaps'},forme.map(offerCard))):null,mine.length?h('section',{},h('h3',{},'Your offers'),h('ul',{class:'swaps'},mine.map(myCard))):null,maker());
   }

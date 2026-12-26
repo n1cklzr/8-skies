@@ -111,7 +111,7 @@ const Rigs=(()=>{
   }
   function body(c){
     const {x,z,rig:q}=c,k=q.load,w=W0,H1=w/2,col=q.c,RR=GPU.rec,at=(X,Y,Zz)=>P(x+X,Y,z+Zz),rc=(l,r,y0,y1,cc,zz=-.03)=>poly(tone(cc,1),at(l,y0,zz),at(r,y0,zz),at(r,y1,zz),at(l,y1,zz));
-    poly('rgba(15,10,30,.4)',at(-H1-.1,0,-.3),at(H1+.6,0,-.1),at(H1+.6,0,L0),at(-H1,0,L0));
+    if(!GPU.rec)poly('rgba(15,10,30,.4)',at(-H1-.1,0,-.3),at(H1+.6,0,-.1),at(H1+.6,0,L0),at(-H1,0,L0));
     /* cab first: it is the furthest away */
     box(x,z+10.1,w*.94,3.1,.75,2.35,col);box(x,z+10.15,w*.9,2.5,2.35,3.75,col,{w2:w*.84,rake:.12,nose:.55,glass:'#22303f',side:tone(col,.62)});
     for(const m of[-1,1]){const X=m*(w*.455);poly('#22303f',at(X,2.5,11.1),at(X,2.5,12.3),at(X*.95,3.45,12),at(X*.95,3.45,11.1));box(x+m*1.36,z+9.72,.24,.24,1,4.9,'#c9ced5');box(x+m*1.36,z+9.69,.3,.3,4.75,4.95,'#8d949c')}
@@ -154,7 +154,7 @@ const Rigs=(()=>{
   function result(why){
     const b=G.rig,q=b.q,first=!beat(q);if(why!='won')return {title:why=='time'?`${q.name} got away`:'Wrecked',line:`${b.hits} of ${q.hits} tyres. ${why=='time'?'Get beside it as soon as it slows down.':'Stay out of its lane and watch the load.'}`,prize:0,xp:0};
     Save.st['rig_'+q.id]=1;const car=CAR[q.prize];if(first&&car&&!Save.own[car.id]){Save.own[car.id]=newCfg(car);G.levels.push([0,[`${q.name} gives up the keys. The ${car.name} is yours!`],0])}
-    return {title:'Truck stopped!',line:`${q.name} is out of tyres with ${Math.ceil(b.clock)} seconds left.`,prize:first?q.coins:round(q.coins*.05),xp:first?q.coins*.5:80};
+    return {title:'Truck stopped!',line:`${q.name} is out of tyres with ${Math.ceil(b.clock)} seconds left.`,prize:first?q.coins:round(q.coins*.05),xp:first?q.coins*.5:80,then:first&&next()?(look='','Next truck'):''};
   }
   const shown2=()=>by(look)||next()||RIGS[3],world=()=>shown2().world;
   function page(){

@@ -95,9 +95,12 @@ const Holiday=(()=>{
         else if(k=='spook'){const s=n%4?1.1:2.6;orb(S,x,y+s*.72,z,s,s*.78,21,6,v=>v<.4?'#e0720f':'#ff952e',.14);S.cone(x,y+s*1.4,z,s*.12,s*.08,s*.45,5,'#4d7a35');face(S,x,y+s*.72,z,s,f)}
         else if(k=='egg'){const s=n%4?1.2:2.8;orb(S,x,y+s*1.12,z,s*.86,s*1.2,12,9,v=>v>.42&&v<.58?'#ffffff':B[(n+floor(v*4.5))%4],0,.16)}
         else{const s=n%4?1:2.2;for(let q=0;q<3;q++){const X=x+(q-1)*s*1.3,Y=y+s*(4+q%2);S.cone(x,y,z,.03,.03,Y-y,3,'#e8e8ee',X-x);S.ball(X,Y,z,s,1.05,B[(n+q)%4],B[(n+q)%4],9)}}};
-      let n=0;for(const r of w.roads){const step=r.street?26:44,off=r.street?8.4:10.6;for(let i=9+n%7;i<r.x.length-4;i+=step){const e=n%2?1:-1,x=r.x[i]-r.tz[i]*off*e,z=r.z[i]+r.tx[i]*off*e,y=w.floorAt(x,z).y;if(y>.3&&(!r.y||abs(y-r.y[i])<3))put(x,y,z,n,Math.atan2(-r.tz[i]*.8+r.tx[i]*-e,-r.tx[i]*.8+r.tz[i]*e));n++}}
-      props=new T.Mesh(S.done(),w.surface());props.material.side=2;props.frustumCulled=false;w.scene.add(props);
+      /* in squares of 600 metres, so only what is near gets drawn */
+      const cells=new Map(),keep=(x,...a)=>{const k=floor(x/600)+','+floor(a[1]/600);(cells.get(k)||cells.set(k,[]).get(k)).push([x,...a])};
+      let n=0;for(const r of w.roads){const step=r.street?26:44,off=r.street?8.4:10.6;for(let i=9+n%7;i<r.x.length-4;i+=step){const e=n%2?1:-1,x=r.x[i]-r.tz[i]*off*e,z=r.z[i]+r.tx[i]*off*e,y=w.floorAt(x,z).y;if(y>.3&&(!r.y||abs(y-r.y[i])<3))keep(x,y,z,n,Math.atan2(-r.tz[i]*.8+r.tx[i]*-e,-r.tx[i]*.8+r.tz[i]*e));n++}}
+      props=new T.Group();props.mat=w.surface();props.mat.side=2;for(const l of cells.values()){S.clear();for(const a of l)put(...a);props.add(new T.Mesh(S.done(),props.mat))}w.scene.add(props);
     }
+    for(const m of props.children){const b=m.geometry.boundingSphere;m.visible=(b.center.x-cam.position.x)**2+(b.center.z-cam.position.z)**2<(b.radius+[900,800,600,450][ECO])**2}
     if(KINDS[k].snow&&!calm){
       const N=ECO>1?260:520,R=34;if(!snow){const p=new Float32Array(N*3);for(let i=0;i<N*3;i++)p[i]=(random()-.5)*2*R;const q=new T.BufferGeometry();q.setAttribute('position',new T.BufferAttribute(p,3));snow=new T.Points(q,new T.PointsMaterial({color:'#ffffff',map:soft(T),size:.24,transparent:true,opacity:.9,depthWrite:false}));snow.frustumCulled=false;w.scene.add(snow)}
       const p=snow.geometry.attributes.position,a=p.array,c=cam.position,wrap=(v,m)=>m+((v-m+R)%(2*R)+2*R)%(2*R)-R;for(let i=0;i<a.length;i+=3){a[i]=wrap(a[i]+sin(w.clock+i)*.5*dt,c.x);a[i+1]=wrap(a[i+1]-(1.7+i%5*.25)*dt,c.y);a[i+2]=wrap(a[i+2]+cos(w.clock+i)*.5*dt,c.z)}p.needsUpdate=true;
@@ -108,14 +111,14 @@ const Holiday=(()=>{
       const e=1-(1-min(1,b.t/1.5))**3,p=b.m.geometry.attributes.position;b.d.forEach((v,i)=>p.setXYZ(i,b.at[0]+v[0]*34*e,b.at[1]+v[1]*34*e-9*b.t*b.t,b.at[2]+v[2]*34*e));p.needsUpdate=true;b.m.material.opacity=clamp(2-b.t,0,1);
     }
   }
-  function clearIsland(){for(const m of[snow,props,boom?.m])if(m){m.parent?.remove(m);m.geometry.dispose();m.material.dispose()}dot?.dispose();snow=props=boom=dot=null}
+  function clearIsland(){if(props){props.removeFromParent();for(const m of props.children)m.geometry.dispose();props.mat.dispose()}for(const m of[snow,boom?.m])if(m){m.parent?.remove(m);m.geometry.dispose();m.material.dispose()}dot?.dispose();snow=props=boom=dot=null}
 
   /* ---------- the menu: a string of lights under the sign, and the present ---------- */
   function dress(){
     const k=id(),r=document.documentElement;if(k)r.dataset.holi=k;else delete r.dataset.holi;$('garland')?.remove();if(!k)return;const B=KINDS[k].bulbs,P=[];let line='M0 4';
     for(let s=0;s<4;s++){line+=`Q${s*100+50} 34 ${s*100+100} 4`;for(let j=0;j<5;j++){const u=(j+.5)/5;P.push([s*100+u*100,4+60*u*(1-u),B[(j+s*5)%4]])}}
     const shape=(x,y,c,i)=>k=='love'?`<path transform="translate(${x} ${y+7})" d="M0 6C-11-2-6-9 0-4C6-9 11-2 0 6z" fill="${c}"/>`:k=='egg'?`<ellipse cx="${x}" cy="${y+7}" rx="5.500" ry="7.500" fill="${c}"/><path d="M${x-5} ${y+7}l2.500-2 2.500 2 2.500-2 2.500 2" stroke="#fff" fill="none" stroke-width="1.500"/>`:k=='spook'&&i%2?`<ellipse cx="${x}" cy="${y+7}" rx="7.500" ry="6" fill="#ff8a1f"/><path d="M${x-4} ${y+6}l2-3 2 3zM${x+4} ${y+6}l-2-3-2 3zM${x-4} ${y+8.5}h8l-2 2h-4z" fill="#3a1a00"/>`:`<path d="M${x-2} ${y}h4v3h-4z" fill="#2b303a"/><ellipse cx="${x}" cy="${y+8}" rx="4.600" ry="6.500" fill="${c}"/>`;
-    const d=h('div',{id:'garland','aria-hidden':'true'});d.innerHTML=`<svg viewBox="-8 0 416 40"><path d="${line}" fill="none" stroke="#2b303a" stroke-width="2.500"/>${[0,1,2].map(q=>`<g class="b${q}">${P.map((p,i)=>i%3==q?shape(...p,i):'').join('')}</g>`).join('')}</svg>`;$('gantry')?.append(d);
+    const d=h('div',{id:'garland','aria-hidden':'true'});d.innerHTML=`<svg viewBox="-8 0 416 40"><path d="${line}" fill="none" stroke="#2b303a" stroke-width="2.500"/>${[0,1,2].map(q=>`<g class="b${q}">${P.map((p,i)=>i%3==q?shape(...p,i):'').join('')}</g>`).join('')}</svg>`;$('hall').append(d);
   }
   const key=()=>day()&&now[0]+now[1],ready=()=>!!id()&&Save.hol!=key();
   function card(){

@@ -64,7 +64,7 @@ const Smash=(()=>{
   const start=()=>{bits=[];puffs=[];tape=[];tapeT=0;reel=null;$('replay')?.remove()};
   /* called when a run is over: plays the replay first if it ended in a crash */
   function end(why,done){
-    if(why!='wrecked'||!wanted()||tape.length<12||!G.wreck)return setTimeout(done,why=='won'||why=='lost'?1300:900);
+    if(why!='wrecked'||!wanted()||tape.length<12||!G.wreck)return setTimeout(done,why=='quit'?0:why=='won'||why=='lost'?1300:900);
     const run=G;setTimeout(()=>{if(G===run&&mode=='over')play(done)},950);
   }
   function play(done){
@@ -107,7 +107,7 @@ const Photo=(()=>{
   /* what can be moved: [key, name, least, most, value at the start] */
   const tall=()=>innerHeight>innerWidth;
   const KNOBS={race:()=>[['turn','Turn car',-180,180,150],['h','Height',max(.5,1.3*(H-HOR)/F0),7,max(1.5,1.3*(H-HOR)/F0)],['back','Distance',4,16,tall()?8:6.5],['side','Side',-6,6,tall()?0:.8],['zoom','Zoom',1,3,tall()?1.5:1],['up','Up and down',-1,1,tall()?.55:0],['tilt','Tilt',-25,25,0]],
-    isle:()=>[['turn','Around',-180,180,150],['h','Height',.4,16,1.7],['back','Distance',4,40,8.5],['zoom','Zoom',1,3,tall()?1.2:1],['up','Up and down',-1,1,0],['tilt','Tilt',-25,25,0]]};
+    isle:()=>[['turn','Around',-180,180,150],['h','Height',.4,16,1.7],['back','Distance',4,40,tall()?10.6:8.5],['zoom','Zoom',1,3,tall()?1.2:1],['up','Up and down',-1,1,0],['tilt','Tilt',-25,25,0]]};
   let at='',v={},knobs=[],sel='',look=0,frame=1,was=null,page=null,shut=null,url='';
   const canvas=()=>at=='race'?cv:Island.photo.canvas(),fill=(w,h2)=>{const a=abs(v.tilt)*PI/180;return v.zoom*(cos(a)+sin(a)*max(w/h2,h2/w))};
   function apply(){
