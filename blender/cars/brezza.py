@@ -33,7 +33,7 @@ c.hollow([(.64,.405),(.80,.435),(.785,.235),(.665,.215)],F,.045,'black','black',
 # side scoop, and round tail lights that glow like rings
 c.hollow([('s',-.52,.70),('s',-.80,.735),('s',-.83,.50),('s',-.66,.44)],x,.06,'mesh','black',.035)
 for sg in(1,):c.hollow(circle(.60,.735,.098,26),y_,.03,'black','black',0)
-c.light(.60,.735,.088,'ring',False,-.004);c.light(.40,.735,.042,'disc',False,.006);c.lights+=[dict(back=True,x=.60,y=-2.05,z=.735)]
+c.light(.60,.735,.086,'ring',False,.012,tilt=.92);c.hollow(circle(.405,.735,.046,20),y_,.02,'black','black',0);c.light(.405,.735,.038,'disc',False,.010,tilt=.92);c.lights+=[dict(back=True,x=.60,y=-2.05,z=.735)]
 c.hollow([(-.66,.44),(.66,.44),(.52,.16),(-.52,.16)],y_,.05,'mesh','black',.04,False)
 for u in(-.36,-.18,.18,.36):slab([(-1.86,.15),(-2.08,.18),(-2.09,.30),(-1.9,.32)],'x',u-.006,u+.006,'carbon',0)
 c.plate(.60,w=.34);c.exhaust([(.11,.325,.056)],.05,'chrome')

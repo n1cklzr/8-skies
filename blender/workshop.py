@@ -170,7 +170,9 @@ def loft(secs,m,crease=(),end=.6,sub=2,name='loft',shut_top=True):
             if callable(k):k=k((secs[sa][q][1]+secs[sb][q][1])/2)
         elif sa in(0,len(secs)-1):k=end if not isinstance(end,(tuple,list)) else end[0 if sa==0 else 1]
         at.data[e.index].value=k
-    s=o.modifiers.new('s','SUBSURF');s.levels=s.render_levels=sub;bake(o);o.data.shade_smooth();return o
+    s=o.modifiers.new('s','SUBSURF');s.levels=s.render_levels=sub;bake(o);o.data.shade_smooth();bm=bmesh.new();bm.from_mesh(o.data)
+    if bm.calc_volume(signed=True)<0:o.data.flip_normals()     # the outside must look outwards
+    bm.free();return o
 def move(o,fn):
     """pushes every point of a finished surface by fn(point, normal)"""
     bm=bmesh.new();bm.from_mesh(o.data);bm.normal_update();d=[fn(v.co.copy(),v.normal.copy()) for v in bm.verts]
@@ -227,7 +229,7 @@ class Car:
             return (0,-f*(nose[0]*k+nose[1]*(p.z-.3)+nose[2]*min(1.6,((p.z-zf)/.24)**2))+b*(tail[0]*k+tail[1]*(p.z-.3)+tail[2]*min(1.6,((p.z-zb)/.28)**2)),0)
         move(o,bend)
         def shape(p,n):
-            d=V((0,0,0));a=ss(.25,.7,abs(n.x));sg=1 if p.x>0 else -1
+            d=V((0,0,0));sg=1 if p.x>0 else -1;a=ss(.25,.7,n.x*sg)
             if a:
                 for y,r,f in((s.FY,s.RF,flare[0]),(s.RY,s.RR,flare[1])):
                     q=math.hypot(p.y-y,p.z-r)-s.gap(r)
@@ -247,6 +249,15 @@ class Car:
             s.wx[nm]=min(xs)-.016;x0=s.wx[nm]-s.tw-inner
             for sg in(-1,1):c=lathe([(0,0),(0,g),(1.6,g),(1.6,0)],'well',56,(x0 if sg>0 else -x0,y,r),(0,0,0 if sg>0 else pi),'cut');cut(s.shell,c)
         s.meta['wx']=s.wx
+        # nothing of a wheel well may show from above
+        me=s.shell.data;t=BVHTree.FromPolygons([v.co for v in me.vertices],[tuple(p.vertices) for p in me.polygons]);bad=0;low=9
+        for nm,y,r in(('f',s.FY,s.RF),('r',s.RY,s.RR)):
+            for i in range(8):
+                for j in range(-3,4):
+                    x=s.wx[nm]-s.tw*(i+.5)/8;yy=y+j*.05;h=t.ray_cast(V((x,yy,3)),V((0,0,-1)))
+                    if h[0]:
+                        z=h[0].z-(r+math.sqrt(s.gap(r)**2-(yy-y)**2));low=min(low,z);bad+=me.materials[me.polygons[h[2]].material_index].name=='well'
+        if bad or low<.008:print('note',s.id,'wheel well shows through the top at',bad,'spots, thinnest',round(low,3),flush=True)
     # ---- outlines
     def pt(s,p,v):
         """an authored point in the flat coordinates of a view"""
@@ -408,7 +419,15 @@ class Car:
                 rows.append(rows[0]);o=sweep(rows,'dark',name='seal')
                 if o.data.polygons and o.data.polygons[0].normal.dot(H[0][1])<0:o.data.flip_normals()
             for q in lens:
-                p=s.pt(q[0],v);p=V((-p[0] if f else p[0],p[1]));o,d=v.ray(p);h=sk.ray(o,d);k=q[2] if len(q)>2 else 'proj';fw=V((0,-1 if rear else 1,0));dr=(fw*.72-d*.28).normalized();s._lens(h[0]+d*depth*.62,dr,q[1],k,rear)
+                p=s.pt(q[0],v);p=V((-p[0] if f else p[0],p[1]));o,d=v.ray(p);h=sk.ray(o,d);k=q[2] if len(q)>2 else 'proj';fw=V((0,-1 if rear else 1,0));old=set(bpy.data.objects)
+                for tl,dp in((.72,.62),(.6,.68),(.45,.74),(.3,.8),(.15,.84),(0,.86)):      # turned and pushed in until it sits behind the glass
+                    dr=(fw*tl+h[1]*(1-tl)).normalized();s._lens(h[0]+d*depth*dp,dr,q[1],k,rear);far=0;new=[o2 for o2 in bpy.data.objects if o2 not in old]
+                    for o2 in new:
+                        M2=o2.matrix_basis if o2.matrix_basis!=Matrix() else o2.matrix_world
+                        for vv in o2.data.vertices:w2=M2@vv.co;a2,n2,_=sk.near(w2);far=max(far,(w2-a2).dot(n2))
+                    if far<.0012 or tl==0:break
+                    for o2 in new:kill(o2)
+                if far>.0012 and not f:print('note',s.id,'lens at',tuple(q[0]),'sticks out by',round(far*1000,1),'mm',flush=True)
             for q in strips:
                 pts,wd=(q[0],q[1]) if isinstance(q[1],(int,float)) and not isinstance(q[0][0],(int,float,str)) else (q,w);C=curved([s.pt(p,v) for p in pts],.012,3,False);X=[]
                 for p in dense(C,.03,False):
@@ -424,10 +443,10 @@ class Car:
             if n:print('note',s.id,'lamp',poly[0],'is covered by the cabin at',n,'corners',flush=True)
         if lit:
             q=[s.skin.ray(*v.ray(p))[0] for p in s.outline(poly,v,0)];c=sum(q,V())/len(q);s.lights.append(dict(back=rear,x=round(c.x,3),y=round(c.y,3),z=round(c.z,3)))
-    def light(s,x,z,r,kind='proj',front=True,sink=.03,both=True,skin=None):
+    def light(s,x,z,r,kind='proj',front=True,sink=.03,both=True,skin=None,tilt=0):
         """a single round or square light that faces straight ahead or back"""
         for sg in((1,-1) if both else(1,)):
-            h=(skin or s.skin).ray(V((sg*x,5 if front else -5,z)),V((0,-1 if front else 1,0)));d=V((0,1 if front else -1,0));s._lens(h[0]-d*sink,d,r,kind,not front)
+            h=(skin or s.skin).ray(V((sg*x,5 if front else -5,z)),V((0,-1 if front else 1,0)));d=(V((0,1 if front else -1,0))*(1-tilt)+h[1]*tilt).normalized();s._lens(h[0]-d*sink,d,r,kind,not front)
     def _lens(s,c,dr,r,kind,rear):
         rot=dr.to_track_quat('X','Z').to_euler();a,b=('tail','redglass') if rear else('bulb','gloss')
         if kind=='proj':
@@ -459,7 +478,8 @@ class Car:
             elif v.k=='z+':c=s.cutter(P,v,(w[3] if len(w)>3 else .5),2.4,'gloss')
             elif v.k=='y+':c=s.cutter(P,v,(w[3] if len(w)>3 else .1),3,'gloss')
             else:c=s.cutter(P,v,(w[3] if len(w)>3 else .3),3,'gloss')
-            cut(o,c)
+            A=lambda:sum(p.area for p in o.data.polygons);b=A();cut(o,c)
+            if A()<b*.45:print('note',s.id,'roof lost',round(1-A()/b,2),'of its paint to window',poly[0],flush=True)
         normals(o,s.rskin,(m,));s.roof=o;return o
     def done(s,light=.35):
         """fixes the reflections of the body once every opening is cut"""
@@ -476,14 +496,20 @@ class Car:
                     p=[s.skin.ray(V((sg*5,q,z+e)),V((-sg,0,0))) for q,e in((y,0),(y-.05,.002),(y-.14,.004),(y-.19,.003))];rod([a[0]+a[1]*k for a,k in zip(p,(.004,.024,.024,.004))],[.007,.010,.010,.007],'chrome' if handle_chrome(s) else 'paint',sides=6)
     def mirror(s,y,z,x=None,size=(.2,.125,.10),m='paint',arm='black',tilt=.12,out_=.07):
         for sg in(1,-1):
-            h=(s.cskin.ray(V((sg*3,y,z)),V((-sg,0,0))) if hasattr(s,'cskin') else None) or s.skin.ray(V((sg*3,y,z)),V((-sg,0,0)));bx=x if x is not None else abs(h[0].x)+out_;w,d,t=size;c=V((sg*(bx+w/2),y,z));rows=[]
+            h=(s.cskin.ray(V((sg*3,y,z-.03)),V((-sg,0,0))) if hasattr(s,'cskin') else None) or s.skin.ray(V((sg*3,y,z)),V((-sg,0,0)));bx=x if x is not None else abs(h[0].x)+out_;w,d,t=size;c=V((sg*(bx+w/2),y,z));rows=[]
             for k,(dy,q) in enumerate(((-d*.42,.86),(-d*.36,1),(0,1.0),(d*.32,.86),(d*.52,.52),(d*.58,.12))):
                 r=[]
                 for i in range(16):
                     a=i/16*2*pi;e=.62;u=math.copysign(abs(math.cos(a))**e,math.cos(a));v=math.copysign(abs(math.sin(a))**e,math.sin(a));r.append(c+V((u*w/2*q-sg*0,dy-abs(u*q)*0+(-sg*u)*0+(-.02*(u*sg+1)),v*t/2*q*(1-.12*u*sg))))
                 rows.append(r)
             o=sweep(rows,m,True,True,'mirror');creased(o,50);g=[c+V((p.x-c.x,0,p.z-c.z))*.9+V((0,p.y-c.y-.0015,0)) for p in rows[0]];out(obj('glassm',g,[tuple(range(16))],'chrome',False))
-            base=h[0] if h else c;rod([V((base.x-sg*.02,y+.01,z-.05)),V((c.x-sg*w*.42,y+.005,z-.035)),V((c.x-sg*w*.1,y,z-.02))],[.022,.017,.014],arm,sides=8)
+            if h:rod([V((h[0].x-sg*.02,y+.01,z-.05)),V((c.x-sg*w*.42,y+.005,z-.035)),V((c.x-sg*w*.1,y,z-.02))],[.022,.017,.014],arm,sides=8)
+            else:                                              # no cabin beside it: it stands on the wing
+                g=s.skin.ray(V((c.x,y,3)),V((0,0,-1)));k=z
+                while not g and k>.3:                          # it reaches out past the body: hold on to the side instead
+                    k-=.02;g=s.skin.ray(V((sg*3,y+.06,k)),V((-sg,0,0)))
+                if k<z:rod([g[0]-V((sg*.03,0,.02)),V(((g[0].x+c.x)/2,y+.03,(k+z)/2)),V((c.x-sg*w*.25,y,z-.02))],[.018,.014,.013],arm,sides=8)
+                else:rod([g[0]-V((0,-.02,.02)),V((c.x,y+.012,(g[0].z+z-t/2)/2)),V((c.x,y,z-t*.3))],[.016,.011,.013],arm,sides=8)
     def plate(s,z,x=0,w=.36,h=.10,tilt=0):
         p=s.skin.ray(V((x,-5,z)),V((0,1,0)))[0]
         with part('one'):box(p+V((0,-.004,0)),(w+.02,.012,h+.016),'black',.003,(tilt,0,0),1);box(p+V((0,-.011,0)),(w,.008,h),'plate',.0,(tilt,0,0),1,name='plate')
