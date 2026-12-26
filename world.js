@@ -43,7 +43,8 @@ function buildRoute(open){
   ROUTE.forEach((w,i)=>{if(needTunnel(w,next(i)))TUBES.push(START[i+1])});
 }
 const lapPos=z=>(((z+110)%LAP)+LAP)%LAP;
-const inTunnel=z=>{const u=lapPos(z);for(const b of TUBES)if(u>=b-100&&u<b+100||b==LAP&&u<100)return true;return false};
+let LONG=null;                                           /* an extra tunnel for a police chase: from here to there */
+const inTunnel=z=>{if(LONG&&z>=LONG[0]&&z<LONG[1])return true;const u=lapPos(z);for(const b of TUBES)if(u>=b-100&&u<b+100||b==LAP&&u<100)return true;return false};
 const worldStart=w=>START[max(0,ROUTE.indexOf(w))];
 const blend=(a,b,f)=>typeof a=='number'?a+(b-a)*f:Array.isArray(a)?a.map((v,i)=>blend(v,b[i],f)):typeof a=='string'?(f<.5?a:b):Object.fromEntries(Object.keys(a).map(k=>[k,blend(a[k],b[k],f)]));
 /* what the land looks like at a point: a and b are neighbouring worlds, f how far one has faded into the other */
@@ -95,9 +96,10 @@ function filmCar(c,cfg){
   if(CAM.hood){
     /* The eye sits low over the bonnet, as close behind the nose as it can while the crest of the bonnet still lies on `edge`.
        A steep bonnet would hide its own nose, so it is laid flatter first (tilt). */
+    if(c.bike)NOSE={dist:.97,y:1.41,near:.25,dash:H,bike:1};   /* the eyes of the rider */
     const deck=curveOf(c.deck),edge=H-(H>560?.31:.27)*H,k=(edge-HOR)/F,K=(H-HOR)/F,len=c.L*(1-c.gh.z[3])-.1,at=s=>deck(1-s/c.L),
-      a0=min(.3,len*.3),tilt=max(0,(at(len)-at(a0))/(len-a0)-.2),top=s=>at(s)-tilt*s,S0=[...Array(25)].map((_,i)=>len*i/24);let best=null;
-    for(let drop=.7;drop>=.2;drop-=.025){const y=top(len)+drop,dist=min(...S0.map(s=>s+(y-top(s))/k)),near=max(drop/K*.62,dist-len),dash=HOR+(y-top(min(len,dist-near)))/near*F-2;if(!best||dash>best.dash+1)best={dist,y,near,dash};if(dash>=H)break}
+      a0=min(.3,len*.3),tilt=c.bike?0:max(0,(at(len)-at(a0))/(len-a0)-.2),top=s=>at(s)-tilt*s,S0=[...Array(25)].map((_,i)=>len*i/24);let best=c.bike?NOSE:null;
+    if(!c.bike)for(let drop=.7;drop>=.2;drop-=.025){const y=top(len)+drop,dist=min(...S0.map(s=>s+(y-top(s))/k)),near=max(drop/K*.62,dist-len),dash=HOR+(y-top(min(len,dist-near)))/near*F-2;if(!best||dash>best.dash+1)best={dist,y,near,dash};if(dash>=H)break}
     NOSE=best;CAMH=NOSE.y;
     Studio.prepare(c,plain,{hood:1,dist:NOSE.dist,y:NOSE.y,W,F,up:H*.06,down:H-HOR,near:NOSE.near,tilt,sharp});
   }else Studio.prepare(c,plain,{back:CAM.back,y:CAMH,scale:F/CAM.back*sharp});
@@ -640,7 +642,7 @@ function drawLow(c,id,col){
   const turn=c.on?180:c.turn||0,m=GPU.on&&Models.ready?turn==90?{L:CAR[id].W,W:CAR[id].L}:CAR[id]:lowCar(id,turn),{x,z}=c,w=m.W,tun=ambience(z);
   const r0=z-cz,s0=z+m.L,oA=bend(z)-b0-b1*r0+x-cx,oB=bend(s0)-b0-b1*(s0-cz)+x-cx,yA=camY-(hill(z)-h0-h1*.7*r0),yB=camY-(hill(s0)-h0-h1*.7*(s0-cz)),sc=F/max(r0,1.2);
   const Q=(px,py,pz)=>{const t=pz/m.L,s=F/max(r0+pz,1.2);return [W/2+(oA+(oB-oA)*t+px)*s,HOR+(yA+(yB-yA)*t-py)*s]};
-  g.globalAlpha=clear(z);
+  g.globalAlpha=clear(z)*(c.fade||1);
   if(GPU.on)Track.car(Track.model(id,turn,c.cop,c.t=='taxi',sc<8).mesh,x,z,m.L,g.globalAlpha,hex(col||'#f4f6f8'),c.skew,c.hop);else{
   poly('rgba(15,10,30,.36)',Q(-w/2-.1,0,-.2),Q(w/2+.55,0,-.05),Q(w/2+.55,0,m.L),Q(-w/2,0,m.L));
   if(turn==90)for(const [a,R] of[[m.zf,m.rf],[m.zr,m.rr]])for(const [k,cc] of[[1,'#141519'],[.66,tint('#aab0b7',.9)]]){const p=Q(a-w/2,R,-.01);g.fillStyle=cc;g.beginPath();g.ellipse(p[0],p[1],R*k*sc,R*k*sc,0,0,7);g.fill()}
@@ -676,20 +678,23 @@ let TUN=0;
 function moods(z){const w=where(z,SKYEASE),l=[[w.a,1]];if(w.f>.02)l.push([w.b,w.f]);if(w.f>.98)l.shift(),l[0][1]=1;if(TUN>.02)l.push(['tunnel',TUN]);if(TUN>.98)return [['tunnel',1]];return l}
 const skiesAhead=z=>{const w=where(z+6,SKYEASE),l=[w.a],left=START[ROUTE.indexOf(w.a)+1]-w.u;if(w.b!=w.a&&left<800)l.push(w.b);if(wx.kind!='clear'||wx.dark>.02||left<800)l.push('storm');return l};
 /* the photographs worth having ready */
-function moodsAhead(z){const w=where(z+3,SKYEASE),l=[w.a],left=START[ROUTE.indexOf(w.a)+1]-w.u;if(left<620&&w.b!=w.a)l.push(w.b);if(TUBES.some(b=>{const d=((b-100-w.u)%LAP+LAP)%LAP;return d<520||d>LAP-205}))l.push('tunnel');return l}
+function moodsAhead(z){const w=where(z+3,SKYEASE),l=[w.a],left=START[ROUTE.indexOf(w.a)+1]-w.u;if(left<620&&w.b!=w.a)l.push(w.b);if(TUBES.some(b=>{const d=((b-100-w.u)%LAP+LAP)%LAP;return d<520||d>LAP-205})||LONG&&z<LONG[1]+205)l.push('tunnel');return l}
 function drawMine(){
   const c=MINE,x=G.x,z=G.z,yaw=G.steer*.15,L=c.L,w=c.W,tun=ambience(z+3);
   if(NITE>.45)beams(x,z,L,yaw);if(CAM.hood)return;
-  const pose=G.spin||CAM.pose||(CAM.live?{yaw:0}:null),turned=pose?.yaw||0,ct=cos(turned),st=sin(turned);
+  const wide=c.bike?.16:.5,pose=G.spin||CAM.pose||(CAM.live?{yaw:0}:null),turned=pose?.yaw||0,ct=cos(turned),st=sin(turned);
   if(pose){const lift=pose.hop||0,at=(u,v)=>P(x+u*ct+v*st+.2,0,z+L/2-u*st+v*ct);poly(`rgba(15,10,30,${.4/(1+lift)})`,at(-w/2,-L/2),at(w/2,-L/2),at(w/2,L/2),at(-w/2,L/2))}
-  else poly('rgba(15,10,30,.4)',P(x-w/2-.1-yaw,0,z-.2),P(x+w/2+.5-yaw,0,z-.05),P(x+w/2+.55+yaw*L/2,0,z+L),P(x-w/2+yaw*L/2,0,z+L));
+  else poly('rgba(15,10,30,.4)',P(x-w/2-.1-yaw,0,z-.2),P(x+w/2+wide-yaw,0,z-.05),P(x+w/2+wide+.05+yaw*L/2,0,z+L),P(x-w/2+yaw*L/2,0,z+L));
   if(FIT.glow){const a=P(x,0,z+L/2),b=P(x,0,z-.7),t=P(x,0,z+L+.6),ry=(b[1]-t[1])/2,q=g.createRadialGradient(0,0,0,0,0,1),k=NITE>.4?'cc':'77';q.addColorStop(0,FIT.glow+k);q.addColorStop(.6,FIT.glow+k);q.addColorStop(1,FIT.glow+'00');g.save();g.translate(a[0],(b[1]+t[1])/2);g.scale(w*a[2],ry);g.fillStyle=q;g.fillRect(-1,-1,2,2);g.restore()}
   const p=P(x,0,z),s=p[2],B=Studio.BOX,a=yaw+(dBend(z+L/2)-b1)-Math.atan((x-cx)/(BACK+L/2)),bob=calm?0:sin(CLOCK*31)*.006*min(1,G.v/40),lit=moods(z+3),off=-yaw*L*.42,[tx,ty]=tails(c),lamp=G.braking;
   const live=pose&&Smash.paint(p,a,lit);if(live&&abs(sin(turned/2))>.15)return;
   if(!tun)for(const e of tx?[-1,1]:[0])reflect(P(x+e*tx+off,0,z-.1),s,'#ff4a34');
+  /* a motorbike leans into the bend */
+  const lean=c.bike&&!pose&&abs(G.steer)>.01;if(lean){g.save();g.translate(p[0],p[1]);g.rotate(G.steer*.4);g.translate(-p[0],-p[1])}
   if(live);else if(Studio.ok){const at=im=>im&&g.drawImage(im,p[0]-B.w*s,p[1]-(B.hi+bob+(pose?.hop||0))*s,B.w*2*s,(B.hi-B.lo)*s);for(const [m,o] of lit){g.globalAlpha=o;at(Studio.shot(a+turned,m))}if(wx.dark>.05&&TUN<.95){g.globalAlpha=wx.dark*.4*(1-TUN);at(Studio.flat(a+turned))}g.globalAlpha=1}
   else drawLow({x,z,lane:0},c.id,FIT.paint);
-  if(lamp||NITE>.4)for(const e of tx?[-1,1]:[0]){const q=P(x+e*tx+off,ty,z),r=(lamp?.62:.4)*s;if(lite){glowAt(q,r*1.25,lamp?'#ff5a46':'#ff4632',lamp?1:.6);continue}const h2=g.createRadialGradient(q[0],q[1],0,q[0],q[1],r);h2.addColorStop(0,lamp?'rgba(255,90,70,.95)':'rgba(255,70,50,.45)');h2.addColorStop(1,'rgba(255,50,30,0)');g.fillStyle=h2;g.fillRect(q[0]-r,q[1]-r,r*2,r*2)}
+  if(lean)g.restore();
+  if(lamp||NITE>.4)for(const e of tx?[-1,1]:[0]){const q=P(x+e*tx+off+(lean?G.steer*.4*ty:0),ty,z),r=(lamp?.62:.4)*s;if(lite){glowAt(q,r*1.25,lamp?'#ff5a46':'#ff4632',lamp?1:.6);continue}const h2=g.createRadialGradient(q[0],q[1],0,q[0],q[1],r);h2.addColorStop(0,lamp?'rgba(255,90,70,.95)':'rgba(255,70,50,.45)');h2.addColorStop(1,'rgba(255,50,30,0)');g.fillStyle=h2;g.fillRect(q[0]-r,q[1]-r,r*2,r*2)}
   if(G.burn)TONGUES=()=>{const ex=(c.ex||[[.55,.3,.06]]).slice(0,lite?1:2),o=g.globalCompositeOperation,deep='#'+mix(hex(FIT.fire),[235,60,20],.5).map(v=>round(v).toString(16).padStart(2,'0')).join('');for(const [ex0,ey] of ex)for(const e of ex0?[-1,1]:[0]){
     const X=x+e*ex0+off,n=1.5+random()*.9,a=P(X,ey,z-.02),s=a[2];
     /* a soft glow, then three tongues inside each other, each shorter and hotter */
@@ -715,7 +720,7 @@ function drawCoin(c){
 }
 
 /* ================= POWER-UPS, POLICE GEAR ================= */
-const POWER={magnet:['Coin magnet','#c8141d',10],shield:['Shield','#0b6fc4',25],slow:['Slow motion','#6a4bc4',5],double:['Double coins','#c46f08',12],clock:['+5 seconds','#00703c',0],bolt:['Shock','#1c8fd0',0]};
+const POWER={magnet:['Coin magnet','#c8141d',10],shield:['Shield','#0b6fc4',25],slow:['Slow motion','#6a4bc4',5],double:['Double coins','#c46f08',12],clock:['+5 seconds','#00703c',0],bolt:['Shock','#1c8fd0',0],pack:['Box','#a8703a',0]};
 function drawPower(c){
   const y=1.35+(calm?0:sin(CLOCK*3+c.z)*.16),p=P(c.x,y,c.z),q=P(c.x,0,c.z),s=p[2],col=POWER[c.k][1],r=1.05*s;g.globalAlpha=clear(c.z);
   const beam=g.createLinearGradient(0,q[1]-7*s,0,q[1]);beam.addColorStop(0,col+'00');beam.addColorStop(1,col+'88');g.fillStyle=beam;g.fillRect(q[0]-.8*s,q[1]-7*s,1.6*s,7*s);
@@ -851,7 +856,7 @@ function draw(dt){
   const e=secs[VIEW],ty=min(HOR+3,e.p[1]);
   g.fillStyle=css(S.low);g.fillRect(-20,ty,W+40,H-ty+20);
   seaFill(e,ty);
-  const all=[...cars,...coins,...things,...G.cops,{x:G.x,z:G.z,me:true}];if(G.riv)all.push(G.riv);if(G.pals)all.push(...G.pals);if(G.heli)all.push({z:G.heli.lz-3.4,draw:()=>drawPool(G.heli)});all.sort((a,b)=>b.z-a.z);
+  const all=[...cars,...coins,...things,...G.cops,{x:G.x,z:G.z,me:true}];if(G.riv)all.push(G.riv);if(G.pals)all.push(...G.pals);if(G.ghost)all.push(G.ghost);if(G.rig)all.push(G.rig.c);if(G.tale?.car)all.push(G.tale.car);if(G.heli)all.push({z:G.heli.lz-3.4,draw:()=>drawPool(G.heli)});all.sort((a,b)=>b.z-a.z);
   const near=cz+(CAM.hood?1.3:2.5),one=c=>{
     if(c.me){Smash.draw(true);if(!(G.safe&&CLOCK*12%2<.8&&mode=='play'))drawMine();return Ribbon.road(0,G.x,G.z-.05,MINE.W*.4,MINE.H*.5,Save.gear.trail,G.burn)}
     if(c.id!=null&&c.tag){const t=Net.who(c.id)?.gear?.trail;if(t)Ribbon.road(c.id,c.x,c.z-.05,c.w*.4,.7,t,c.burn)}
@@ -863,11 +868,10 @@ function draw(dt){
   if(CAM.hood)for(;k<all.length;k++)one(all[k]);
   if(TONGUES){TONGUES();TONGUES=null}                    /* after the road, or the strips nearer to you would cover the tips */
   Smash.draw();
-  if(G.heli)drawHeli(G.heli);
-  const inside=inTunnel(cz+4);
+  const inside=inTunnel(cz+4);if(G.heli&&!inside)drawHeli(G.heli);
   if(wx.dark>.05&&!inside){g.fillStyle=`rgba(18,26,46,${wx.dark*.3*(1-S.night*.6)})`;g.fillRect(-20,-20,W+40,H+40)}
   rushing(inside);smear();falling(G.v,inside);
-  if(!(G.pow.slow>0))windscreen();
+  Wild.paint(dt,inside);if(!(G.pow.slow>0))windscreen();
   if(CAM.hood)drawBonnet();
   g.restore();
   if(G.pow.slow>0){const q=g.createRadialGradient(W/2,H*.5,min(W,H)*.35,W/2,H*.5,max(W,H)*.7);q.addColorStop(0,'rgba(110,80,220,0)');q.addColorStop(1,'rgba(110,80,220,.42)');g.fillStyle=q;g.fillRect(0,0,W,H)}

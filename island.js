@@ -431,7 +431,7 @@ if(k==6.){b=mix(b,patC*a.z,texture2D(patM,onCar(q,normalize(qn),patS)).r*patK);k
   function pose(o,p,dt){
     const L=o.c.wb/2,sn=-sin(p.yaw),cs=-cos(p.yaw),air=p.air,a=floorAt(p.x+sn*L,p.z+cs*L).y,b=floorAt(p.x-sn*L,p.z-cs*L).y,w=o.c.W/2,l=floorAt(p.x+cs*w,p.z-sn*w).y,r=floorAt(p.x-cs*w,p.z+sn*w).y,k=min(1,dt*(air?1.5:13));
     o.pitch+=((air?clamp(p.vy*.02,-.25,.25):clamp(Math.atan2(a-b,2*L),-.6,.6))-o.pitch)*k;o.roll+=((air?0:clamp(Math.atan2(r-l,2*w),-.5,.5))-o.roll)*k;
-    o.group.position.set(p.x,p.y+(air?0:max(0,((a+b)/2-p.y)*.6)),p.z);o.group.rotation.set(0,p.yaw,0);o.tilt.rotation.set(o.pitch,0,o.roll+p.steer*min(1,abs(p.v)/40)*.035,'YXZ');const wheel=p.wheel??p.steer;
+    o.group.position.set(p.x,p.y+(air?0:max(0,((a+b)/2-p.y)*.6)),p.z);o.group.rotation.set(0,p.yaw,0);o.tilt.rotation.set(o.pitch,0,o.roll+(o.c.bike?-p.steer*min(1,abs(p.v)/18)*.55:p.steer*min(1,abs(p.v)/40)*.035),'YXZ');const wheel=p.wheel??p.steer;
     o.spin-=p.v*dt;for(const q of o.wheels){q.spin.rotation.x=o.spin/q.R;q.turn.rotation.y=q.front?-wheel*.42:0}
   }
 

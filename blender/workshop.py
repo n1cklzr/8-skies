@@ -651,7 +651,7 @@ class Car:
         for P in res.values():
             for d in P.values():del d['k']
         # what the race needs to know: the line of the bonnet, where the windscreen is, the exhausts
-        top=lambda sk,y:(lambda h:h[0].z if h else 0)(sk.ray(V((0,y,3)),V((0,0,-1))));N=28;ys=[-s.hL+.02+(s.L-.04)*i/N for i in range(N+1)];s.meta['deck']=[[round((y+s.hL)/s.L,3),round(top(s.skin,y),3)] for y in ys]
+        top=lambda sk,y:(lambda h:h[0].z if h else 0)(sk.ray(V((0,y,3)),V((0,0,-1))));N=28;ys=[-s.hL+.02+(s.L-.04)*i/N for i in range(N+1)];over=curve(s.over) if hasattr(s,'over') else None;s.meta['deck']=[[round((y+s.hL)/s.L,3),round(over(y) if over else top(s.skin,y),3)] for y in ys]
         if hasattr(s,'cskin'):
             y=s.hL-.2
             while y>-s.hL and top(s.cskin,y)<top(s.skin,y)+.01:y-=.02

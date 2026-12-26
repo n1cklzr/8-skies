@@ -160,9 +160,9 @@ const Track=(()=>{
   function hold(key,mesh,m){if(shapes.size>90){const [k,s]=shapes.entries().next().value;shapes.delete(k);GPU.dropMesh(s.mesh)}const s={mesh,m};shapes.set(key,s);return s}
   /* vans, trucks and buses: watched once while world.js draws them, like the scenery */
   function lorry(c){
-    const night=(NITE>.4?2:0)+(NITE>.6?1:0),key=c.t+c.c+night;let s=shapes.get(key);if(s)return s;const o=W2||(W2=GPU.writer(4000));o.clear();
-    const r=GPU.record({S:100,near:true},r=>{r.z0=0;r.deep=true;lorryBody({t:c.t,c:c.c,w:c.w,l:c.l,x:0,z:0})});
-    GPU.keep(r,o,0,(s,q)=>{o.kind(q.k==null?128:min(255,round(q.k*127.5)),0,q.k==null?0:255);o.colour(q,0,s.al)},true);return hold(key,GPU.mesh(o),null);
+    const night=(NITE>.4?2:0)+(NITE>.6?1:0),key=c.t+c.c+(c.rig?'':night);let s=shapes.get(key);if(s)return s;const o=W2||(W2=GPU.writer(4000));o.clear();
+    const r=GPU.record({S:100,near:true},r=>{r.z0=0;r.deep=true;(c.rig?Rigs.body:lorryBody)({rig:c.rig,t:c.t,c:c.c,w:c.w,l:c.l,x:0,z:0})});
+    GPU.keep(r,o,0,(s,q)=>{o.kind(q.k==null?128:min(255,round(q.k*127.5)),0,q.k==null?0:255);o.colour(q,0,s.al)},true);const mesh=GPU.mesh(o);mesh.deep=!!c.rig;return hold(key,mesh,null);
   }
   const placeAt=(x,z)=>[bend(z)-b0-b1*(z-cz)+x-cx,camY-(hill(z)-h0-h1*.7*(z-cz))];
   /* skew and hop: how far a car that was hit has been knocked round, and how high it is off the road */

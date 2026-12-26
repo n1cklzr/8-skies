@@ -2,10 +2,10 @@
 'use strict';
 const U={view:'home',tab:'tune',look:'pip',foe:'marina',board:'s',try:null,item:null,was:''};
 const STAGED=['home','market','garage','rivals','daily'];
-const TITLES={market:'Car market',garage:'Garage',modes:'Where to?',missions:'Missions',licence:'Licence',badges:'Badges',code:'Highway code',daily:'Daily stop',room:'Friends',rivals:'Rivals',board:'Leaderboard',settings:'Settings'};
+const TITLES={market:'Car market',garage:'Garage',modes:'Where to?',ghosts:'Ghost races',story:'Story',missions:'Missions',licence:'Licence',badges:'Badges',code:'Highway code',daily:'Daily stop',room:'Friends',rivals:'Rivals',board:'Leaderboard',settings:'Settings'};
 const WIDE=matchMedia('(min-width:760px),(max-height:480px)');
 const foe=()=>RIVALS.find(r=>r.id==U.foe);
-const shownCar=()=>U.view=='market'?CAR[U.look]:U.view=='rivals'?U.law?Chiefs.car():CAR[foe().car]:U.view=='daily'?CAR[challenge().car]:myCar();
+const shownCar=()=>U.view=='market'?CAR[U.look]:U.view=='rivals'?U.law==2?Rigs.car():U.law?Chiefs.car():CAR[foe().car]:U.view=='daily'?CAR[challenge().car]:myCar();
 const rivalCfg=r=>({...newCfg(CAR[r.car]),paint:r.paint,stripe:r.stripe});
 const shownCfg=()=>{const c=shownCar();return U.view=='market'?(Save.own[c.id]||newCfg(c)):U.view=='rivals'?U.law?newCfg(c):rivalCfg(foe()):U.view=='daily'?newCfg(c):{...myCfg(),...(U.try||{})}};
 const press=(f,quiet)=>e=>{if(!quiet)Sound.tap();f(e)};
@@ -14,7 +14,7 @@ function go(view){
   if(view=='code')U.prev=U.view;U.view=view;U.try=U.item=null;if(view=='market'&&!CAR[U.look])U.look=Save.cur;if(view=='board')openBoard();if(view=='room'){Net.refresh();Social.pulse()}setTimeout(Social.offer,300);if(view=='rivals'&&nextRival())U.foe=nextRival().id;
   paint();const s=el('sheet');s.classList.remove('in');void s.offsetWidth;s.classList.add('in');Studio.spin.idle=0;
 }
-function goBack(){Sound.tap();stopPreview();if(U.view=='code')go(U.prev||'home');else if(mode=='pause'){U.view='race';$('shell').hidden=true;$('panel').hidden=false;$('hud').hidden=false;setView(Save.set.cam);store();pausePage()}else go('home')}
+function goBack(){Sound.tap();stopPreview();if(U.view=='code')go(U.prev||'home');else if(U.view=='ghosts')go('modes');else if(mode=='pause'){U.view='race';$('shell').hidden=true;$('panel').hidden=false;$('hud').hidden=false;setView(Save.set.cam);store();pausePage()}else go('home')}
 
 /* ---------- where the car stands ---------- */
 function carBox(){
@@ -22,7 +22,7 @@ function carBox(){
   const s=Math.min(w/5.25,h2*.155),home=U.view=='home';return {cx:w/2,gy:home?h2*.53:Math.max(64+s*2.05,h2*.4),s,w};
 }
 function stageSet(){
-  const c=shownCar(),v=U.view,q=v=='daily'?challenge():null;SET.w=v=='rivals'?U.law?Chiefs.world():foe().world:q?q.world:startWorld();SET.sky=q?(q.world==HARBOUR&&(q.sky=='clear'||q.sky=='fog')?'rain':q.sky):SET.w==HARBOUR?'rain':'clear';
+  const c=shownCar(),v=U.view,q=v=='daily'?challenge():null;SET.w=v=='story'?Story.world:v=='rivals'?U.law==2?Rigs.world():U.law?Chiefs.world():foe().world:q?q.world:startWorld();SET.sky=q?(q.world==HARBOUR&&(q.sky=='clear'||q.sky=='fog')?'rain':q.sky):SET.w==HARBOUR?'rain':'clear';
   buildRoute(ORDER);const b=carBox();frameSet(b);
   if(SET.label!=c.name){SET.label=c.name;SET.name=roadName(c.name)}
   const s=el('shell').style;s.setProperty('--gy',b.gy+'px');s.setProperty('--cut',Math.round(b.gy+b.s*.42)+'px');
@@ -34,7 +34,7 @@ function paint(){
   const home=U.view=='home';el('back').hidden=home;el('lv').hidden=!home;el('toSettings').hidden=!home;el('screen').textContent=TITLES[U.view]||'';el('stage').hidden=!staged;
   if(home){const l=levelOf(Save.xp),owned=CARS.filter(k=>Save.own[k.id]).length;el('lv').replaceChildren(picto('licence'),h('div',{},h('b',{},`Level ${l.l}`),h('i',{},h('u',{style:`width:${l.xp/l.need*100}%`}))));el('prev').hidden=el('next').hidden=owned<2}
   if(staged){stageSet();if(Studio.ok){Studio.setCar(c,shownCfg());const id=U.view+c.id;if(U.was&&U.was!=c.id)Studio.enter(1);U.was=c.id}}
-  const s=el('sheet'),y=s.querySelector('.body')?.scrollTop||0,key=U.view+U.tab+(U.day||''),x=s.querySelector('.bays')?.scrollLeft,page={home:homePage,market:()=>market(c),garage:()=>garage(c),modes:modesPage,missions:missionsPage,licence:licencePage,code:codePage,daily:()=>dailyPage(c),rivals:rivalsPage,badges:()=>Goals.page(),board:boardPage,room:()=>Room.page(),settings:settingsPage}[U.view];
+  const s=el('sheet'),y=s.querySelector('.body')?.scrollTop||0,key=U.view+U.tab+(U.day||''),x=s.querySelector('.bays')?.scrollLeft,page={home:homePage,market:()=>market(c),garage:()=>garage(c),modes:modesPage,missions:missionsPage,licence:licencePage,code:codePage,daily:()=>dailyPage(c),rivals:rivalsPage,badges:()=>Goals.page(),ghosts:()=>Ghosts.page(),story:()=>Story.page(),board:boardPage,room:()=>Room.page(),settings:settingsPage}[U.view];
   s.replaceChildren(...page().filter(Boolean));
   const b=s.querySelector('.body'),same=s.dataset.key==key;if(b&&same)b.scrollTop=y;const st=s.querySelector('.bays');if(st&&x!=null&&same)st.scrollLeft=x;if(st)centre(st);s.dataset.key=key;
   SET.floor=WIDE.matches?innerHeight:s.getBoundingClientRect().top+(home?6:0);
@@ -61,8 +61,9 @@ function homePage(){
   const m=MODES[Save.mode],w=startWorld(),best=Save.mode=='trial'?(Save.rec.trial?`Best ${(Save.rec.trial/1000).toFixed(2)} km`:''):Save.mode=='twoway'?(Save.rec.twoway?`Best ${num(Save.rec.twoway)}`:''):Save.mode=='relax'?'':Save.best?`Best ${num(Save.best)}`:'';
   const s=(v,i,t,tag)=>h('button',{onclick:press(()=>{if(v=='market')U.look=Save.cur;go(v)})},h('span',{'data-tag':tag},picto(i)),t),beaten=RIVALS.filter(r=>Save.riv[r.id]).length;
   return [h('div',{class:'go'},h('button',{id:'play',class:'dir y',onclick:press(()=>start(Lesson.wanted()?{mode:'lesson'}:undefined))},h('i',{class:'face'}),h('span',{},h('b',{},'Drive'),h('small',{},WORLDS[w].name),h('small',{class:'num'},clockText(HOUR[w])+(best?`. ${best}`:'')))),h('button',{class:'sign g mode','aria-label':`Mode: ${m.name}. Change mode or place`,onclick:press(()=>go('modes'))},picto(m.icon),h('span',{},m.name))),
-    h('div',{class:'two'},h('button',{class:'sign g crew',onclick:press(()=>go('room'))},picto('friends'),h('b',{},Net.on?`Room ${Net.code}`:'Friends'),h('span',{},Net.on?`${Net.list.length} in the room`:Social.asks?`${Social.asks} new request${Social.asks==1?'':'s'}`:Social.online?h('b',{class:'live'},`${Social.online} online`):'Play together')),
-      h('button',{class:'sign y crew',onclick:press(()=>Room.solo())},picto('globe'),h('b',{},'Island'),h('span',{},Save.tr.length?`${Save.tr.length} of 50 found`:'Drive freely'))),
+    h('div',{class:'two three'},h('button',{class:'sign g crew',onclick:press(()=>go('room'))},picto('friends'),h('b',{},Net.on?`Room ${Net.code}`:'Friends'),h('span',{},Net.on?`${Net.list.length} in the room`:Social.asks?`${Social.asks} new request${Social.asks==1?'':'s'}`:Social.online?h('b',{class:'live'},`${Social.online} online`):'Play together')),
+      h('button',{class:'sign y crew',onclick:press(()=>Room.solo())},picto('globe'),h('b',{},'Island'),h('span',{},Save.tr.length?`${Save.tr.length} of 50`:'Drive freely')),
+      h('button',{class:'sign b crew',onclick:press(()=>go('story'))},picto('book'),h('b',{},'Story'),h('span',{},Story.done()>=TALES.length?`${Story.stars} stars`:`Chapter ${Story.done()+1}`))),
     h('nav',{class:'services'},s('garage','garage','Garage'),s('market','market','Market'),s('missions','missions','Missions'),s('daily','daily','Daily',giftReady()||Holiday.ready?'Gift':Wheel.ready?'Spin':Season.ready>0?'Reward':null),s('rivals','rivals','Rivals',beaten&&beaten<RIVALS.length?`${beaten}/${RIVALS.length}`:null),s('board','board','Leaders'))];
 }
 function swapCar(d){queueMicrotask(()=>Net.refresh());const own=CARS.filter(k=>Save.own[k.id]),i=own.findIndex(k=>k.id==Save.cur);Save.cur=own[(i+d+own.length)%own.length].id;Sound.tap();keep(1);paint()}
@@ -77,7 +78,7 @@ const rate=(n,t='rating')=>h('div',{class:'sign w rate'},h('b',{},String(n)),t);
 /* ---------- market ---------- */
 function bay(c,cfg,on,label,sub,click){return h('button',{class:'bay'+(on?' on':''),role:'option','aria-selected':String(on),onclick:press(click)},picture(c,cfg),h('b',{},label),h('small',{},sub))}
 /* cars that cannot be bought: what to call them in the market, and where to win them */
-const PRIZES_OF=c=>{const q=CHIEFS.find(k=>k.id==c.prize);if(q)return ['Chief\'s car',`Win it from ${q.name}`,()=>{U.law=1;go('rivals')}];if(c.prize=='week')return ['Weekly event',Goals.now().car==c?'Win it this week':'Comes back in the weekly event',()=>go('daily')];if(c.prize=='chest')return ['Secret','Find all 50 treasures',()=>go('home')];return ['Rival prize',`Win it from ${BOSS.name}`,()=>{U.law=0;go('rivals')}]};
+const PRIZES_OF=c=>{const q=CHIEFS.find(k=>k.id==c.prize);if(q)return ['Chief\'s car',`Win it from ${q.name}`,()=>{U.law=1;go('rivals')}];const t=RIGS.find(k=>k.prize==c.id);if(t)return ['Boss truck',`Win it from ${t.name}`,()=>{U.law=2;go('rivals')}];if(c.prize=='story')return ['Story prize','Finish the story',()=>go('story')];if(c.prize=='week')return ['Weekly event',Goals.now().car==c?'Win it this week':'Comes back in the weekly event',()=>go('daily')];if(c.prize=='chest')return ['Secret','Find all 50 treasures',()=>go('home')];return ['Rival prize',`Win it from ${BOSS.name}`,()=>{U.law=0;go('rivals')}]};
 function market(c){
   const own=Save.own[c.id],mine=c.id==Save.cur,lock=carLocked(c),can=Save.coins>=c.price,s=statsOf(c,own),m=statsOf(myCar(),myCfg());
   const row=h('div',{class:'bays',role:'listbox','aria-label':'Cars'},CARS.map(k=>bay(k,Save.own[k.id]||newCfg(k),k.id==c.id,k.name,Save.own[k.id]?'Yours':k.prize?PRIZES_OF(k)[0]:carLocked(k)?[picto('lock'),`Level ${k.lvl}`]:[coin(),num(k.price)],()=>{U.look=k.id;paint()})));
@@ -141,7 +142,7 @@ function modesPage(){
   const rec={endless:Save.best?num(Save.best):'',trial:Save.rec.trial?(Save.rec.trial/1000).toFixed(2)+' km':'',twoway:Save.rec.twoway?num(Save.rec.twoway):''},shut=ORDER.filter(w=>!worldOpen(w)),pickW=w=>{Save.from=w;keep(1);paint()};
   const place=(w,name,sub,ic,open=true)=>h('button',{class:`sign place ${Save.from==w?'y':'n'}`,disabled:!open,'aria-pressed':String(Save.from==w),onclick:press(()=>pickW(w))},picto(open?ic:'lock'),h('span',{},name),h('small',{},sub));
   const map=eightLogo({locked:shut,key:'#f5f4ef'});{const p=eightSpot(startWorld());map.insertAdjacentHTML('beforeend',`<circle cx="${p[0]}" cy="${p[1]}" r="6.4" fill="#14171c" stroke="#fff" stroke-width="2.6"/>`)}
-  return [h('div',{class:'body'},h('section',{},h('div',{class:'ways'},['endless','trial','twoway','relax'].map(k=>{const m=MODES[k],on=Save.mode==k;return h('button',{class:`dir way ${on?'y on':'g'}`,'aria-pressed':String(on),onclick:press(()=>{Save.mode=k;keep(1);paint()})},h('i',{class:'face'}),picto(m.icon),h('span',{},h('b',{},m.name),h('span',{},m.text)),rec[k]?h('small',{class:'num'},'Best',h('br'),rec[k]):null)}))),
+  return [h('div',{class:'body'},h('section',{},h('div',{class:'ways'},['endless','trial','twoway','relax'].map(k=>{const m=MODES[k],on=Save.mode==k;return h('button',{class:`dir way ${on?'y on':'g'}`,'aria-pressed':String(on),onclick:press(()=>{Save.mode=k;keep(1);paint()})},h('i',{class:'face'}),picto(m.icon),h('span',{},h('b',{},m.name),h('span',{},m.text)),rec[k]?h('small',{class:'num'},'Best',h('br'),rec[k]):null)}),h('button',{class:'dir way b',onclick:press(()=>go('ghosts'))},h('i',{class:'face'}),picto('ghost'),h('span',{},h('b',{},'Ghost races'),h('span',{},'Same road for everybody. Beat your friends\' best drives.')),Ghosts.count?h('small',{class:'num'},'Medals',h('br'),`${Ghosts.count}/24`):null))),
     h('section',{},h('h3',{},'Start in'),h('div',{class:'map'},map,h('div',{class:'places'},h('p',{class:'dim',style:'margin-bottom:7px'},'The road is one loop, and one lap is one day. The dot marks your start.'),place(-1,'Match my clock',clockText(new Date().getHours()+new Date().getMinutes()/60),'time'))),
       h('div',{class:'places',style:'margin-top:12px'},EIGHT.map(([w])=>place(w,WORLDS[w].name,worldOpen(w)?clockText(HOUR[w]):`Level ${WORLD_LEVEL[w]}`,'w'+w,worldOpen(w)))))),
     h('div',{class:'foot'},h('button',{class:'cta',onclick:press(()=>start())},`Drive: ${MODES[Save.mode].name}`))];
@@ -223,7 +224,7 @@ function helmet(id){
   return svg(`<defs><clipPath id="${k}"><path d="M7 33C7 16 18 5 33 5C47.500 5 57.500 15.500 57.500 29V43C57.500 48.500 53.500 52 48 52H20C12 52 7 46 7 38z"/></clipPath></defs><g clip-path="url(#${k})"><path d="M0 0H64V60H0z" fill="${c}"/>${art}<path d="M7 33C7 46 13 54 24 56L18 60L0 60V30z" fill="#0003"/><path d="M16 12Q26 5 38 7Q26 9 20 17z" fill="#fff8"/></g><path d="M32 18.500H57C58 22 58.500 26 58.500 29.500V35H34C28.500 35 25 31.500 25 27C25 22 28 18.500 32 18.500z" fill="#14171c"/><path d="M34 21.500H53L45 31.500H34C30.500 31.500 28.500 29.500 28.500 27C28.500 24 31 21.500 34 21.500z" fill="#3e5366"/><path d="M40 21.500H46L38 31.500H33z" fill="#8fb0c8"/><path d="M41 42h13M41 46h11" stroke="#0007" stroke-width="2.200"/>`,'2 2 60 54','helmet');
 }
 function rivalsPage(){
-  const seg=h('div',{class:'seg lawseg'},[[0,'Rivals'],[1,'Police chiefs']].map(([v,t])=>h('button',{class:!!U.law==!!v?'on':'','aria-pressed':String(!!U.law==!!v),onclick:press(()=>{U.law=v;paint()})},t)));if(U.law)return [seg,...Chiefs.page()];
+  const seg=h('div',{class:'seg lawseg'},[[0,'Rivals'],[1,'Chiefs'],[2,'Trucks']].map(([v,t])=>h('button',{class:(U.law||0)==v?'on':'','aria-pressed':String((U.law||0)==v),onclick:press(()=>{U.law=v;paint()})},t)));if(U.law)return [seg,...(U.law==2?Rigs:Chiefs).page()];
   const r=foe(),c=CAR[r.car],lock=rivalLock(r),beaten=Save.riv[r.id],mine=driveOf(myCar(),myCfg()),edge=racePace(mine)-rivalPace(r),lg=LEAGUES[r.lg],[how,ic]=STYLES[r.style]||['No weakness','star'],row0=Save.st.row||0;
   const row=h('div',{class:'bays',role:'listbox','aria-label':'Rivals'},LEAGUES.flatMap((g,i)=>{const l=inLeague(i),n=beatenIn(i);return [h('div',{class:'league'+(n==l.length?' won':'')},h('b',{},g.name),h('small',{},n==l.length?picto('check'):level()<g.lvl&&!n?`Level ${g.lvl}`:`${n} of ${l.length}`)),
     ...l.map(x=>{const k=rivalLock(x);return h('button',{class:'bay face'+(x.id==r.id?' on':''),role:'option','aria-selected':String(x.id==r.id),onclick:press(()=>{U.foe=x.id;paint()})},helmet(x.id),h('b',{},x.name),h('small',{},Save.riv[x.id]?[picto('check'),'Beaten']:k?[picto('lock'),k.startsWith('Level')?k:'Locked']:[coin(),num(x.prize)]))})]}));

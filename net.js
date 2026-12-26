@@ -149,7 +149,7 @@ const Net=(()=>{
     claim(m){if(host)(game.kind=='cops'?Chase:Party).claim(me,m);else if(up)send(up.c,{t:'claim',n:game.n,...m})},
     over(){if(host&&!game.over){game.over=true;spread()}},
     honk(){if(host)all({t:'honk',id:0});else if(up)send(up.c,{t:'honk'})},
-    get lag(){return host?0:rtt},get far(){return !!up?.c.slow},get on(){return on},get host(){return host},get code(){return code},get me(){return me},get say(){return say},get busy(){return busy},get game(){return game},get list(){return [...players.values()].sort((a,b)=>a.id-b.id)},get others(){return [...players.values()].filter(p=>p.id!=me)},who:id=>players.get(id)};
+    cleanCar,get lag(){return host?0:rtt},get far(){return !!up?.c.slow},get on(){return on},get host(){return host},get code(){return code},get me(){return me},get say(){return say},get busy(){return busy},get game(){return game},get list(){return [...players.values()].sort((a,b)=>a.id-b.id)},get others(){return [...players.values()].filter(p=>p.id!=me)},who:id=>players.get(id)};
 })();
 
 /* ================= THE ROOM: its page in the menus, and what the game does when the host decides something ================= */

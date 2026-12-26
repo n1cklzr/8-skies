@@ -92,7 +92,10 @@ const MODES={
   trial:{name:'Time trial',icon:'trial',text:'Beat the clock. Every checkpoint buys more time.',lives:0,cops:0,pay:.6,ready:1},
   twoway:{name:'Two-way',icon:'twoway',text:'Traffic comes at you on the left. More coins.',lives:3,cops:1,pay:1.4},
   relax:{name:'Relaxed',icon:'relax',text:'No crashes and no police. Very few coins.',lives:0,cops:0,pay:.12},
+  ghost:{name:'Ghost race',icon:'ghost',text:'Race your best drive, or a friend\'s.',lives:0,cops:0,pay:.4,ready:1},
   boss:{name:'Police chief',icon:'cop',text:'Shock the chief before the time is up.',lives:3,cops:0,pay:.6,ready:1},
+  truck:{name:'Boss truck',icon:'truck',text:'Burst its tyres before the time is up.',lives:3,cops:0,pay:.6,ready:1},
+  story:{name:'Story',icon:'book',text:'Twenty-four chapters through all eight skies.',lives:3,cops:0,pay:.6,ready:1},
   lesson:{name:'First drive',icon:'close',text:'Half a minute that shows how to drive.',lives:0,cops:0,pay:.3},
   daily:{name:'Daily challenge',icon:'daily',text:'Same car, road and weather for everyone today.',lives:3,cops:1,pay:1},
   friends:{name:'Friends race',icon:'friends',text:'Your friends, live. First to the line wins.',lives:0,cops:0,pay:.6,ready:1},
@@ -114,7 +117,7 @@ function tidy(){
   for(const id in Save.own){if(!CAR[id]){delete Save.own[id];continue}Save.own[id]={...newCfg(CAR[id]),...Save.own[id]}}
   /* cars nobody repainted take the colours they were redesigned in */
   if(!Save.look){Save.look=1;for(const id in Save.own){const o=Save.own[id],n=newCfg(CAR[id]);if(o.paint==WAS[id])o.paint=n.paint;if(o.rimC=='#c9ced5')o.rimC=n.rimC}}
-  if(!Save.own[Save.cur])Save.cur='pip';if(!MODES[Save.mode]||['daily','rival','friends','lesson','boss'].includes(Save.mode))Save.mode='endless';
+  if(!Save.own[Save.cur])Save.cur='pip';if(!MODES[Save.mode]||['daily','rival','friends','lesson','boss','ghost','truck','story'].includes(Save.mode))Save.mode='endless';
 }
 tidy();if(Save.xp==null)Save.xp=early(Save.best,Object.keys(Save.own).length,Save.coins);
 

@@ -4,7 +4,7 @@
    Only the right half of each car is stored; the game mirrors it. */
 import fs from 'fs';import zlib from 'zlib';import path from 'path';import {pathToFileURL} from 'url';
 const [,,src,out]=process.argv,M=await import(pathToFileURL(path.join(process.env.MESHOPT||'.','node_modules/meshoptimizer/index.js'))),S=M.MeshoptSimplifier,E=M.MeshoptEncoder;await S.ready;await E.ready;
-const IDS=['pip','dart','nami','yoru','meister','bison','mesa','konsul','arc','regent','fjell','brezza','blitz','tempesta','stiletto','halo','jotunn','lm1','aphelion','monster','van'];
+const IDS=['pip','dart','nami','yoru','meister','bison','mesa','konsul','arc','regent','fjell','brezza','blitz','tempesta','stiletto','halo','jotunn','lm1','aphelion','monster','van','titan','moto'];
 const read=id=>JSON.parse(fs.readFileSync(path.join(src,id+'.json'))),head={mats:[],cars:{},wheels:{}},chunks=[];let at=0;const total=[0,0,0],verts=[0,0,0];
 const mat=n=>{let i=head.mats.indexOf(n);if(i<0)i=head.mats.push(n)-1;return i};
 /* one list of triangles, all materials together */
