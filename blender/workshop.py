@@ -23,7 +23,8 @@ def curve(pts):
     return f
 # ---------------------------------------------------------------- materials (names are shared with the game)
 LOOK=dict(black=('#14161a',.5,0,0),gloss=('#07080b',.08,0,1),glass=('#0b1118',.04,0,1),carbon=('#1c1e23',.35,0,.5),dark=('#0a0b0d',.8,0,0),well=('#060607',.95,0,0),mesh=('#0d0e11',.5,.3,0),steel=('#9aa1aa',.28,1,0),chrome=('#e2e6ea',.08,1,0),
- bezel=('#16191e',.25,.6,0),reflector=('#aeb6c0',.15,1,0),seat=('#7c3a28',.6,0,0),plate=('#f3f4f2',.4,0,0),accent=('#d8202a',.35,0,.6),tyre=('#141518',.8,0,0),wall=('#26282d',.6,0,0),rim=('#c6ccd4',.22,1,0),disc=('#8d9299',.35,.9,0),cal=('#d8202a',.35,0,.6),nut=('#3a3e45',.4,.7,0),redglass=('#5a0c0c',.08,0,1),number=('#ffffff',.5,0,0))
+ bezel=('#16191e',.25,.6,0),reflector=('#aeb6c0',.15,1,0),seat=('#7c3a28',.6,0,0),plate=('#f3f4f2',.4,0,0),accent=('#d8202a',.35,0,.6),tyre=('#141518',.8,0,0),wall=('#26282d',.6,0,0),rim=('#c6ccd4',.22,1,0),disc=('#8d9299',.35,.9,0),cal=('#d8202a',.35,0,.6),nut=('#3a3e45',.4,.7,0),redglass=('#5a0c0c',.08,0,1),number=('#ffffff',.5,0,0),
+ cream=('#fff1dc',.35,0,.7),candy=('#ff7fb2',.3,0,.8),waffle=('#c98a45',.7,0,0))
 GLOW=dict(led=('#eef6ff',6),bulb=('#f2f7ff',5),tail=('#ff1c14',4),amber=('#ff8a1c',1.6))
 MATS={}
 def lin(h):h=h.lstrip('#');c=[int(h[i:i+2],16)/255 for i in(0,2,4)];return [(v/12.92 if v<=.04045 else ((v+.055)/1.055)**2.4) for v in c]
@@ -674,7 +675,7 @@ class Car:
             l=bpy.data.lights.new('l','AREA');l.shape='RECTANGLE';l.size,l.size_y=size;l.energy=e;o=bpy.data.objects.new('l',l);sc.collection.objects.link(o);o.location=p;o.rotation_euler=(V(t)-V(p)).to_track_quat('-Z','Y').to_euler();o.visible_glossy=gl
         soft((0,0,5.2),(0,0,0),(3.2,7.5),230,False);soft((0,-1.5,4.2),(0,0,.4),(.5,6),50);soft((5,3.5,2.6),(0,.4,.5),(1.4,5),240);soft((-5.5,1,2.4),(0,0,.5),(1.2,6),200);soft((1,7,1.8),(0,0,.5),(5,.8),110);soft((0,-7,1.8),(0,0,.5),(5,.8),110)
         with part('preview'):g=obj('floor',[(-60,-60,0),(60,-60,0),(60,60,0),(-60,60,0)],[(0,1,2,3)],None);fm=bpy.data.materials.new('fl');fm.use_nodes=True;fm.node_tree.nodes['Principled BSDF'].inputs[0].default_value=(.55,.6,.66,1);g.data.materials.append(fm)
-        m=s.H*.42;k=s.L/4.6
+        m=s.H*.42;k=s.L/4.6*float(os.environ.get('CARS_FAR',1))
         spots={'f':((4.5,6.3,1.75),(0,.05,m),62),'b':((-4.3,-6.2,1.95),(0,-.1,m),62),'s':((8.6,0,1.0),(0,0,m),62),'n':((0,9,1.0),(0,0,m),100),'r':((0,-9,1.15),(0,0,m),100),'c':((1.9,4.4,1.1),(s.W*.27,s.hL-.35,.55),62),'d':((-1.9,-4.4,1.3),(-s.W*.25,-s.hL+.3,.62),62),'t':((0.01,-.2,9),(0,0,0),52)}
         c=bpy.data.cameras.new('c');co=bpy.data.objects.new('c',c);sc.collection.objects.link(co);sc.camera=co;fs=[]
         for v in views:

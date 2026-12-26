@@ -4,7 +4,7 @@
    Only the right half of each car is stored; the game mirrors it. */
 import fs from 'fs';import zlib from 'zlib';import path from 'path';import {pathToFileURL} from 'url';
 const [,,src,out]=process.argv,M=await import(pathToFileURL(path.join(process.env.MESHOPT||'.','node_modules/meshoptimizer/index.js'))),S=M.MeshoptSimplifier,E=M.MeshoptEncoder;await S.ready;await E.ready;
-const IDS=['pip','dart','nami','yoru','meister','bison','mesa','konsul','arc','regent','fjell','brezza','blitz','tempesta','stiletto','halo','jotunn','lm1','aphelion'];
+const IDS=['pip','dart','nami','yoru','meister','bison','mesa','konsul','arc','regent','fjell','brezza','blitz','tempesta','stiletto','halo','jotunn','lm1','aphelion','monster','van'];
 const read=id=>JSON.parse(fs.readFileSync(path.join(src,id+'.json'))),head={mats:[],cars:{},wheels:{}},chunks=[];let at=0;const total=[0,0,0],verts=[0,0,0];
 const mat=n=>{let i=head.mats.indexOf(n);if(i<0)i=head.mats.push(n)-1;return i};
 /* one list of triangles, all materials together */
@@ -37,7 +37,7 @@ function soften(b,times=6){
   for(let t=0;t<times;t++){const q=new Float64Array(id.size),m=new Float64Array(id.size);for(let i=0;i<b.i.length;i+=3)for(const [x,y] of[[0,1],[1,2],[2,0]]){const a=w[b.i[i+x]],c=w[b.i[i+y]],l=1/(.004+Math.hypot(...[0,1,2].map(e=>b.p[b.i[i+x]*3+e]-b.p[b.i[i+y]*3+e])));q[a]+=s[c]*l;m[a]+=l;q[c]+=s[a]*l;m[c]+=l}s=s.map((v,i)=>m[i]?v*.4+q[i]/m[i]*.6:v)}
   b.a=b.a.map((v,i)=>s[w[i]]);
 }
-const far=new Set(['paint','glass','black','gloss','dark','tail','led','bulb','mesh','carbon','well','chrome','plate','tyre','accent','redglass','steel','seat','amber','rim']);
+const far=new Set(['paint','glass','black','gloss','dark','tail','led','bulb','mesh','carbon','well','chrome','plate','tyre','accent','redglass','steel','seat','amber','rim','cream','candy','waffle']);
 const small={led:1,bulb:1,tail:1,cover:1,plate:1,chrome:1};
 for(const id of IDS){
   const d=read(id),L=[[],[],[]];for(const p in d.parts)if(d.parts[p].paint)soften(d.parts[p].paint);

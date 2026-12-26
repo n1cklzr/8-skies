@@ -29,7 +29,7 @@ const Models=(()=>{
         const r=await fetch('cars.bin');if(!r.ok)throw Error(r.status);raw=await unzip(await r.arrayBuffer());
         const n=raw[0]|raw[1]<<8|raw[2]<<16|raw[3]<<24;head=JSON.parse(new TextDecoder().decode(raw.subarray(4,4+n)));base=4+n;
         /* the race asks the catalogue where the bonnet, the windscreen, the lights and the exhausts are */
-        for(const c of CARS){const m=head.cars[c.id]?.meta;if(!m)continue;const b=m.lights.filter(l=>l.back);c.was={deck:c.deck,gh:c.gh,R:c.R,rf:c.rf,tw:c.tw};c.deck=m.deck;c.gh={...c.gh,z:[c.gh.z[0],c.gh.z[1],...m.screen]};c.ex=m.ex;c.R=m.RR;c.rf=m.RF;c.tw=m.tw;if(b.length)c.tail=[b.reduce((s,l)=>s+Math.abs(l.x),0)/b.length,b.reduce((s,l)=>s+l.z,0)/b.length]}
+        for(const c of CARS){const m=head.cars[c.body||c.id]?.meta;if(!m)continue;const b=m.lights.filter(l=>l.back);c.was={deck:c.deck,gh:c.gh,R:c.R,rf:c.rf,tw:c.tw};c.deck=m.deck;c.gh={...c.gh,z:[c.gh.z[0],c.gh.z[1],...m.screen]};c.ex=m.ex;c.R=m.RR;c.rf=m.RF;c.tw=m.tw;if(b.length)c.tail=[b.reduce((s,l)=>s+Math.abs(l.x),0)/b.length,b.reduce((s,l)=>s+l.z,0)/b.length]}
         ready=true;
       }catch(e){raw=head=null}
       return ready;
@@ -74,19 +74,21 @@ const Models=(()=>{
   const same=(x,y,z)=>[x,y,z],mirror=(x,y,z)=>[-x,y,z];
   /* the whole car, dressed the way its owner chose. The answer looks like that of Studio's older shapes */
   function build(c,cfg,lev){
-    const M=head.cars[c.id].meta,body=Bag(),wheels=Bag(),W=cfg.wing&&cfg.wing!='stock'?cfg.wing:M.wing||'none',air=Math.max(M.aero||0,cfg.up?.aer||0),parts=new Set(['body','one','wing_'+W,'aero'+air]),st=cfg.stripe||'none',hL=M.L/2;
+    const src=c.body||c.id,M=head.cars[src].meta,body=Bag(),wheels=Bag(),W=cfg.wing&&cfg.wing!='stock'?cfg.wing:M.wing||'none',air=Math.max(M.aero||0,cfg.up?.aer||0),parts=new Set(['body','one','wing_'+W,'aero'+air]),st=cfg.stripe||'none',hL=M.L/2;
     const two=(m,g)=>{if(m=='paint'&&cfg.seam)for(const q of doors(g,M.L)){body.add(m,q,same);body.add(m,q,mirror)}else{body.add(m,g,same);body.add(m,g,mirror)}};
     /* stripes are cut out of the paint itself, so they lie perfectly flat on every curve */
-    const lane=st=='twin'?[.055,.215]:st=='center'?[-1,.16]:null,door=[-(M.FY+M.RY)/2-.08,M.H*(M.chunky?.47:.37),Math.min(.25,M.H*.185)],lid=[-(hL-(hL-(M.screen[1]*M.L-hL))*.32),.2];
+    const lane=st=='twin'?[.055,.215]:st=='center'?[-1,.16]:null,door=[-(M.FY+M.RY)/2-.08,M.side?M.side+.13:M.H*(M.chunky?.47:.37),Math.min(.25,M.H*.185)],lid=[-(hL-(hL-(M.screen[1]*M.L-hL))*.32),.2];
     const disc=(g,x,y,r)=>both(g,...Array.from({length:20},(_,k)=>{const a=k/20*Math.PI*2,u=Math.cos(a),v=Math.sin(a);return (px,py,pz)=>r-(x(px,py,pz)*u+y(px,py,pz)*v)})),lift=g=>{for(let j=0;j<g.p.length;j++)g.p[j]+=g.n[j]*.0025;return g};
-    for(const {part,mat,g} of pieces(c.id,lev)){
+    for(const {part,mat,g} of pieces(src,lev)){
       if(!parts.has(part))continue;if(part=='one'){if(mat=='plate'){const [,,h,w,t]=[...M.plate];g.uv=(q,k)=>k[2]>.5?[q[0]/w+.5,(q[1]-M.plate[2])/t+.5]:[.02,.5]}body.add(mat,g,same);continue}
       if(mat!='paint'){two(mat,g);continue}
+      /* a patrol car: white doors, and further down the lights on the roof */
+      if(c.cop){const [f,m,r]=[split(g,(x,y,z)=>M.L*.2-z)].flatMap(([a,b])=>{const [q,e]=a?split(a,(x,y,z)=>z+M.L*.2):[null,null];return [b,q,e]});for(const q of[f,r])if(q)two('paint',q);if(m)two('stripe',m);continue}
       let rest=g;
       if(lane){
         const A=split(g,(x,y,z,a)=>x<.012&&Math.abs(a)>.85?-1:lane[1]-x);   /* a tail fin keeps the colour of the car */
         let s=A[0];rest=A[1];if(s&&lane[0]>0){const B=split(s,x=>x-lane[0]);s=B[0];if(B[1])two('paint',B[1])}if(s)two('stripe',s)}
-      else if(st=='side'&&part=='body'){const y0=M.chunky?.66:.115+(M.H>1.4?.17:.12),a=-M.FY+M.RF*1.045+.05,b=-M.RY-M.RR*1.045-.05;const cut=(g,lo,hi)=>{let q=g,o=[];for(const f of[(x,y)=>y-lo,(x,y)=>hi-y,(x,y,z)=>z-a,(x,y,z)=>b-z,(x)=>x-M.W*.36]){const r=split(q,f);if(r[1])o.push(r[1]);q=r[0];if(!q)break}return [q,o]};
+      else if(st=='side'&&part=='body'){const y0=M.side??(M.chunky?.66:.115+(M.H>1.4?.17:.12)),a=-M.FY+M.RF*1.045+.05,b=-M.RY-M.RR*1.045-.05;const cut=(g,lo,hi)=>{let q=g,o=[];for(const f of[(x,y)=>y-lo,(x,y)=>hi-y,(x,y,z)=>z-a,(x,y,z)=>b-z,(x)=>x-M.W*.36]){const r=split(q,f);if(r[1])o.push(r[1]);q=r[0];if(!q)break}return [q,o]};
         let todo=[g];for(const [lo,hi] of[[y0,y0+.095],[y0+.125,y0+.147]]){const next=[];for(const t of todo){const [q,o]=cut(t,lo,hi);if(q)two('stripe',q);next.push(...o)}todo=next}for(const t of todo)two('paint',t);continue}
       else if(st=='number'&&part=='body'){
         let d=disc(both(g,x=>x-M.W*.33,(x,y,z,a)=>a-.35),(x,y,z)=>z-door[0],(x,y)=>y-door[1],door[2]);
@@ -94,6 +96,8 @@ const Models=(()=>{
         d=disc(both(g,(x,y,z,a,b)=>b-.4,(x,y,z)=>lid[0]+lid[1]*1.3-z),x=>x,(x,y,z)=>z-lid[0],lid[1]);if(d){lift(d);d.uv=q=>[.5-q[0]/lid[1]/2,.5+(q[2]-lid[0])/lid[1]/2];two('number',d)}}
       if(rest)two('paint',rest);
     }
+    if(c.cop){let top=.8;for(const k in body.set){const P=body.set[k].p;for(let j=0;j<P.length;j+=3)if(Math.abs(P[j])<.6&&Math.abs(P[j+2])<.4&&P[j+1]>top)top=P[j+1]}const cube=(m,x,y,z,w,h2,d)=>{const p=[],n=[],a=[],i=[];for(const [u,v,q] of[[0,1,2],[1,2,0],[2,0,1]])for(const s of[-1,1]){const k=p.length/3;for(const [e,f] of[[-1,-1],[1,-1],[1,1],[-1,1]]){const t=[0,0,0];t[u]=e;t[v]=f;t[q]=s;p.push(x+t[0]*w/2,y+t[1]*h2/2,z+t[2]*d/2);const o=[0,0,0];o[q]=s;n.push(...o);a.push(1)}s>0?i.push(k,k+1,k+2,k,k+2,k+3):i.push(k,k+2,k+1,k,k+3,k+2)}body.add(m,{p,n,a,i},same)};
+      cube('black',0,top+.035,0,1.16,.07,.34);cube('tail',-.31,top+.135,0,.5,.13,.29);cube('blue',.31,top+.135,0,.5,.13,.29)}
     const K=cfg.rim??M.rim,chunky=M.chunky?1:0,want=new Set(['rim'+K,'tyre'+chunky,'hub']);
     for(const {part,mat,g} of pieces('wheels',lev?1:0)){
       if(!want.has(part))continue;const tyre=part[0]=='t';
@@ -104,7 +108,7 @@ const Models=(()=>{
   }
   /* traffic: triangles, each corner with its own brightness, up: how far lamps and thin lines are lifted out of the paint, seen from behind (0), from the front (180) or from the side (90) */
   function low(id,turn=0,cop=false){
-    const key=id+turn+(cop?'c':'');if(lows.has(key))return lows.get(key);if(!ready)return null;
+    const twin=CAR[id];if(twin?.body)id=twin.body;cop=!!(cop||twin?.cop);const key=id+turn+(cop?'c':'');if(lows.has(key))return lows.get(key);if(!ready)return null;
     const M=head.cars[id].meta,L=M.L,deep=turn==90?M.W:L,sun=[-.45/.984,.8/.984,.35/.984],spin=turn==180?p=>[-p[0],p[1],-p[2]]:turn==90?p=>[p[2],p[1],-p[0]]:p=>p,faces=[],on={tail:.12,led:.12,bulb:.14,plate:.1,amber:.11,redglass:.06,gloss:.05,chrome:.07,steel:.04,glass:.075,dark:.045,mesh:.035,black:.03,accent:.05},parts=['body','one','wing_'+(M.wing||'none')];
     for(const {part,mat,g:whole} of pieces(id,2)){
       if(!parts.includes(part))continue;for(const g of cop&&mat=='paint'?doors(whole,L):[whole])

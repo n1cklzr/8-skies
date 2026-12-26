@@ -2,12 +2,12 @@
 'use strict';
 const U={view:'home',tab:'tune',look:'pip',foe:'marina',board:'s',try:null,item:null,was:''};
 const STAGED=['home','market','garage','rivals','daily'];
-const TITLES={market:'Car market',garage:'Garage',modes:'Where to?',missions:'Missions',licence:'Licence',code:'Highway code',daily:'Daily stop',room:'Friends',rivals:'Rivals',board:'Leaderboard',settings:'Settings'};
+const TITLES={market:'Car market',garage:'Garage',modes:'Where to?',missions:'Missions',licence:'Licence',badges:'Badges',code:'Highway code',daily:'Daily stop',room:'Friends',rivals:'Rivals',board:'Leaderboard',settings:'Settings'};
 const WIDE=matchMedia('(min-width:760px),(max-height:480px)');
 const foe=()=>RIVALS.find(r=>r.id==U.foe);
-const shownCar=()=>U.view=='market'?CAR[U.look]:U.view=='rivals'?CAR[foe().car]:U.view=='daily'?CAR[challenge().car]:myCar();
+const shownCar=()=>U.view=='market'?CAR[U.look]:U.view=='rivals'?U.law?Chiefs.car():CAR[foe().car]:U.view=='daily'?CAR[challenge().car]:myCar();
 const rivalCfg=r=>({...newCfg(CAR[r.car]),paint:r.paint,stripe:r.stripe});
-const shownCfg=()=>{const c=shownCar();return U.view=='market'?(Save.own[c.id]||newCfg(c)):U.view=='rivals'?rivalCfg(foe()):U.view=='daily'?newCfg(c):{...myCfg(),...(U.try||{})}};
+const shownCfg=()=>{const c=shownCar();return U.view=='market'?(Save.own[c.id]||newCfg(c)):U.view=='rivals'?U.law?newCfg(c):rivalCfg(foe()):U.view=='daily'?newCfg(c):{...myCfg(),...(U.try||{})}};
 const press=(f,quiet)=>e=>{if(!quiet)Sound.tap();f(e)};
 
 function go(view){
@@ -22,7 +22,7 @@ function carBox(){
   const s=Math.min(w/5.25,h2*.155),home=U.view=='home';return {cx:w/2,gy:home?h2*.53:Math.max(64+s*2.05,h2*.4),s,w};
 }
 function stageSet(){
-  const c=shownCar(),v=U.view,q=v=='daily'?challenge():null;SET.w=v=='rivals'?foe().world:q?q.world:startWorld();SET.sky=q?(q.world==HARBOUR&&(q.sky=='clear'||q.sky=='fog')?'rain':q.sky):SET.w==HARBOUR?'rain':'clear';
+  const c=shownCar(),v=U.view,q=v=='daily'?challenge():null;SET.w=v=='rivals'?U.law?Chiefs.world():foe().world:q?q.world:startWorld();SET.sky=q?(q.world==HARBOUR&&(q.sky=='clear'||q.sky=='fog')?'rain':q.sky):SET.w==HARBOUR?'rain':'clear';
   buildRoute(ORDER);const b=carBox();frameSet(b);
   if(SET.label!=c.name){SET.label=c.name;SET.name=roadName(c.name)}
   const s=el('shell').style;s.setProperty('--gy',b.gy+'px');s.setProperty('--cut',Math.round(b.gy+b.s*.42)+'px');
@@ -34,7 +34,7 @@ function paint(){
   const home=U.view=='home';el('back').hidden=home;el('lv').hidden=!home;el('toSettings').hidden=!home;el('screen').textContent=TITLES[U.view]||'';el('stage').hidden=!staged;
   if(home){const l=levelOf(Save.xp),owned=CARS.filter(k=>Save.own[k.id]).length;el('lv').replaceChildren(picto('licence'),h('div',{},h('b',{},`Level ${l.l}`),h('i',{},h('u',{style:`width:${l.xp/l.need*100}%`}))));el('prev').hidden=el('next').hidden=owned<2}
   if(staged){stageSet();if(Studio.ok){Studio.setCar(c,shownCfg());const id=U.view+c.id;if(U.was&&U.was!=c.id)Studio.enter(1);U.was=c.id}}
-  const s=el('sheet'),y=s.querySelector('.body')?.scrollTop||0,key=U.view+U.tab,x=s.querySelector('.bays')?.scrollLeft,page={home:homePage,market:()=>market(c),garage:()=>garage(c),modes:modesPage,missions:missionsPage,licence:licencePage,code:codePage,daily:()=>dailyPage(c),rivals:rivalsPage,board:boardPage,room:()=>Room.page(),settings:settingsPage}[U.view];
+  const s=el('sheet'),y=s.querySelector('.body')?.scrollTop||0,key=U.view+U.tab,x=s.querySelector('.bays')?.scrollLeft,page={home:homePage,market:()=>market(c),garage:()=>garage(c),modes:modesPage,missions:missionsPage,licence:licencePage,code:codePage,daily:()=>dailyPage(c),rivals:rivalsPage,badges:()=>Goals.page(),board:boardPage,room:()=>Room.page(),settings:settingsPage}[U.view];
   s.replaceChildren(...page().filter(Boolean));
   const b=s.querySelector('.body'),same=s.dataset.key==key;if(b&&same)b.scrollTop=y;const st=s.querySelector('.bays');if(st&&x!=null&&same)st.scrollLeft=x;if(st)centre(st);s.dataset.key=key;
   SET.floor=WIDE.matches?innerHeight:s.getBoundingClientRect().top+(home?6:0);
@@ -76,13 +76,15 @@ const rate=(n,t='rating')=>h('div',{class:'sign w rate'},h('b',{},String(n)),t);
 
 /* ---------- market ---------- */
 function bay(c,cfg,on,label,sub,click){return h('button',{class:'bay'+(on?' on':''),role:'option','aria-selected':String(on),onclick:press(click)},picture(c,cfg),h('b',{},label),h('small',{},sub))}
+/* cars that cannot be bought: what to call them in the market, and where to win them */
+const PRIZES_OF=c=>{const q=CHIEFS.find(k=>k.id==c.prize);if(q)return ['Chief\'s car',`Win it from ${q.name}`,()=>{U.law=1;go('rivals')}];if(c.prize=='week')return ['Weekly event',Goals.now().car==c?'Win it this week':'Comes back in the weekly event',()=>go('daily')];if(c.prize=='chest')return ['Secret','Find all 50 treasures',()=>go('home')];return ['Rival prize',`Win it from ${BOSS.name}`,()=>{U.law=0;go('rivals')}]};
 function market(c){
   const own=Save.own[c.id],mine=c.id==Save.cur,lock=carLocked(c),can=Save.coins>=c.price,s=statsOf(c,own),m=statsOf(myCar(),myCfg());
-  const row=h('div',{class:'bays',role:'listbox','aria-label':'Cars'},CARS.map(k=>bay(k,Save.own[k.id]||newCfg(k),k.id==c.id,k.name,Save.own[k.id]?'Yours':k.prize?'Rival prize':carLocked(k)?[picto('lock'),`Level ${k.lvl}`]:[coin(),num(k.price)],()=>{U.look=k.id;paint()})));
+  const row=h('div',{class:'bays',role:'listbox','aria-label':'Cars'},CARS.map(k=>bay(k,Save.own[k.id]||newCfg(k),k.id==c.id,k.name,Save.own[k.id]?'Yours':k.prize?PRIZES_OF(k)[0]:carLocked(k)?[picto('lock'),`Level ${k.lvl}`]:[coin(),num(k.price)],()=>{U.look=k.id;paint()})));
   let act;
   if(mine)act=h('button',{class:'cta',onclick:press(()=>go('garage'))},picto('garage'),'Open it in the garage');
   else if(own)act=h('button',{class:'cta',onclick:press(()=>{Save.cur=c.id;keep(1);paint();cheer(`Driving the ${c.name}`)})},'Drive this car');
-  else if(c.prize)act=h('button',{class:'cta',onclick:press(()=>go('rivals'))},`Win it from ${BOSS.name}`);
+  else if(c.prize)act=h('button',{class:'cta',onclick:press(PRIZES_OF(c)[2])},PRIZES_OF(c)[1]);
   else if(lock)act=h('button',{class:'cta',disabled:true},picto('lock'),`Opens at level ${c.lvl}`);
   else if(can)act=h('button',{class:'cta',onclick:()=>{if(!spend(c.price))return;Save.own[c.id]=newCfg(c);Save.cur=c.id;keep(1);paint();cheer(`${c.brand} ${c.name} is yours`);Sound.cash()}},'Buy for ',coin(),num(c.price));
   else act=h('button',{class:'cta',disabled:true},coin(),`${num(c.price-Save.coins)} more to buy`);
@@ -144,7 +146,7 @@ function modesPage(){
 function missionsPage(){
   const l=levelOf(Save.xp),show=(ev,v)=>['km','wet','runkm'].includes(ev)?(Math.floor(v*10+.01)/10).toString():num(v),next=[],ic={km:'top',wet:'rain',power:'magnet',upg:'garage',runkm:'top',runcoins:'coin',mult:'star',worlds:'zone',rival:'rival',trial:'trial'};
   for(let k=l.l+1;k<=60&&next.length<4;k++){const a=unlocksAt(k);if(a.length)next.push([k,a])}
-  return [h('div',{class:'body'},h('section',{},Save.miss.map(m=>{const [c,x]=MISSION_PAY[m.tier];return h('div',{class:'quest'+(m.done?' done':'')},h('div',{class:'diamond'},picto(m.done?'check':ic[m.ev]||m.ev)),h('div',{},h('b',{},MISSIONS[m.ev].t(m.n)),h('span',{class:'pay'},coin(),` ${num(c)} and ${x} XP`),h('div',{class:'way-bar'},h('i',{style:`width:${Math.min(1,m.p/m.n)*100}%`})),h('small',{class:'num'},m.done?'Done':`${show(m.ev,m.p)} of ${show(m.ev,m.n)}`)))}),h('p',{class:'dim',style:'margin-bottom:14px'},'A new mission arrives each time you finish one.'),codeLink()),
+  return [h('div',{class:'body'},h('section',{},Save.miss.map(m=>{const [c,x]=MISSION_PAY[m.tier];return h('div',{class:'quest'+(m.done?' done':'')},h('div',{class:'diamond'},picto(m.done?'check':ic[m.ev]||m.ev)),h('div',{},h('b',{},MISSIONS[m.ev].t(m.n)),h('span',{class:'pay'},coin(),` ${num(c)} and ${x} XP`),h('div',{class:'way-bar'},h('i',{style:`width:${Math.min(1,m.p/m.n)*100}%`})),h('small',{class:'num'},m.done?'Done':`${show(m.ev,m.p)} of ${show(m.ev,m.n)}`)))}),h('p',{class:'dim',style:'margin-bottom:14px'},'A new mission arrives each time you finish one.'),h('button',{class:'cta quiet',style:'margin-bottom:10px',onclick:press(()=>go('badges'))},picto('star'),`Badges: ${Goals.count()} of ${BADGES.length*3}`),codeLink()),
     next.length?h('section',{},h('h3',{},'Further down the road'),h('ul',{class:'soon'},next.map(([k,a])=>h('li',{},h('b',{class:'sign g'},`Level ${k}`),h('span',{},a.join('. ')))))):null)];
 }
 
@@ -172,7 +174,7 @@ function licencePage(){
 /* ---------- daily: a punch card, and today's diversion ---------- */
 function dailyPage(c){
   const ready=giftReady(),n=Math.max(1,giftDay()),at=(n-1)%7,q=challenge(),sky=q.world==HARBOUR&&(q.sky=='clear'||q.sky=='fog')?'rain':q.sky,wic=q.world==DESERT&&sky=='storm'?'sand':q.world==SNOW&&(sky=='rain'||sky=='storm')?'snow':sky;
-  return [h('div',{class:'body'},h('section',{class:'sign o divert'},h('h2',{},q.text),h('ul',{class:'facts'},[['cars',`${c.brand} ${c.name}`],['w'+q.world,WORLDS[q.world].name],[wic,skyName(q.world,sky)]].map(([i,t])=>h('li',{},picto(i),t))),
+  return [h('div',{class:'body'},Goals.card(),h('section',{class:'sign o divert'},h('h2',{},q.text),h('ul',{class:'facts'},[['cars',`${c.brand} ${c.name}`],['w'+q.world,WORLDS[q.world].name],[wic,skyName(q.world,sky)]].map(([i,t])=>h('li',{},picto(i),t))),
       h('p',{},q.done?'You reached today’s goal. You can still improve your score.':['Pays ',coin(),` ${num(q.coins)} and ${q.xp} XP. The car is on loan. Try as often as you like.`]),Save.dl.day==today()&&Save.dl.best?h('p',{class:'num'},`Your best today: ${num(Save.dl.best)} points`):null),
     h('section',{class:'ticket'},h('h3',{},ready?`Day ${n}: your coins are ready`:`Day ${n} is punched. Come back tomorrow`),h('div',{class:'punch'},GIFTS.map((g2,i)=>h('div',{class:i<at||!ready&&i==at?'got':i==at?'now':''},String(i+1),coin(),h('b',{},num(g2))))),
       ready&&h('button',{class:'cta',onclick:()=>{const got=claimGift();paint();cheer(`${num(got)} coins added`);Sound.cash()}},'Collect ',coin(),num(GIFTS[at])))),
@@ -212,11 +214,12 @@ function helmet(id){
   return svg(`<defs><clipPath id="${k}"><path d="M7 33C7 16 18 5 33 5C47.500 5 57.500 15.500 57.500 29V43C57.500 48.500 53.500 52 48 52H20C12 52 7 46 7 38z"/></clipPath></defs><g clip-path="url(#${k})"><path d="M0 0H64V60H0z" fill="${c}"/>${art}<path d="M7 33C7 46 13 54 24 56L18 60L0 60V30z" fill="#0003"/><path d="M16 12Q26 5 38 7Q26 9 20 17z" fill="#fff8"/></g><path d="M32 18.500H57C58 22 58.500 26 58.500 29.500V35H34C28.500 35 25 31.500 25 27C25 22 28 18.500 32 18.500z" fill="#14171c"/><path d="M34 21.500H53L45 31.500H34C30.500 31.500 28.500 29.500 28.500 27C28.500 24 31 21.500 34 21.500z" fill="#3e5366"/><path d="M40 21.500H46L38 31.500H33z" fill="#8fb0c8"/><path d="M41 42h13M41 46h11" stroke="#0007" stroke-width="2.200"/>`,'2 2 60 54','helmet');
 }
 function rivalsPage(){
+  const seg=h('div',{class:'seg lawseg'},[[0,'Rivals'],[1,'Police chiefs']].map(([v,t])=>h('button',{class:!!U.law==!!v?'on':'','aria-pressed':String(!!U.law==!!v),onclick:press(()=>{U.law=v;paint()})},t)));if(U.law)return [seg,...Chiefs.page()];
   const r=foe(),c=CAR[r.car],lock=rivalLock(r),beaten=Save.riv[r.id],mine=driveOf(myCar(),myCfg()),edge=racePace(mine)-rivalPace(r),lg=LEAGUES[r.lg],[how,ic]=STYLES[r.style]||['No weakness','star'],row0=Save.st.row||0;
   const row=h('div',{class:'bays',role:'listbox','aria-label':'Rivals'},LEAGUES.flatMap((g,i)=>{const l=inLeague(i),n=beatenIn(i);return [h('div',{class:'league'+(n==l.length?' won':'')},h('b',{},g.name),h('small',{},n==l.length?picto('check'):level()<g.lvl&&!n?`Level ${g.lvl}`:`${n} of ${l.length}`)),
     ...l.map(x=>{const k=rivalLock(x);return h('button',{class:'bay face'+(x.id==r.id?' on':''),role:'option','aria-selected':String(x.id==r.id),onclick:press(()=>{U.foe=x.id;paint()})},helmet(x.id),h('b',{},x.name),h('small',{},Save.riv[x.id]?[picto('check'),'Beaten']:k?[picto('lock'),k.startsWith('Level')?k:'Locked']:[coin(),num(x.prize)]))})]}));
   const km=(r.dist/1000).toFixed(1),need=RIVALS.length-1,done=RIVALS.filter(x=>!x.wins&&Save.riv[x.id]).length;
-  return [row,h('div',{class:'body'},h('p',{class:'sign w say'},r.line),
+  return [seg,row,h('div',{class:'body'},h('p',{class:'sign w say'},r.line),
     r.wins?h('div',{class:'wins','aria-label':`${beaten?r.wins:row0} of ${r.wins} wins`},Array.from({length:r.wins},(_,i)=>h('i',{class:beaten||i<row0?'on':''},picto('check'))),h('span',{},beaten?`You did it. ${r.name} has nothing left to lose.`:`Win ${r.wins} times in a row. Lose or leave once and you start again.`)):null,
     h('div',{class:'duel'},h('div',{},h('div',{class:'limit num'},String(pace(racePace(mine)))),h('b',{},myCar().name),h('span',{},'You')),h('div',{class:'vs'},paceUnit(),h('small',{},'with nitro')),h('div',{},h('div',{class:'limit num'},String(pace(rivalPace(r)))),h('b',{},c.name),h('span',{},r.name))),
     h('ul',{class:'facts'},[[ic,how],['w'+r.world,r.wins?'All 8 skies':WORLDS[r.world].name],['goal',`${km} km`]].map(([i,t])=>h('li',{},picto(i),t))),

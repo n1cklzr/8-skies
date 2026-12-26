@@ -632,9 +632,10 @@ function drawCar(c){
   if(!far)rect(x,Z,-.27,.27,.42,.6,'#f7f4e8');g.globalAlpha=1;
 }
 /* every other car: the same designs as the market, drawn with fewer panels */
-const LOWCOL={rim:'#aab0b7',gloss:'#0d0f13',carbon:'#1c1e23',well:'#0a0b0d',redglass:'#5c0a0a',steel:'#9aa1aa',accent:'#d8202a',tyre:'#17181b',glass:'#22303f',black:'#111318',dark:'#1b1d22',trim:'#0f1116',tail:'#e0281e',red:'#c8201c',chrome:'#d3d8dd',mesh:'#15171b',slat:'#4a4f57',cross:'#4a4f57',slot:'#26292f',plate:'#f1f1ea',amber:'#e08a1e',seat:'#8a3b2a',head:'#fff6df',drl:'#ffffff'},shade=new Map();
+const LOWCOL={cream:'#fff1dc',candy:'#ff7fb2',waffle:'#c98a45',blue:'#2f7dff',rim:'#aab0b7',gloss:'#0d0f13',carbon:'#1c1e23',well:'#0a0b0d',redglass:'#5c0a0a',steel:'#9aa1aa',accent:'#d8202a',tyre:'#17181b',glass:'#22303f',black:'#111318',dark:'#1b1d22',trim:'#0f1116',tail:'#e0281e',red:'#c8201c',chrome:'#d3d8dd',mesh:'#15171b',slat:'#4a4f57',cross:'#4a4f57',slot:'#26292f',plate:'#f1f1ea',amber:'#e08a1e',seat:'#8a3b2a',head:'#fff6df',drl:'#ffffff'},shade=new Map();
 function tint(col,k){const q=round(k*24),a=round(AMB*20),id=col+q+'/'+a;let v=shade.get(id);if(!v){if(shade.size>4000)shade.clear();shade.set(id,v=css(hex(col).map(n=>min(255,n*q/24*a/20))))}return v}
 function drawLow(c,id,col){
+  if(CAR[id]?.cop&&!c.cop&&!c.me)c=Object.assign(Object.create(c),{cop:1});
   const turn=c.on?180:c.turn||0,m=GPU.on&&Models.ready?turn==90?{L:CAR[id].W,W:CAR[id].L}:CAR[id]:lowCar(id,turn),{x,z}=c,w=m.W,tun=ambience(z);
   const r0=z-cz,s0=z+m.L,oA=bend(z)-b0-b1*r0+x-cx,oB=bend(s0)-b0-b1*(s0-cz)+x-cx,yA=camY-(hill(z)-h0-h1*.7*r0),yB=camY-(hill(s0)-h0-h1*.7*(s0-cz)),sc=F/max(r0,1.2);
   const Q=(px,py,pz)=>{const t=pz/m.L,s=F/max(r0+pz,1.2);return [W/2+(oA+(oB-oA)*t+px)*s,HOR+(yA+(yB-yA)*t-py)*s]};
@@ -710,7 +711,7 @@ function drawCoin(c){
 }
 
 /* ================= POWER-UPS, POLICE GEAR ================= */
-const POWER={magnet:['Coin magnet','#c8141d',10],shield:['Shield','#0b6fc4',25],slow:['Slow motion','#6a4bc4',5],double:['Double coins','#c46f08',12],clock:['+5 seconds','#00703c',0]};
+const POWER={magnet:['Coin magnet','#c8141d',10],shield:['Shield','#0b6fc4',25],slow:['Slow motion','#6a4bc4',5],double:['Double coins','#c46f08',12],clock:['+5 seconds','#00703c',0],bolt:['Shock','#1c8fd0',0]};
 function drawPower(c){
   const y=1.35+(calm?0:sin(CLOCK*3+c.z)*.16),p=P(c.x,y,c.z),q=P(c.x,0,c.z),s=p[2],col=POWER[c.k][1],r=1.05*s;g.globalAlpha=clear(c.z);
   const beam=g.createLinearGradient(0,q[1]-7*s,0,q[1]);beam.addColorStop(0,col+'00');beam.addColorStop(1,col+'88');g.fillStyle=beam;g.fillRect(q[0]-.8*s,q[1]-7*s,1.6*s,7*s);

@@ -169,6 +169,17 @@ const CARS=[
  rear:[['c','black',.88,.72,.8,.42],['b','tail',.03,[-.8,.68],[-.4,.695],[0,.7],[.4,.695],[.8,.68]],['r','tail',.026,[.48,.65],[.54,.46]],['r','tail',.026,[.6,.65],[.66,.46]],['r','tail',.026,[.72,.645],[.77,.46]],['c','dark',.84,.36,.72,.08]],plate:[.3,.24],ex:[[.16,.5,.075]],
  top:[['q','black',[.12,1.74],[.44,1.62],[.4,1.26],[.14,1.3]]],side:[['q','black',[-.84,.66],[-.3,.5],[-.46,.22],[-.8,.26]],['q','black',[.72,.5],[.94,.44],[.78,.2],[.64,.22]]]}
 ];
+/* cars that share the body of another one: the patrol cars of the police chiefs, and the limited editions of the weekly event */
+{const twin=(body,o)=>{const b=CARS.find(c=>c.id==body);CARS.push({...b,body,price:0,lvl:1,...o,cfg:{...b.cfg,...o.cfg}})};
+ twin('mesa',{id:'monster',body:'',prize:'chest',brand:'Ironridge',name:'Mega Monster',kind:'Monster truck',spec:'9.0 litre supercharged V8, 1,500 hp',bonus:.6,paint:'#7a2bd6',cfg:{rimC:'#f2c230'},bg:['#3b1a6b','#2b1250','#ffd35c'],snd:{lo:20,hi:74,g:5,rough:1,bright:.4},L:4.9,W:2.6,H:2.55,wb:2.95,fo:.98,R:.78,tw:.62,stats:{top:78,acc:92,han:62,brk:76,nos:96}});
+ twin('mesa',{id:'van',body:'',prize:'vinnie',brand:'Gelato',name:'Scoop Van',kind:'Ice cream van',spec:'Someone put a race engine under the freezer, 640 hp',bonus:.3,paint:'#7fd6cf',cfg:{rimC:'#fff1dc'},rims:5,bg:['#ff9ec4','#e87aa8','#fff1dc'],snd:{lo:34,hi:96,g:5,rough:.5,bright:.35},L:4.5,W:1.9,H:2.32,wb:2.65,fo:.88,R:.35,tw:.23,stats:{top:64,acc:66,han:50,brk:60,nos:70}});
+ twin('meister',{id:'patrol',cop:1,prize:'spike',name:'Patrol 30',kind:'Police car',spec:'3.2 litre straight six, 380 hp',bonus:.12,paint:'#20252e',cfg:{stripe:'none',rimC:'#c9ced5'},stats:{top:50,acc:54,han:58,brk:58,nos:48}});
+ twin('halo',{id:'volt',cop:1,prize:'volt',name:'Volt Patrol',kind:'Electric police car',spec:'Three motors, 1,450 hp',bonus:.42,paint:'#20252e',cfg:{stripe:'none'},stats:{top:88,acc:98,han:82,brk:88,nos:92}});
+ twin('fjell',{id:'swat',cop:1,prize:'iron',name:'Iron Patrol',kind:'Armoured police car',spec:'Two motors, 1,100 hp',bonus:.55,paint:'#20252e',cfg:{stripe:'none'},stats:{top:90,acc:100,han:80,brk:96,nos:98}});
+ twin('nami',{id:'sakura',prize:'week',name:'Nami Sakura',kind:'Limited edition',spec:'1.6 litre turbo, 340 hp',bonus:.2,paint:'#ffb7cf',cfg:{stripe:'twin',stripeC:'#ffffff',rimC:'#fff4f8'},stats:{top:60,acc:72,han:70,brk:66,nos:62}});
+ twin('bison',{id:'inferno',prize:'week',name:'Bison Inferno',kind:'Limited edition',spec:'6.8 litre V8, 760 hp',bonus:.22,paint:'#15171c',cfg:{stripe:'twin',stripeC:'#ff5a1f',rimC:'#ff5a1f'},stats:{top:70,acc:78,han:56,brk:62,nos:72}});
+ twin('yoru',{id:'midnight',prize:'week',name:'Yoru Midnight',kind:'Limited edition',spec:'2.6 litre straight six, 620 hp',bonus:.22,paint:'#1b1440',cfg:{stripe:'side',stripeC:'#ff5fd2',rimC:'#c9a9ff'},stats:{top:66,acc:70,han:80,brk:68,nos:64}});
+ twin('blitz',{id:'heritage',prize:'week',name:'Blitz Heritage',kind:'Limited edition',spec:'4.0 litre flat six, 600 hp',bonus:.25,paint:'#8fd0f0',cfg:{stripe:'number',stripeC:'#f2643d',rimC:'#f2643d'},stats:{top:72,acc:72,han:80,brk:78,nos:58}})}
 const CAR=Object.fromEntries(CARS.map(c=>[c.id,c]));
 
 /* ---------- Small maths helpers ---------- */
