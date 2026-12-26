@@ -190,7 +190,7 @@ const Studio=(()=>{
   /* ---------- pictures for lists, option tiles and small controls ---------- */
   const thumbs=new Map();
   const SHOTS={
-    side:{w:300,h:132,a:2.42,t:.2,z:1.12},top:{w:64,h:128,top:1},
+    side:{w:300,h:132,a:2.42,t:.2,z:1.12,fit:1},top:{w:64,h:128,top:1},
     rim:{w:150,h:110,a:1.32,t:.06,at:c=>[c.W/2-.05,(c.rf||c.R)+.01,-(c.L/2-c.fo)],d:c=>(c.rf||c.R)*2.75},
     wing:{w:150,h:110,a:.55,t:.24,at:c=>[0,c.H*.72,c.L*.36],d:c=>1.62},
     fin:{w:150,h:110,a:2.35,t:.24,at:c=>[c.W*.32,c.H*.5,-c.L*.24],d:c=>1.5},
@@ -202,14 +202,17 @@ const Studio=(()=>{
     const pc=cam;pc.aspect=s.w/s.h;pc.clearViewOffset?.();
     if(s.top){const o=new T.OrthographicCamera(-c.L*.27,c.L*.27,c.L*.54,-c.L*.54,.1,20);o.position.set(0,10,0);o.up.set(0,0,-1);o.lookAt(0,0,0);return o}
     pc.fov=24;const half=Math.tan(pc.fov*Math.PI/360),at=s.at?s.at(c):[0,c.H*.42,0],d=s.d?s.d(c)/(2*half):Math.max((c.L*.5+.35)/(half*pc.aspect),(c.H*.5+.55)/half)*1.02/(s.z||1);
-    pc.position.set(at[0]+Math.sin(s.a)*Math.cos(s.t)*d,at[1]+Math.sin(s.t)*d,at[2]+Math.cos(s.a)*Math.cos(s.t)*d);pc.lookAt(...at);pc.updateProjectionMatrix();return pc;
+    pc.position.set(at[0]+Math.sin(s.a)*Math.cos(s.t)*d,at[1]+Math.sin(s.t)*d,at[2]+Math.cos(s.a)*Math.cos(s.t)*d);pc.lookAt(...at);pc.updateProjectionMatrix();if(!s.fit)return pc;
+    /* moves and scales the picture so that the whole car is in it, whatever its size: from where the corners of the car would be */
+    pc.updateMatrixWorld(true);let a=9,b=-9,e=9,f=-9;const v=new T.Vector3;for(const x of[-1,1])for(const y of[0,1])for(const z of[-1,1]){v.set(x*c.W/2,y*c.H,z*c.L/2*(y?.62:1)).project(pc);a=Math.min(a,v.x);b=Math.max(b,v.x);e=Math.min(e,v.y);f=Math.max(f,v.y)}
+    const k=Math.min(2.1/(b-a),1.98/(f-e)),m=new T.Matrix4().set(k,0,0,-k*(a+b)/2+.09,0,k,0,-k*(e+f)/2-.1,0,0,1,0,0,0,0,1);pc.projectionMatrix.premultiply(m);pc.projectionMatrixInverse.copy(pc.projectionMatrix).invert();return pc;
   }
   function thumb(c,cfg,kind='side',mood='studio'){
     if(!ok)return '';const id=c.id+kind+mood+JSON.stringify(cfg);if(thumbs.has(id))return thumbs.get(id);
     const s=SHOTS[kind],old=car,was=look,vis=glow.visible,G=old&&carKey==c.id+JSON.stringify(cfg)?old:make(c,cfg),map=shadow.material.map,sc=shadow.scale.clone(),ry=holder.rotation.y,pos=holder.position.clone();
     if(G!==old){if(old)holder.remove(old);holder.add(G)}
     car=G;glow.visible=false;holder.rotation.y=0;holder.position.set(0,0,0);light(mood);stand(G);shadow.visible=!s.top;shadow.material.opacity=1;holder.updateMatrixWorld(true);
-    ren.setPixelRatio(1);ren.setSize(s.w,s.h,false);size=[0,0,0];ren.render(scene,shootAt(c,s));
+    ren.setPixelRatio(1);ren.setSize(s.w,s.h,false);size=[0,0,0];ren.render(scene,shootAt(c,s));cam.updateProjectionMatrix();
     const url=sheet(s.w,s.h,g=>g.drawImage(cv,0,0,s.w,s.h)).toDataURL('image/png');if(thumbs.size>150)thumbs.delete(thumbs.keys().next().value);thumbs.set(id,url);
     if(G!==old){holder.remove(G);drop(G);car=old;if(old)holder.add(old)}
     shadow.visible=true;shadow.material.map=map;shadow.scale.copy(sc);glow.visible=vis;holder.rotation.y=ry;holder.position.copy(pos);if(car)light(was||'studio');return url;

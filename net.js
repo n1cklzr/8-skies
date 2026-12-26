@@ -15,15 +15,15 @@ const Net=(()=>{
     const c=CAR[id]||CAR.pip,b=newCfg(c),o=k&&typeof k=='object'?k:{},col=(v,d)=>/^#[0-9a-f]{6}$/i.test(v)?v:d,int=(v,d,m)=>Number.isInteger(v)&&v>=0&&v<=m?v:d,one=(v,l,d)=>l.includes(v)?v:d;
     return {car:c.id,cfg:{...b,paint:col(o.paint,b.paint),fin:one(o.fin,['gloss','metal','pearl','matte','chrome'],'gloss'),rim:int(o.rim,b.rim,RIMS.length-1),rimC:col(o.rimC,b.rimC),cal:col(o.cal,b.cal),wing:one(o.wing,WINGS.map(w=>w[0]),'stock'),drop:int(o.drop,0,2),tint:int(o.tint,0,3),glow:o.glow?col(o.glow,''):'',stripe:text(o.stripe,12)||b.stripe,stripeC:col(o.stripeC,b.stripeC),pat:Pattern.has(o.pat)?o.pat:'none',patC:col(o.patC,b.patC),no:int(o.no,27,99),fire:col(o.fire,b.fire)}};
   }
-  const self=()=>{const {has,up:u,...k}=myCfg();return {name:Save.nick||'Driver',car:Save.cur,cfg:k,lvl:level(),star:Save.star,gear:Save.gear,can:4}};
-  const person=(id,o)=>{const c=cleanCar(o?.car,o?.cfg);return {id,name:text(o?.name,14)||'Driver',...c,lvl:fine(o?.lvl)?Math.max(1,Math.min(60,o.lvl|0)):1,star:fine(o?.star)?Math.max(0,Math.min(10,o.star|0)):0,gear:gearOf(o?.gear),fin:fine(o?.fin)?o.fin:0,rtt:fine(o?.rtt)?o.rtt:0,can:fine(o?.can)?Math.max(0,Math.min(9,o.can|0)):0,look:c.car+JSON.stringify(c.cfg)}};
+  const self=()=>{const {has,up:u,...k}=myCfg();return {name:Save.nick||'Driver',car:Save.cur,cfg:k,lvl:level(),star:Save.star,gear:Save.gear,crew:Social.crew,can:4}};
+  const person=(id,o)=>{const c=cleanCar(o?.car,o?.cfg);return {id,name:text(o?.name,14)||'Driver',...c,lvl:fine(o?.lvl)?Math.max(1,Math.min(60,o.lvl|0)):1,star:fine(o?.star)?Math.max(0,Math.min(10,o.star|0)):0,gear:gearOf(o?.gear),crew:Crew.tag(o?.crew),fin:fine(o?.fin)?o.fin:0,rtt:fine(o?.rtt)?o.rtt:0,can:fine(o?.can)?Math.max(0,Math.min(9,o.can|0)):0,look:c.car+JSON.stringify(c.cfg)}};
   /* keeps what is known about somebody's movements when their details change */
   const put=p=>{const was=players.get(p.id);if(was){p.last=was.last;p.off=was.off;p.seen=was.seen}players.set(p.id,p)};
   /* small things that happen between two phones: a message, a hit, a kick. Numbers only, and only sensible ones */
   const event=m=>{const tri=v=>Array.isArray(v)&&v.length==3&&v.every(x=>fine(x)&&Math.abs(x)<200);if(m.k=='say')return Number.isInteger(m.i)&&m.i>=0&&m.i<8?{k:'say',i:m.i}:null;if(m.k=='bump')return Number.isInteger(m.to)&&fine(m.x)&&fine(m.z)&&fine(m.s)?{k:'bump',to:m.to,x:m.x,z:m.z,s:m.s}:null;if(m.k=='gad')return Number.isInteger(m.g)&&m.g>=0&&m.g<4&&Number.isInteger(m.i)&&fine(m.x)&&fine(m.z)&&fine(m.w)?{k:'gad',g:m.g,i:m.i,x:m.x,z:m.z,w:m.w}:null;if(m.k=='pop')return Number.isInteger(m.o)&&Number.isInteger(m.i)?{k:'pop',o:m.o,i:m.i}:null;if(m.k=='kick')return tri(m.p)&&tri(m.v)?{k:'kick',p:m.p,v:m.v}:null;return null};
   const send=(c,m)=>{try{if(c&&c.open)c.send(m)}catch{}};
   const all=m=>{for(const l of links.values())send(l.c,m)};
-  const roster=()=>[...players.values()].map(({id,name,car,cfg,lvl,star,gear,fin,rtt,can})=>({id,name,car,cfg,lvl,star,gear,fin,rtt,can}));
+  const roster=()=>[...players.values()].map(({id,name,car,cfg,lvl,star,gear,crew,fin,rtt,can})=>({id,name,car,cfg,lvl,star,gear,crew,fin,rtt,can}));
   /* clocks differ from phone to phone, so the end of a round travels as the time that is left */
   const pack=()=>{if(game.ends==null)return game;const {ends,...g}=game;return {...g,left:Math.round(ends-now())}},packPlan=()=>{const {at,...p}=plan;return {...p,left:at?Math.round(at-now()):0}};
   function spread(){if(!host)return;ver++;for(const [id,l] of links)send(l.c,{t:'room',v:ver,you:id,players:roster(),game:pack(),plan:packPlan()});changed()}
@@ -183,7 +183,7 @@ const Room=(()=>{
     const l=Net.list,g=Net.game,p=Net.plan,game=p.game,more=l.length>1,old=l.find(q=>q.can<4),teams=Plan.inTeams(game),change=o=>{Object.assign(p,o);Net.share()};
     const seg=(list,cur,f)=>h('div',{class:'seg'},list.map(([v,t])=>h('button',{class:v===cur?'on':'','aria-pressed':String(v===cur),onclick:press(()=>f(v))},t))),own=f=>v=>{f(v);paint()};
     /* who is here. In a team game everybody has a colour: tap yours to change sides; the host can move anybody */
-    const people=h('ul',{class:'people'},l.map(q=>{const t=SIDES[p.team[q.id]],may=Net.host||q.id==Net.me;return h('li',{class:teams?'sided':'',style:`--p:${PCOL[q.id]}`},h('i'),h('b',{},q.name+(q.id==Net.me?' (you)':'')),h('span',{},teams?`Level ${q.lvl}`:`${CAR[q.car].name}, level ${q.lvl}${Star.text(q.star)}`),
+    const people=h('ul',{class:'people'},l.map(q=>{const t=SIDES[p.team[q.id]],may=Net.host||q.id==Net.me;return h('li',{class:teams?'sided':'',style:`--p:${PCOL[q.id]}`},h('i'),h('b',{},q.crew?Crest.draw(q.crew.l):null,q.name+(q.id==Net.me?' (you)':'')),h('span',{},teams?`Level ${q.lvl}`:`${CAR[q.car].name}, level ${q.lvl}${Star.text(q.star)}`),
       p.bet&&p.ins.includes(q.id)?h('em',{class:'inpot'},coin(),'In'):!teams&&q.id==0?h('em',{},'Host'):null,
       teams?h('button',{class:'sidepick t'+p.team[q.id],disabled:!may,'aria-label':`${q.name} plays for ${t[0]}${may?'. Tap to change':''}`,onclick:press(()=>Net.claim({k:'team',id:q.id}))},t[0]):null,
       !teams&&q.id!=Net.me&&Social.ready&&/^[A-Za-z0-9_]{3,14}$/.test(q.name)&&!Social.mate(q.name)?h('button',{class:'cta quiet',onclick:press(()=>Social.ask(q.name))},'Add friend'):null,
@@ -199,7 +199,7 @@ const Room=(()=>{
         p.open||game=='world'?null:h('section',{},h('h3',{},'Play for coins'),seg(Plan.SUMS.map(v=>[v,v?num(v):'No bet']),p.bet,v=>change({bet:v,ins:[]})),bet),
         Social.ready?h('section',{},h('h3',{},'Who can join'),seg([[false,'Only with the code'],[true,'Anyone']],p.open,v=>change({open:v,bet:0,ins:[],at:0}))):null]:
         [h('section',{},h('h3',{},'Next game'),h('div',{class:'nextgame'},picto(GAMES[game][0]),h('b',{},GAMES[game][1]),h('span',{},teams&&!Plan.ALWAYS.includes(game)?'In two teams. '+GAMES[game][2]:GAMES[game][2])),bet),
-        h('p',{class:'sign w say'},g.kind=='race'&&!g.over?'A race is running. You are in the next one.':p.at?h('span',{class:'opencount'},`Starts in ${Open.left()}`):`Waiting for ${Net.who(0)?.name||'the host'} to start.`),l.length<8?Social.page():null]),
+        h('p',{class:'sign w say'},g.kind=='race'&&!g.over?'A race is running. You are in the next one.':p.at?h('span',{class:'opencount'},`Starts in ${Open.left()}`):`Waiting for ${Net.who(0)?.name||'the host'} to start.`),...(l.length<8?Social.page():[])]),
       h('div',{class:'foot'+(Net.host?' two':'')},Net.host?h('button',{class:'cta',disabled:!more||!!old,onclick:press(()=>begin(game))},picto(GAMES[game][0]),p.at?h('span',{class:'opencount','data-t':'Start'},`Start ${Open.left()}`):'Start'):null,h('button',{class:'cta quiet',onclick:press(()=>{Net.leave();paint()})},picto('exit'),Net.host?'Leave':'Leave the room'))];
   }
   let sure=-1;
@@ -247,5 +247,5 @@ const Room=(()=>{
   try{q=q||sessionStorage.getItem('skiesRoom');sessionStorage.removeItem('skiesRoom')}catch{}if(q){typed=q.toUpperCase().replace(/[^A-Z]/g,'').slice(0,4);U.view='room';history.replaceState(null,'',at)}
   /* the island without a room */
   const solo=()=>{if(Net.on)return go('room');stopPreview();Island.enter(true)};
-  return {page,PAGES,winners,waiting,again,solo,event,play,lost,note,where,honk,judge,order,update,back:backToRoom,get typed(){return typed}};
+  return {page,PAGES,winners,waiting,again,solo,event,play,lost,note,where,honk,judge,order,update,back:backToRoom,get typed(){return typed},get tab(){return tab}};
 })();

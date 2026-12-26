@@ -51,6 +51,14 @@ const Account=(()=>{
     }catch(e){busy=false;if(e.code=='session')return out(KICKED);if(e.code=='stale'){live=false;return sync()}}
     busy=false;if(live&&me.dirty)later();
   }
+  /* something that changes what is saved online and on this phone in the same moment: a car that goes to a friend. Everything else is
+     saved first; apply then does here what the server just did there. When the answer gets lost, the copy that is online counts */
+  async function move(what,o,apply){
+    for(let i=0;i<24&&me&&live&&(busy||me.dirty);i++){if(!busy)await push();if(busy||me?.dirty)await new Promise(r=>setTimeout(r,250))}
+    if(!me||!live||busy||me.dirty||saveOff)throw fail('offline');busy=true;
+    try{const r=await ask(what,{p_token:me.token,p_rev:me.rev,...o});me.rev=r.rev;apply(r);note();busy=false;if(me.dirty)later();return r}
+    catch(e){busy=false;if(e.code=='session')out(KICKED);else if(e.code=='stale'||e.code=='offline'){live=false;setTimeout(sync,1200)}throw e}
+  }
   const later=()=>{if(!timer)timer=setTimeout(push,Math.max(2500,lastPush+12000-Date.now()))};
   function changed(){if(!active||!me)return;turn++;if(!me.dirty){me.dirty=true;note()}if(live)later()}
 
@@ -95,5 +103,5 @@ const Account=(()=>{
   }
   /* a player_ function for somebody who is logged in, used by friends.js */
   const call=(what,o)=>me&&live?ask(what,{p_token:me.token,...o}).catch(e=>{if(e.code=='session')out(KICKED);throw e}):Promise.reject(fail('offline'));
-  return {start,changed,settings,call,get active(){return active},get name(){return active&&me?me.name:''},get live(){return live},push};
+  return {start,changed,settings,call,move,sync,get active(){return active},get name(){return active&&me?me.name:''},get live(){return live},push};
 })();

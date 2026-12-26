@@ -37,16 +37,16 @@ begin
   if me is null then return '{"error":"session"}'; end if;
   if p_kind is null or p_kind not in ('best', 'trial', 'twoway', 'today', 'week', 'drift', 'jump', 'level') then return '{"error":"bad"}'; end if;
   with s as (
-    select p.key, p.name, p.save -> 'cur' as car, game.n(p.save -> 'xp') as xp, game.n(p.save -> 'eco') as eco,
+    select p.key, p.name, p.save -> 'cur' as car, game.n(p.save -> 'xp') as xp, game.n(p.save -> 'eco') as eco, least(floor(game.n(p.save -> 'star')), 10) as star,
       case p_kind when 'best' then game.n(p.save -> 'best') when 'trial' then game.n(p.save #> '{rec,trial}') when 'twoway' then game.n(p.save #> '{rec,twoway}')
         when 'drift' then game.n(p.save #> '{rec,drift}') when 'jump' then game.n(p.save #> '{rec,jump}') when 'level' then game.n(p.save -> 'xp')
         when 'today' then case when p.save #>> '{dl,day}' = p_day then game.n(p.save #> '{dl,best}') else 0 end
         when 'week' then case when p.save #>> '{wk,id}' = p_day then game.n(p.save #> '{wk,best}') else 0 end end as v
     from game.players p where p.save is not null and (not coalesce(p_mine, false) or p.key = me or game.are_friends(me, p.key))
   ), o as (
-    select *, rank() over (order by case when p_kind = 'level' then eco else 0 end desc, v desc) as place from s where v > 0
+    select *, rank() over (order by case when p_kind = 'level' then eco else 0 end desc, case when p_kind = 'level' then star else 0 end desc, v desc) as place from s where v > 0 or (p_kind = 'level' and star > 0)
   )
-  select coalesce(jsonb_agg(jsonb_build_object('n', name, 'v', v, 'c', case when jsonb_typeof(car) = 'string' then left(car #>> '{}', 12) else '' end, 'x', xp, 'p', place, 'me', key = me) order by place, name), '[]') into r
+  select coalesce(jsonb_agg(jsonb_build_object('n', name, 'v', v, 'c', case when jsonb_typeof(car) = 'string' then left(car #>> '{}', 12) else '' end, 'x', xp, 's', star, 'p', place, 'me', key = me) order by place, name), '[]') into r
     from o where place <= 50 or key = me;
   return jsonb_build_object('ok', true, 'rows', r);
 end $$;

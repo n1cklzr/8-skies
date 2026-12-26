@@ -1,7 +1,7 @@
 /* PROGRESS: everything that is saved, plus the rules for prices, unlocks, missions, daily rewards and rivals. */
 'use strict';
 const el=id=>document.getElementById(id),$=el;
-const h=(tag,props={},...kids)=>{const e=document.createElement(tag);for(const k in props)k=='class'?e.className=props[k]:k=='style'?e.style.cssText=props[k]:k.startsWith('on')?e[k]=props[k]:props[k]!=null&&props[k]!==false&&e.setAttribute(k,props[k]===true?'':props[k]);e.append(...kids.flat().filter(x=>x!=null&&x!==false));return e};
+const h=(tag,props={},...kids)=>{const e=document.createElement(tag);for(const k in props)k=='class'?e.className=props[k]:k=='style'?e.style.cssText=props[k]:k.startsWith('on')?e[k]=props[k]:props[k]!=null&&props[k]!==false&&e.setAttribute(k,props[k]===true?'':props[k]);e.append(...kids.flat(3).filter(x=>x!=null&&x!==false));return e};
 const num=n=>Math.floor(n).toLocaleString('en');
 const coin=()=>h('i',{class:'coin','aria-hidden':'true'});
 const oneOf=a=>a[Math.floor(Math.random()*a.length)];
@@ -104,7 +104,7 @@ const MODES={
 
 /* ================= SAVED PROGRESS ================= */
 const newCfg=c=>({paint:c.paint,fin:'gloss',rim:c.rims,rimC:c.cfg?.rimC||'#c9ced5',cal:c.cfg?.cal||'#d8232a',wing:'stock',drop:0,tint:0,glow:'',stripe:c.cfg?.stripe||'none',stripeC:c.cfg?.stripeC||'#ffffff',pat:'none',patC:'#17191d',no:27,fire:'#ffd46b',up:{},has:{}});
-const Save={coins:0,best:0,pending:0,cur:'pip',own:{},gt:0,xp:null,eco:0,miss:[],dl:{last:'',n:0,done:'',day:'',best:0},riv:{},st:{},rec:{},tr:[],cams:{},wk:{id:'',best:0},ach:{},gear:{horn:'beep',smoke:'',trail:''},got:{},sea:{id:'',p:0,got:0},spin:{last:'',n:0},star:0,hol:'',pot:null,nick:'',mode:'endless',from:0,look:0,
+const Save={coins:0,best:0,pending:0,cur:'pip',own:{},gt:0,xp:null,eco:0,miss:[],dl:{last:'',n:0,done:'',day:'',best:0},riv:{},st:{},rec:{},tr:[],cams:{},wk:{id:'',best:0},ach:{},gear:{horn:'beep',smoke:'',trail:''},got:{},sea:{id:'',p:0,got:0},spin:{last:'',n:0},star:0,hol:'',pot:null,gf:'',nick:'',mode:'endless',from:0,look:0,
   set:{steer:'buttons',sens:1,sfx:.9,music:.7,gfx:'medium',cam:'far',radio:'road',unit:'km',shake:1,buzz:1,replay:1,holi:1}};
 const early=(best,cars,coins)=>Math.min(6000,Math.round(best/40+120*Math.max(0,cars-1)+Math.max(0,coins)/60));   /* driver level for people who played before levels existed */
 {let old={};try{old=JSON.parse(localStorage.getItem('skiesSave3')||'{}');for(const k of['coastSave','coastBest','coastMute','skiesSave2'])localStorage.removeItem(k)}catch{}   /* everybody started again from nothing with this version; saves from before it are thrown away */
