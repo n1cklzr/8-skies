@@ -156,7 +156,7 @@ const Room=(()=>{
       const name=h('input',{id:'nick',maxlength:14,autocomplete:'off',placeholder:'Your name',value:Save.nick,'aria-label':'Your name'}),codeIn=h('input',{id:'code',maxlength:4,autocomplete:'off',autocapitalize:'characters',spellcheck:'false',placeholder:'ABCD','aria-label':'Room code',value:typed,oninput:e=>{typed=e.target.value}});
       name.value=Save.nick;codeIn.value=typed;
       return [h('div',{class:'body room'},h('p',{class:'dim'},'Race your friends live, or drive around one huge island together. One of you makes a room and the others join with its code.'),
-        h('section',{},h('h3',{},'Your name'),plate('8',name)),
+        Account.name?null:h('section',{},h('h3',{},'Your name'),plate('8',name)),
         h('section',{},h('h3',{},'Join a friend'),h('form',{class:'pairin',onsubmit:e=>{e.preventDefault();Sound.tap();name.blur();codeIn.blur();if(named())Net.join(typed)}},plate('#',codeIn),h('button',{class:'cta',disabled:Net.busy},'Join'))),say),
         h('div',{class:'foot'},h('button',{class:'cta',disabled:Net.busy,onclick:press(()=>{if(named())Net.make()})},picto('friends'),'Make a room'))];
     }
@@ -198,6 +198,8 @@ const Room=(()=>{
   }
   function update(){if(U.view=='race'&&RUN.mode=='friends'){if(mode=='done')friendsResult();else if(mode=='play'&&Net.game.over)finish('late')}if(U.view=='open')Island.people()}
   /* a link with a code in it opens the room page with the code filled in */
-  const q=new URLSearchParams(location.search).get('room');if(q){typed=q.toUpperCase().replace(/[^A-Z]/g,'').slice(0,4);U.view='room';history.replaceState(null,'',location.pathname)}
-  return {page,play,lost,note,where,honk,judge,order,update,back:backToRoom};
+  const at=new URL(location.href);let q=at.searchParams.get('room');at.searchParams.delete('room');
+  /* a friend's code is still there after logging in */
+  try{q=q||sessionStorage.getItem('skiesRoom');sessionStorage.removeItem('skiesRoom')}catch{}if(q){typed=q.toUpperCase().replace(/[^A-Z]/g,'').slice(0,4);U.view='room';history.replaceState(null,'',at)}
+  return {page,play,lost,note,where,honk,judge,order,update,back:backToRoom,get typed(){return typed}};
 })();

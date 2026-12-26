@@ -147,7 +147,8 @@ function addCoins(n){Save.coins+=n;Save.pending+=n}
 function spend(n){if(Save.coins<n)return false;addCoins(-n);return true}
 let cloud=null,cloudBusy=false,Me={id:null,db:null};
 const SHARED=['cur','own','xp','miss','dl','riv','st','rec','nick','mode','eco'];
-const store=()=>{try{localStorage.setItem('skiesSave3',JSON.stringify(Save))}catch{}};
+let saveOff=false,onStore=()=>{};   /* saveOff: the page is about to open again with somebody else's progress */
+const store=()=>{if(saveOff)return;try{localStorage.setItem('skiesSave3',JSON.stringify(Save))}catch{}onStore()};
 function keep(touch){if(touch)Save.gt=Date.now();store();for(const e of document.querySelectorAll('.wallet'))e.textContent=num(Math.max(0,Save.coins));push()}
 async function push(){
   if(!cloud||cloudBusy)return;cloudBusy=true;
