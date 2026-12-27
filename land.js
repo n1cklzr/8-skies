@@ -4,6 +4,10 @@
 const Land=(()=>{
   const TAU=Math.PI*2,CELL=64,HASH=32,CH=32,{min,max,abs,floor,hypot,sqrt,round}=Math;
   let T=null,job=null,raw=null,base=0,M=null,pic=null,N=0,G=6,E=1920,H=null,SH=null,KD=null,TH=null,nearRoad=null,grainT=null;
+  /* walls the workshop left out: porches, posts, the steps of the temple. Like `solid` of a model: a box (middle, half sizes, height) or a round thing */
+  const MORE={clock:[[0,11.4,6,1.1,6]],diner:[[0,4.7,1.6,.9,3.2]],hotel:[['c',-3.3,11.9,.3,4],['c',3.3,11.9,.3,4]],grand:[['c',-3,11.5,.3,4],['c',3,11.5,.3,4]],chaletx:[-5.6,-1.9,2.2,5.5].map(x=>['c',x,7.4,.25,3]),minegate:[[0,-3.7,8.3,2.6,6],[0,-7.5,5.6,1.6,6]],stable:[['c',4.6,8.1,.7,1.2]],church:[['c',0,-7.2,2.9,6]],rock3:[['c',2,.3,2.6,3.2],['c',-1.9,-.3,2.4,3]],temple:[1,2,3,4,5].map(k=>[0,0,23-k*3.2,23-k*3.2,1.6+k*3.6])};
+  const wallsOf=i=>{const m=TH.model[TH.m[i]];return m.walls||=[...(m.solid||[]),...(MORE[M.models[TH.m[i]]]||[])]};
+  const roofs=new Map(),wide=[];
   const roads=[],by={},grid=new Map(),decks=new Map(),plates=[],keyOf=(a,b)=>(a+512)*4096+b+512,sm=(a,b,x)=>{const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t)};
 
   /* ================= UNPACKING ================= */
@@ -16,7 +20,7 @@ const Land=(()=>{
     }catch(e){raw=M=null;job=null}
     return !!M})();
   function unpack(){
-    roads.length=plates.length=0;grid.clear();decks.clear();solidC.clear();
+    roads.length=plates.length=0;grid.clear();decks.clear();roofs.clear();wide.length=0;solidC.clear();
     /* heights: each number tells how far it is from what its neighbours let expect */
     const h=part('height'),o=at('height');N=h.n;G=h.step;E=h.edge;H=new Float32Array(N*N);const Q=new Int32Array(N*N),L=N*N;for(let j=0,i=0;j<N;j++)for(let k=0;k<N;k++,i++){const d=raw[o+i]|raw[o+L+i]<<8,v=d&1?-(d+1)/2:d/2,p=j&&k?Q[i-1]+Q[i-N]-Q[i-N-1]:k?Q[i-1]:j?Q[i-N]:0;Q[i]=v+p;H[i]=Q[i]/h.k-h.lift}
     const s=part('shade'),so=at('shade');SH=new Uint8Array(s.n*s.n);for(let j=0,i=0;j<s.n;j++){let v=0;for(let k=0;k<s.n;k++,i++)SH[i]=v=v+raw[so+i]&255}
@@ -33,6 +37,23 @@ const Land=(()=>{
     TH={n,m,x:Float32Array.from(X,v=>v/17-E),z:Float32Array.from(Z,v=>v/17-E),y:Float32Array.from(Y,v=>v/100-40),yaw:Float32Array.from(W,v=>v/65536*TAU),k:Float32Array.from(K,v=>v/100),a:A,b:B,gone:new Uint8Array(n),at:new Int32Array(3601),model:M.models.map(k=>Props.head.models[k])};for(let i=0;i<3600;i++)TH.at[i+1]=TH.at[i]+cnt[i];
     /* what one can drive on: ramps, boxes, wooden bridges */
     for(let i=0;i<n;i++){const D=TH.model[m[i]].deck;if(D?.length)for(const d of D)deck(i,d)}
+    /* what one can fall on: the roofs of the buildings. And what is so long that it is felt far from its middle */
+    for(let i=0;i<n;i++){const D=TH.model[m[i]];if(D.soft||D.leaf||D.deck||/^(rock|spire|arch|balanced|plane|wheel|minehead|span|head|snowrock)/.test(M.models[m[i]]))continue;for(const s of wallsOf(i)){if(s[0]=='c'?s[3]<3:min(s[2],s[3])<2||s[4]<1.5)continue;const o=wall(i,s);if(o.R>34)wide.push(o);o.s=s;
+      for(let e=floor((o.x-o.R)/HASH);e<=floor((o.x+o.R)/HASH);e++)for(let f=floor((o.z-o.R)/HASH);f<=floor((o.z+o.R)/HASH);f++){const k=keyOf(e,f),l=roofs.get(k);l?l.push(o):roofs.set(k,[o])}}}
+  }
+  /* how high the roof of a building is over a spot of its floor, measured from the model itself the first time somebody lands there */
+  const tops=new Map();
+  function topsOf(o){
+    let t=tops.get(o.s);if(t)return t;const name=M.models[TH.m[o.i]],s=o.s,nu=max(2,Math.ceil(s[2]*2/1.2)),nv=max(2,Math.ceil(s[3]*2/1.2)),h=new Float32Array((nu+1)*(nv+1));t={nu,nv,h};tops.set(s,t);h.fill(s[4]);if(name=='temple'||s[4]>14.5)return t;h.fill(0);
+    const u=TH.model[TH.m[o.i]].u,S=Props.shape(name,0),P=S.pos.array,I=S.idx.array,du=s[2]*1.94/nu,dv=s[3]*1.94/nv,X=s[0]-s[2]*.97,Z=s[1]-s[3]*.97;
+    for(let q=0;q<I.length;q+=3){const a=I[q]*4,b=I[q+1]*4,c=I[q+2]*4,ax=P[a]/u,az=P[a+2]/u,bx=P[b]/u,bz=P[b+2]/u,cx=P[c]/u,cz=P[c+2]/u,d=(bz-cz)*(ax-cx)+(cx-bx)*(az-cz);if(abs(d)<1e-5)continue;
+      for(let j=max(0,Math.ceil((min(az,bz,cz)-Z)/dv));j<=min(nv,floor((max(az,bz,cz)-Z)/dv));j++)for(let i=max(0,Math.ceil((min(ax,bx,cx)-X)/du));i<=min(nu,floor((max(ax,bx,cx)-X)/du));i++){const x=X+i*du,z=Z+j*dv,e=((bz-cz)*(x-cx)+(cx-bx)*(z-cz))/d,f=((cz-az)*(x-cx)+(ax-cx)*(z-cz))/d;if(e<-1e-4||f<-1e-4||e+f>1.0001)continue;const y=(e*P[a+1]+f*P[b+1]+(1-e-f)*P[c+1])/u,k=j*(nu+1)+i;if(y>h[k])h[k]=y}}
+    /* a chimney or a spire is no roof, and a gap is filled */
+    for(let k=0;k<h.length;k++)h[k]=h[k]<s[4]*.4?s[4]*.7:min(h[k],s[4]+2.7);return t;
+  }
+  function roofY(o,x,z){
+    if(o.c)return o.y1;const k=TH.k[o.i],t=topsOf(o),dx=x-o.x,dz=z-o.z,u=clamp((dx*o.cs-dz*o.sn)/o.a*.515+.5,0,.9999)*t.nu,v=clamp((dx*o.sn+dz*o.cs)/o.b*.515+.5,0,.9999)*t.nv,i=floor(u),j=floor(v),a=u-i,b=v-j,q=j*(t.nu+1)+i,h=t.h;
+    return o.y0+k*((h[q]*(1-a)+h[q+1]*a)*(1-b)+(h[q+t.nu+1]*(1-a)+h[q+t.nu+2]*a)*b);
   }
   function deck(i,d){
     const x=TH.x[i],z=TH.z[i],k=TH.k[i],sn=Math.sin(TH.yaw[i]),cs=Math.cos(TH.yaw[i]),up=typeof d[0]=='string',o=up?{ramp:d[0],w:d[1]*k,p:d[2].map(q=>[q[0]*k,q[1]*k]),y:TH.y[i]}:{w:d[2]*k,l:d[3]*k,y:TH.y[i]+d[4]*k};o.i=i;o.sn=sn;o.cs=cs;const cx=up?0:d[0]*k,cz=up?0:d[1]*k;o.x=x+cx*cs+cz*sn;o.z=z-cx*sn+cz*cs;
@@ -63,6 +84,8 @@ const Land=(()=>{
     for(const q of l){const w=q.r.w/2,e=q.d-w;if(q.y>y+1.8)continue;if(e<(q.b?1:0)){if(!near||q.y>near.y)near=q}else if(p==null&&!q.b&&e<1.7&&res.y<q.y){const k=q.y+(g-q.y)*e/1.7;if(k>res.y){res.y=k;res.f=q}}}
     if(near&&(near.y>res.y-1||near.b)){res.y=near.y;res.f=near;res.dirt=near.r.kind=='dirt';res.road=!res.dirt;res.over=near.b?near.d-near.r.w/2:null}
     const D=decks.get(keyOf(floor(x/HASH),floor(z/HASH)));if(D)for(const o of D){if(TH.gone[o.i])continue;const h=deckY(o,x,z);if(h!=null&&h>res.y&&h<=y+1.35){res.y=h;res.road=true;res.ramp=!!o.ramp;res.deck=o}}
+    /* a roof under you: whoever is over the middle of a house can only have come from above */
+    if(y<1e8){const L=roofs.get(keyOf(floor(x/HASH),floor(z/HASH)));if(L)for(const o of L){if(y<o.y0+1.5||y+1.35<res.y)continue;const dx=x-o.x,dz=z-o.z,d=o.c?o.a-hypot(dx,dz):min(o.a-abs(dx*o.cs-dz*o.sn),o.b-abs(dx*o.sn+dz*o.cs));if(d<=0||o.y1>y+7)continue;const h=roofY(o,x,z);if(h>res.y&&(h<=y+1.35||d>.3&&y>o.y0+2.2&&h<=y+4)){res.y=h;res.road=true;res.ramp=false;res.over=null;res.deck=o}}}
     return res;
   }
   /* grass 0, sand 1, rock 2, snow 3, ice 4 */
@@ -233,18 +256,22 @@ const Land=(()=>{
 
   /* ---- walls ---- */
   const solidC=new Map();
+  function wall(q,s){const t=TH,k=t.k[q],sn=Math.sin(t.yaw[q]),cs=Math.cos(t.yaw[q]),m=t.model[t.m[q]],c=s[0]=='c',ox=(c?s[1]:s[0])*k,oz=(c?s[2]:s[1])*k;return {i:q,s,c,x:t.x[q]+ox*cs+oz*sn,z:t.z[q]-ox*sn+oz*cs,sn,cs,a:(c?s[3]:s[2])*k,b:c?0:s[3]*k,y0:t.y[q],y1:t.y[q]+s[4]*k,soft:m.soft||0,lid:!!m.deck,R:c?s[3]*k:hypot(s[2],s[3])*k}}
   function solids(a,b){
     const key=b*60+a;if(a<0||b<0||a>59||b>59)return [];let l=solidC.get(key);if(l)return l;l=[];const t=TH;
-    for(let q=t.at[key];q<t.at[key+1];q++){const m=t.model[t.m[q]],S=m.solid;if(!S?.length)continue;const k=t.k[q],sn=Math.sin(t.yaw[q]),cs=Math.cos(t.yaw[q]);for(const s of S){const c=s[0]=='c',ox=(c?s[1]:s[0])*k,oz=(c?s[2]:s[1])*k;l.push({i:q,c,x:t.x[q]+ox*cs+oz*sn,z:t.z[q]-ox*sn+oz*cs,sn,cs,a:(c?s[3]:s[2])*k,b:c?0:s[3]*k,y0:t.y[q],y1:t.y[q]+s[4]*k,soft:m.soft||0,lid:!!m.deck,R:c?s[3]*k:hypot(s[2],s[3])*k})}}
+    for(let q=t.at[key];q<t.at[key+1];q++)for(const s of wallsOf(q))l.push(wall(q,s));
     solidC.set(key,l);if(solidC.size>90)solidC.delete(solidC.keys().next().value);return l;
   }
-  /* pushes a round thing out of walls. hit(nx,nz) for every wall, gives(i,o) if it may be run over. skip: the ramp or box the car stands on. From there it gets onto the next one, even if that is a bit higher */
+  /* pushes a round thing out of walls. hit(nx,nz) for every wall, gives(i,o) if it may be run over. skip: the ramp or box the car stands on, or the walls of the house whose roof it is on. From there it gets onto the next one, even if that is a bit higher */
   function push(x,z,y,r,hit,gives,skip=-1){
     const R=36,a0=floor((x-R+E)/CELL),a1=floor((x+R+E)/CELL),b0=floor((z-R+E)/CELL),b1=floor((z+R+E)/CELL);
-    for(let b=b0;b<=b1;b++)for(let a=a0;a<=a1;a++)for(const o of solids(a,b)){const dx=x-o.x,dz=z-o.z;if(abs(dx)>o.R+r||abs(dz)>o.R+r||y>o.y1-(skip>=0&&o.lid?1.2:.45)||y<o.y0-4.5||TH.gone[o.i]||o.i==skip)continue;
-      if(o.c){const d=hypot(dx,dz),k=o.a+r;if(d>=k)continue;if(o.soft&&gives(o.i,o))continue;const l=d||1;x=o.x+dx/l*k;z=o.z+dz/l*k;hit(dx/l,dz/l);continue}
-      const u=dx*o.cs-dz*o.sn,v=dx*o.sn+dz*o.cs,ox=o.a+r-abs(u),oz=o.b+r-abs(v);if(ox<=0||oz<=0)continue;if(o.soft&&gives(o.i,o))continue;
-      const s=ox<oz?Math.sign(u)||1:0,t=ox<oz?0:Math.sign(v)||1,nx=s*o.cs+t*o.sn,nz=-s*o.sn+t*o.cs,p=ox<oz?ox:oz;x+=nx*p;z+=nz*p;hit(nx,nz)}
+    const feel1=o=>{const dx=x-o.x,dz=z-o.z;if(abs(dx)>o.R+r||abs(dz)>o.R+r||y>o.y1-(skip>=0&&o.lid?1.2:.45)||y<o.y0-4.5||TH.gone[o.i]||o.i===skip||o.s===skip?.s&&o.i==skip.i)return;
+      /* over the edge of a roof, or on it */
+      if(!o.c&&!o.lid&&y>o.y0+2.2&&o.a>=2&&o.b>=2&&o.y1<y+7&&y>roofY(o,x,z)-.45)return;
+      if(o.c){const d=hypot(dx,dz),k=o.a+r;if(d>=k)return;if(o.soft&&gives(o.i,o))return;const l=d||1;x=o.x+dx/l*k;z=o.z+dz/l*k;hit(dx/l,dz/l);return}
+      const u=dx*o.cs-dz*o.sn,v=dx*o.sn+dz*o.cs,ox=o.a+r-abs(u),oz=o.b+r-abs(v);if(ox<=0||oz<=0)return;if(o.soft&&gives(o.i,o))return;
+      const s=ox<oz?Math.sign(u)||1:0,t=ox<oz?0:Math.sign(v)||1,nx=s*o.cs+t*o.sn,nz=-s*o.sn+t*o.cs,p=ox<oz?ox:oz;x+=nx*p;z+=nz*p;hit(nx,nz)};
+    for(let b=b0;b<=b1;b++)for(let a=a0;a<=a1;a++)for(const o of solids(a,b))feel1(o);for(const o of wide)feel1(o);
     return [x,z];
   }
 

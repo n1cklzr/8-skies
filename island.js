@@ -185,8 +185,8 @@ if(k==6.){b=mix(b,patC*a.z,texture2D(patM,onCar(q,normalize(qn),patS)).r*patK);k
     let nx=me.x+me.vx*dt,nz=me.z+me.vz*dt;
     if(Party.here)[nx,nz]=Party.collide(nx,nz,dt);
     else{
-      /* houses, trees and rocks: the car is felt as two circles, one at the front and one at the back. The ramp under you is no wall */
-      for(const e of[1.25,-1.25]){const p=Land.push(nx+S1*e,nz+C1*e,me.y,1,touch,gives,me.deck?me.deck.i:-1);nx=p[0]-S1*e;nz=p[1]-C1*e}
+      /* houses, trees and rocks: the car is felt as three circles, so that no corner gets between them. The ramp under you is no wall */
+      for(const e of[1.25,0,-1.25]){const p=Land.push(nx+S1*e,nz+C1*e,me.y,1,touch,gives,me.deck?me.deck.s?me.deck:me.deck.i:-1);nx=p[0]-S1*e;nz=p[1]-C1*e}
       for(const p of pals.values()){if(!p.car)continue;const dx=nx-p.x,dz=nz-p.z,d=dx*dx+dz*dz;if(d<4.8&&abs(p.y-me.y)<2.5){const l=Math.sqrt(d)||1,k=2.2-l;nx+=dx/l*k;nz+=dz/l*k;hit([dx/l,dz/l],.5,true)}}
     }
     {const q=Traffic.meet(nx,nz,me,dt);if(q)[nx,nz]=q}
