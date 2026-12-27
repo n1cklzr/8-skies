@@ -7,7 +7,7 @@ const PAY={
   close:['Close pass',2],razor:['Razor pass',4],truck:['Truck squeeze',3],needle:['Split two cars',12],gap:['Through the gap',5],head:['Head-on pass',8],
   dodge:['Last second dodge',6],sling:['Slingshot',5],shoulder:['Shoulder pass',3],weave:['Weaver',6],triple:['Triple overtake',3],shred:['Traffic shredder',8],
   fast:['Flat out',4],line:['Perfect coin line',4],clean:['Clean kilometre',8],zone:['New world',10],cam:['Speed camera',0],wild:['Wild weather survived',18],draft:['Slipstream',1],wrong:['Wrong side of the road',1],
-  coin:['Coins picked up',1],cop:['Police car wrecked',10],block:['Roadblock beaten',14],spikes:['Spikes dodged',8],escape:['Escaped the police',0],check:['Checkpoint',8],goal:['Daily challenge',0],mission:['Missions',0],lesson:['First lesson',0]
+  coin:['Coins picked up',1],cop:['Police car wrecked',10],block:['Roadblock beaten',14],spikes:['Spikes dodged',8],escape:['Escaped the police',0],check:['Checkpoint',8],goal:['Daily challenge',0],mission:['Missions',0],lesson:['First lesson',0],round:['Full circles',0]
 };
 const PAINT=['#f2f0ea','#2e7fb8','#f0b429','#3b4048','#6fae9e','#d8794a','#a9b4bd','#8e2f3c','#4a6b8a','#e9e4d6'];
 const STREET=['pip','pip','dart','nami','nami','yoru','meister','meister','konsul','bison','arc','mesa','fjell'];
@@ -19,7 +19,7 @@ let idle=0,spare=0,cars=[],coins=[],things=[],sparks=[],keys={},shake=0,last=0,f
 const fresh=()=>({bite:0,z:0,z0:0,x:0,vx:0,push:0,v:0,steer:0,braking:false,score:0,lives:3,nos:.4,safe:0,time:0,burn:false,passes:0,skid:false,
   coins:0,hot:0,banked:0,chain:0,chainT:0,topMulti:1,log:{},stunts:0,draft:0,draftCar:null,draftPay:0,fast:0,wrong:0,weave:0,side:0,recent:[],hitKm:false,odo:0,
   nextCoins:0,nextPow:0,nextWx:0,nextOn:0,line:0,streak:0,streakT:0,world:null,worlds:new Set(),seen:{},pow:{magnet:0,shield:0,slow:0,double:0},flat:0,
-  heat:0,star:0,flee:0,bust:0,chill:12,hunt:0,cops:[],copT:0,nextBlock:0,heli:null,escapes:0,count:0,clock:0,nextCheck:0,checks:0,riv:null,goalDone:false,levels:[]});
+  heat:0,star:0,flee:0,bust:0,chill:12,hunt:0,cops:[],copT:0,nextBlock:0,heli:null,escapes:0,count:0,clock:0,nextCheck:0,checks:0,riv:null,goalDone:false,levels:[],rounds:0});
 const far=()=>G.z-G.z0, rules=()=>RUN.mode=='story'?Story.rules:MODES[RUN.mode], raceLike=()=>['rival','trial','friends','ghost'].includes(RUN.mode)||G.tale?.k=='race';
 const worldAt=z=>{const u=lapPos(z);let k=0;while(u>=START[k+1])k++;return ROUTE[k]};
 
@@ -102,6 +102,12 @@ function feed(t,c,big,bad,ic,place){
 const jolt=v=>{shake=calm||!Save.set.shake?0:max(shake,v)},buzz=ms=>{if(Save.set.buzz&&navigator.vibrate)try{navigator.vibrate(ms)}catch{}};
 /* while the police are after you, coins go into a pot that you only keep if you get away */
 function earn(k,c,points){const l=G.log[k]??={n:0,c:0};l.n++;l.c+=c;if(G.star)G.hot+=c;else G.coins+=c;G.score+=points??c*10}
+/* once round all eight skies in one run: a prize that grows with every circle, and one of your cars back */
+const roundPay=n=>round((500+250*(n-1))*min(1,rules().pay)/10)*10;
+function fullCircle(){
+  const n=++G.rounds,c=roundPay(n),back=rules().lives>1&&G.lives<rules().lives,top=n>(Save.st.rounds||0),l=G.log.round??={n:0,c:0};l.n++;l.c+=c;G.coins+=c;G.score+=c*10;G.nos=1;if(back)G.lives++;if(top)Save.st.rounds=n;bank();
+  const e=$('round'),d=h('div',{},h('b',{},n>1?`${n} full circles!`:'Full circle!'),h('p',{},'You drove through all 8 skies'),h('strong',{},'+'+num(c),coin()),h('small',{},(back?'One car back. ':'')+`Next circle: ${num(roundPay(n+1))}`));e.replaceChildren(d);setTimeout(()=>d.remove(),4200);Sound.cash();buzz(90);
+}
 function stunt(k,label,base){
   G.chain++;G.chainT=4.5*(perk('chain')||1);G.stunts++;Lesson.did(k);Story.did(k);
   const b=(base??PAY[k][1])*(k=='razor'&&perk('razor')||1),w=max(1,b*multi()*extra()*D.bonus),c=share(w);
@@ -301,6 +307,7 @@ function update(raw){
     if(k>=190){stunt('cam','Speed camera',round((k-130)/14));heatUp(.3)}else feed('Speed camera: too slow to count',0,0,0,'cam');
   }
   if(far()>30){const id=worldAt(G.z-140);if(G.world!==id){const first=G.world==null;G.world=id;G.worlds.add(id);reach('worlds',G.worlds.size);tally('w'+id);if(first)feed(WORLDS[id].name,0,1,0,'w'+id,1);else stunt('zone',WORLDS[id].name)}}
+  if(ROUTE.length==8&&['endless','twoway','relax'].includes(RUN.mode)&&far()>=LAP*(G.rounds+1))fullCircle();
   if(floor(far()/1000)>floor((z0-G.z0)/1000)){if(!G.hitKm)stunt('clean');G.hitKm=false}
   if((G.odo+=G.z-z0)>=100){G.odo-=100;tally('km',.1);if(wx.pay>.1&&!tun)tally('wet',.1);reach('runkm',floor(far()/100)/10);reach('runcoins',G.coins)}
   /* changing weather */
@@ -350,7 +357,7 @@ function crash(c){
 /* ================= THE END OF A RUN ================= */
 function bank(){const d=G.coins-G.banked;if(d>0){G.banked=G.coins;addCoins(d)}keep(1)}
 const metres=n=>(n=max(1,round(n)))+(n>1?' metres':' metre');
-function finish(why){
+function finish(why){$('round').replaceChildren();
   if(mode!='play')return;mode='over';letGo();if(G.pals)return finishFriends(why);
   if(RUN.ch!=null&&why=='won'){G.coins+=G.hot;G.hot=G.star=0}
   const s=floor(G.score),dist=far(),lost=G.star?G.hot:0,out=RUN.mode;G.hot=0;let title={wrecked:'Wrecked',busted:'Busted',time:'Time is up',won:'You win!',lost:`${RUN.foe?.name} wins`,quit:'Good drive'}[why],line=`${num(s)} points over ${(dist/1000).toFixed(1)} km, ${G.passes} ${G.passes==1?'vehicle':'vehicles'} overtaken.`,record=false,prize=0,then='',xp=dist/32+G.stunts*1.3;
@@ -394,7 +401,7 @@ function friendsResult(){
       G.prize?h('div',{class:'sum'},h('span',{},'Prize money'),h('b',{class:'num'},coin(),num(G.prize))):h('p',{class:'txt'},over?'':'Waiting for the others to finish.')),...[Bet.line(),Net.plan.at?Room.waiting():null].filter(Boolean),
     h('div',{class:'stack'},h('button',{class:'cta',id:'again',onclick:press(()=>Room.back())},picto('friends'),'Back to the room')));
 }
-const NOT_SHOWN={lesson:'check',coin:'coin',draft:'draft',check:'check_',mission:'mission',goal:'daily'};
+const NOT_SHOWN={round:'star',lesson:'check',coin:'coin',draft:'draft',check:'check_',mission:'mission',goal:'daily'};
 function results({title,line,lost,prize,got,why,then}){
   show('done');const fine=title=='Busted',item=(ic,t,n,v,cls)=>h('li',{class:cls||''},h('span',{},picto(ic),t),n?h('span',{},'×'+n):null,h('u'),h('b',{},v));
   const rows=Object.entries(G.log).filter(([,v])=>v.c).sort((a,b)=>b[1].c-a[1].c),top=rows.slice(0,prize?4:5).map(([k,v])=>item(NOT_SHOWN[k]||k,PAY[k][0],v.n,num(v.c))),rest=rows.slice(prize?4:5).reduce((n,[,v])=>n+v.c,0);
