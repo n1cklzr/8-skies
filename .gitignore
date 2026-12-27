@@ -2,3 +2,4 @@
 *.keystore
 *.apk
 *.idsig
+__pycache__/

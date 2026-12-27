@@ -24,8 +24,8 @@ def curve(pts):
 # ---------------------------------------------------------------- materials (names are shared with the game)
 LOOK=dict(black=('#14161a',.5,0,0),gloss=('#07080b',.08,0,1),glass=('#0b1118',.04,0,1),carbon=('#1c1e23',.35,0,.5),dark=('#0a0b0d',.8,0,0),well=('#060607',.95,0,0),mesh=('#0d0e11',.5,.3,0),steel=('#9aa1aa',.28,1,0),chrome=('#e2e6ea',.08,1,0),
  bezel=('#16191e',.25,.6,0),reflector=('#aeb6c0',.15,1,0),seat=('#7c3a28',.6,0,0),plate=('#f3f4f2',.4,0,0),accent=('#d8202a',.35,0,.6),tyre=('#141518',.8,0,0),wall=('#26282d',.6,0,0),rim=('#c6ccd4',.22,1,0),disc=('#8d9299',.35,.9,0),cal=('#d8202a',.35,0,.6),nut=('#3a3e45',.4,.7,0),redglass=('#5a0c0c',.08,0,1),number=('#ffffff',.5,0,0),
- cream=('#fff1dc',.35,0,.7),candy=('#ff7fb2',.3,0,.8),waffle=('#c98a45',.7,0,0))
-GLOW=dict(led=('#eef6ff',6),bulb=('#f2f7ff',5),tail=('#ff1c14',4),amber=('#ff8a1c',1.6))
+ white=('#f1f3f5',.35,0,.7),lit=('#131c26',.05,0,1),cream=('#fff1dc',.35,0,.7),candy=('#ff7fb2',.3,0,.8),waffle=('#c98a45',.7,0,0))
+GLOW=dict(led=('#eef6ff',6),bulb=('#f2f7ff',5),tail=('#ff1c14',4),amber=('#ff8a1c',1.6),sign=('#ffb13b',3))
 MATS={}
 def lin(h):h=h.lstrip('#');c=[int(h[i:i+2],16)/255 for i in(0,2,4)];return [(v/12.92 if v<=.04045 else ((v+.055)/1.055)**2.4) for v in c]
 def mat(n,col=None):
@@ -199,11 +199,12 @@ def normals(o,skin,keep=('paint',),limit=.03,soft=False):
             res[li]=n[:]
     me.shade_smooth();me.normals_split_custom_set(res)
 # ---------------------------------------------------------------- the ways of looking at a car
+FAR=[5]                                                       # from how far away the views look: more than half the length of the longest thing
 class View:
     """turns points of an outline into rays that hit the car from outside"""
     def __init__(s,kind,c=0):s.k,s.c=kind,c
-    def ray(s,p,far=5):
-        k=s.k
+    def ray(s,p,far=None):
+        k=s.k;far=far or FAR[0]
         if k=='x+':return V((far,p[0],p[1])),V((-1,0,0))
         if k=='x-':return V((-far,p[0],p[1])),V((1,0,0))
         if k=='y+':return V((p[0],far,p[1])),V((0,-1,0))
@@ -286,7 +287,7 @@ class Car:
     def hit(s,p,v,skin=None):return (skin or s.skin).ray(*v.ray(p))
     def cutter(s,P,v,a,b,m):
         n=len(P);A=[];B=[]
-        for p in P:o,d=v.ray(p);A.append(o+d*(5-a));B.append(o+d*(5-b))
+        for p in P:o,d=v.ray(p);A.append(o+d*(FAR[0]-a));B.append(o+d*(FAR[0]-b))
         return out(obj('cut',A+B,[tuple(range(n)),tuple(range(2*n-1,n-1,-1))]+[(i,(i+1)%n,(i+1)%n+n,i+n) for i in range(n)],m))
     def reach(s,v):return {'F':(.35,1.9),'B':(.35,1.9),'x':(.05,2),'y':(s.hL-1.3,s.hL+.6),'z':(.3,2.2)}[v.k[0]]
     def inset(s,d,m):
@@ -313,7 +314,7 @@ class Car:
             x+=step
         vv,_,f,*_=delaunay_2d_cdt([V((p[0],p[1])) for p in pts],E,[],1,1e-6);A=[];B=[]
         for p in vv:
-            o,d=v.ray(p);h=sk.ray(o,d);A.append((h[0]+d*depth) if h else o+d*(5-a));B.append((h[0]-d*.25) if h else o+d*(5-b))
+            o,d=v.ray(p);h=sk.ray(o,d);A.append((h[0]+d*depth) if h else o+d*(FAR[0]-a));B.append((h[0]-d*.25) if h else o+d*(FAR[0]-b))
         n=len(vv);cnt={}
         for q in f:
             for i in range(len(q)):e=(q[i],q[(i+1)%len(q)]);cnt[e]=1
@@ -447,7 +448,7 @@ class Car:
     def light(s,x,z,r,kind='proj',front=True,sink=.03,both=True,skin=None,tilt=0):
         """a single round or square light that faces straight ahead or back"""
         for sg in((1,-1) if both else(1,)):
-            h=(skin or s.skin).ray(V((sg*x,5 if front else -5,z)),V((0,-1 if front else 1,0)));d=(V((0,1 if front else -1,0))*(1-tilt)+h[1]*tilt).normalized();s._lens(h[0]-d*sink,d,r,kind,not front)
+            h=(skin or s.skin).ray(V((sg*x,FAR[0] if front else -FAR[0],z)),V((0,-1 if front else 1,0)));d=(V((0,1 if front else -1,0))*(1-tilt)+h[1]*tilt).normalized();s._lens(h[0]-d*sink,d,r,kind,not front)
     def _lens(s,c,dr,r,kind,rear):
         rot=dr.to_track_quat('X','Z').to_euler();a,b=('tail','redglass') if rear else('bulb','gloss')
         if kind=='proj':
@@ -512,7 +513,7 @@ class Car:
                 if k<z:rod([g[0]-V((sg*.03,0,.02)),V(((g[0].x+c.x)/2,y+.03,(k+z)/2)),V((c.x-sg*w*.25,y,z-.02))],[.018,.014,.013],arm,sides=8)
                 else:rod([g[0]-V((0,-.02,.02)),V((c.x,y+.012,(g[0].z+z-t/2)/2)),V((c.x,y,z-t*.3))],[.016,.011,.013],arm,sides=8)
     def plate(s,z,x=0,w=.36,h=.10,tilt=0):
-        p=s.skin.ray(V((x,-5,z)),V((0,1,0)))[0]
+        p=s.skin.ray(V((x,-FAR[0],z)),V((0,1,0)))[0]
         with part('one'):box(p+V((0,-.004,0)),(w+.02,.012,h+.016),'black',.003,(tilt,0,0),1);box(p+V((0,-.011,0)),(w,.008,h),'plate',.0,(tilt,0,0),1,name='plate')
         s.meta['plate']=[x,round(p.y-.015,4),z,w,h]
     def exhaust(s,pts,out_=.03,m='steel',single=False):
@@ -521,9 +522,9 @@ class Car:
         for x,z,r,*q in pts:
             rz=q[0] if q else r
             for sg in((1,-1) if x else(1,)):
-                h=s.skin.ray(V((sg*x,-5,z)),V((0,1,0)));y=(h[0].y if h else -s.hL)-out_;o=lathe([(-.16,r*.96),(0,r),(.006,r*.97),(.002,r*.86),(-.05,r*.83)],m,24,(0,0,0),(0,0,-pi/2),'pipe');o.scale=(1,1,rz/r);o.location=(sg*x,y,z);p=lathe([(-.05,r*.83),(-.05,0)],'well',20,(sg*x,y,z),(0,0,-pi/2),'pipe');p.scale=(1,1,rz/r)
+                h=s.skin.ray(V((sg*x,-FAR[0],z)),V((0,1,0)));y=(h[0].y if h else -s.hL)-out_;o=lathe([(-.16,r*.96),(0,r),(.006,r*.97),(.002,r*.86),(-.05,r*.83)],m,24,(0,0,0),(0,0,-pi/2),'pipe');o.scale=(1,1,rz/r);o.location=(sg*x,y,z);p=lathe([(-.05,r*.83),(-.05,0)],'well',20,(sg*x,y,z),(0,0,-pi/2),'pipe');p.scale=(1,1,rz/r)
     def badge(s,y,x=0,r=.032,m='chrome',v=None,z=None):
-        h=s.skin.ray(V((x,y,3)),V((0,0,-1))) if z is None else s.skin.ray(V((x,5 if y>0 else -5,z)),V((0,-1 if y>0 else 1,0)));lathe([(-.004,r),(.003,r),(.005,r*.8),(.002,r*.72),(.002,0)],m,8,h[0],h[1].to_track_quat('X','Z').to_euler(),'badge')
+        h=s.skin.ray(V((x,y,3)),V((0,0,-1))) if z is None else s.skin.ray(V((x,FAR[0] if y>0 else -FAR[0],z)),V((0,-1 if y>0 else 1,0)));lathe([(-.004,r),(.003,r),(.005,r*.8),(.002,r*.72),(.002,0)],m,8,h[0],h[1].to_track_quat('X','Z').to_euler(),'badge')
     def floor(s,z=None,w=.8):
         """closes the car underneath"""
         z=z or s.gc+.045;h=s.hL;slab([(-s.W/2*w,h-.45),(s.W/2*w,h-.45),(s.W/2*w,-h+.4),(-s.W/2*w,-h+.4)],'z',z,z+.02,'well',0)
@@ -550,7 +551,7 @@ class Car:
                     creased(sweep(rows,'carbon',True,name='skirt'))
                     if n>1:
                         y=y0+.02;slab([(y,zz),(y+.22,zz),(y+.02,zz+.06+.03*n),(y,zz+.06+.03*n)],'x',sg*(rows[0][1][0]*sg-.012),sg*(rows[0][1][0]*sg-.002),'carbon',0)
-                h0=s.skin.ray(V((0,-5,zz+.05)),V((0,1,0)));yb=h0[0].y if h0 else -s.hL
+                h0=s.skin.ray(V((0,-FAR[0],zz+.05)),V((0,1,0)));yb=h0[0].y if h0 else -s.hL
                 w=s.W*.33;k=3+n
                 for i in range(k):
                     x=-w+2*w*i/(k-1);slab([(yb+.25,zz-.02),(yb-.02-.02*n,zz-.01),(yb-.03-.02*n,zz+.05+.02*n),(yb+.1,zz+.10)],'x',x-.006,x+.006,'carbon',0)
@@ -645,7 +646,7 @@ class Car:
                 for p,n in zip(a2,b2):
                     key=(round(p.x*2000),round(p.y*2000),round(p.z*2000),round(n.x*30),round(n.y*30),round(n.z*30));i=d['k'].get(key)
                     if i is None:
-                        i=d['k'][key]=len(d['a']);d['p']+=[round(p.x,4),round(p.z,4),round(-p.y,4)];d['n']+=[round(n.x,3),round(n.z,3),round(-n.y,3)];d['a'].append(round(ao(p,n,key),2) if m not in('led','bulb','tail','amber','cover') else 1)
+                        i=d['k'][key]=len(d['a']);d['p']+=[round(p.x,4),round(p.z,4),round(-p.y,4)];d['n']+=[round(n.x,3),round(n.z,3),round(-n.y,3)];d['a'].append(round(ao(p,n,key),2) if m not in('led','bulb','tail','amber','sign','cover') else 1)
                     q.append(i)
                 if len(set(q))==3:d['i']+=q;count[p0]=count.get(p0,0)+(1 if p0=='one' else 2)
         for P in res.values():
@@ -662,7 +663,7 @@ class Car:
     # ---- pictures to judge it by
     def preview(s,path,views='fbsnr',w=640,n=14,kit=None):
         import rims
-        for sd in(1,-1):
+        for sd in(() if s.meta.get('own') else (1,-1)):
             for y,r,k in((s.FY,s.RF,'f'),(s.RY,s.RR,'r')):
                 with part('preview'):rims.wheel(s.meta.get('rim',2),r,s.tw,(sd*(s.wx[k]-s.tw/2),y,r),sd,s.meta.get('chunky',0))
         for o in bpy.data.objects:
