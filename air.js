@@ -16,7 +16,7 @@ const Air=(()=>{
 #if SHADOW>0
     uniform highp sampler2DShadow shadowT;uniform mat4 shadowM;uniform float shadowS;
 #endif
-    vec4 bakeAt(vec2 p){vec2 q=(p-bakeR.xy)*bakeR.z;return texture2D(bakeT,q)*step(0.,q.x)*step(q.x,1.)*step(0.,q.y)*step(q.y,1.);}
+    vec4 bakeAt(vec2 p){vec2 q=(p-bakeR.xy)*bakeR.z;vec4 t=texture2D(bakeT,q);t.rgb*=night;return mix(vec4(0.,0.,0.,1.),t,step(0.,q.x)*step(q.x,1.)*step(0.,q.y)*step(q.y,1.));}
     float sunny(vec3 w,vec3 n,float def){
 #if SHADOW>0
       vec3 s=(shadowM*vec4(w+n*.14,1.)).xyz;vec2 e=abs(s.xy-.5);float m=smoothstep(.5,.43,max(e.x,e.y));
@@ -26,7 +26,7 @@ const Air=(()=>{
     vec3 beam(vec3 w,vec3 b){if(night<.26)return vec3(0.);vec3 d=w-lampP;float l=length(d);float q=dot(d/l,lampD);return b*vec3(1.,.92,.72)*(night-.25)*pow(smoothstep(.8,.995,q),1.5)*(1.-smoothstep(8.,85.,l))*smoothstep(1.,7.,l)*1.3;}`;
   function open(three,shadow){
     T=three;const v=(x=0,y=0,z=0)=>({value:new T.Vector3(x,y,z)}),n=x=>({value:x});
-    Object.assign(U,{top:v(),mid:v(),low:v(),sunC:v(),sunD:v(.4,.5,.3),night:n(0),time:n(0),cloudy:n(ECO>2?0:1),eye:v(),far:n(1500),sun:v(),amb:v(),gnd:v(),lampP:v(0,-999,0),lampD:v(0,0,-1),bakeT:n(blank()),bakeR:{value:new T.Vector4(0,0,0,0)},shadowT:n(null),shadowM:{value:new T.Matrix4()},shadowS:n(.0006)});
+    Object.assign(U,{top:v(),mid:v(),low:v(),sunC:v(),sunD:v(.4,.5,.3),night:n(0),time:n(0),cloudy:n(ECO>2?0:1),eye:v(),far:n(1500),sun:v(),amb:v(),gnd:v(),lampP:v(0,-999,0),lampD:v(0,0,-1),bakeT:n(blank()),bakeR:{value:new T.Vector4(0,0,0,0)},shadowT:n(null),shadowM:{value:new T.Matrix4()},shadowS:n(.0006),cave:n(0)});
     Air.SHADOW=shadow?1:0;set1=false;mood.fill(0);
     dome=new T.Mesh(new T.SphereGeometry(1,24,12),new T.ShaderMaterial({uniforms:U,side:1,depthWrite:false,
       vertexShader:'varying vec3 d;void main(){d=position;vec4 p=projectionMatrix*mat4(mat3(viewMatrix))*vec4(position*100.,1.);gl_Position=p.xyww;}',
@@ -38,13 +38,13 @@ const Air=(()=>{
           gl_FragColor=vec4(c,1.);}`}));dome.frustumCulled=false;dome.renderOrder=50;      /* last of the solid things and as far away as possible: only the sky that can be seen is painted */
     return U;
   }
-  function blank(){const t=new T.DataTexture(new Uint8Array(4),1,1,T.RGBAFormat);t.needsUpdate=true;return t}
+  function blank(){const t=new T.DataTexture(new Uint8Array([0,0,0,255]),1,1,T.RGBAFormat);t.needsUpdate=true;return t}
   /* m: how much of each world there is where you are */
   function light(m,dt){
     const k=set1?1-Math.exp(-dt*1.1):1;set1=true;let t=0;for(let w=0;w<8;w++)t+=mood[w]+=(m[w]-mood[w])*k;const lerp=(a,b,q)=>a+(b-a)*q;
     const sum=f=>{const o=[0,0,0];for(let w=0;w<8;w++){const c=f(w),q=mood[w]/t/255;o[0]+=c[0]*q;o[1]+=c[1]*q;o[2]+=c[2]*q}return o},one=f=>{let o=0;for(let w=0;w<8;w++)o+=f(w)*mood[w]/t;return o};
     const tp=sum(w=>WORLDS[w].top),md=sum(w=>WORLDS[w].mid),lw=sum(w=>WORLDS[w].low),sc=sum(w=>WORLDS[w].sun),el=one(w=>SUNS[w][0]),pw=one(w=>SUNS[w][1]),nt=one(w=>WORLDS[w].night),set=(u,a,q=1)=>U[u].value.set(a[0]*q,a[1]*q,a[2]*q);
-    set('top',tp);set('mid',md);set('low',lw);set('sunC',sc);U.night.value=nt;const c=Math.sqrt(1-el*el*.8);U.sunD.value.set(-.55*c,el,-.83*c).normalize();
+    set('top',tp);set('mid',md);set('low',lw);set('sunC',sc);U.night.value=nt;const c=Math.sqrt(1-el*el*.8);U.sunD.value.set(-.55*c,el,.83*c).normalize();
     set('sun',[sc[0]*pw,sc[1]*pw*.97,sc[2]*pw*.9],.72);const a=lerp(.70,.78,nt);set('amb',[lerp(md[0],1,.5)*a,lerp(md[1],1,.47)*a,lerp(md[2],1,.5)*a]);set('gnd',[lerp(lw[0],.5,.5)*.5,lerp(lw[1],.5,.5)*.48,lerp(lw[2],.55,.5)*.52]);
   }
   return {U,SKY,FOG,LIGHT,SUNS,SHADOW:0,open,light,jump(){set1=false},get dome(){return dome},close(){dome?.geometry.dispose();dome=null}};

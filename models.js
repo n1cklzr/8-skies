@@ -36,9 +36,9 @@ const Models=(()=>{
     })());
   }
   /* one piece as plain numbers. Positions are in metres: x right, y up, z back */
-  function open(r){
+  function open(r,u=8000){
     const [,,n,m,at]=r,w=raw,p=new Float32Array(n*3),q=new Float32Array(n*3),a=new Float32Array(n),i=new Uint16Array(m);let c=base+at;
-    for(let k=0;k<3;k++){let l=0;for(let j=0;j<n;j++){const v=w[c+j]|w[c+n+j]<<8;l=(l+(v&1?-(v+1)/2:v/2))<<16>>16;p[j*3+k]=l/8000}c+=n*2}
+    for(let k=0;k<3;k++){let l=0;for(let j=0;j<n;j++){const v=w[c+j]|w[c+n+j]<<8;l=(l+(v&1?-(v+1)/2:v/2))<<16>>16;p[j*3+k]=l/u}c+=n*2}
     const X=new Int8Array(n),Y=new Int8Array(n);for(const s of[X,Y]){let l=0;for(let j=0;j<n;j++)s[j]=l=(l+w[c+j])<<24>>24;c+=n}
     for(let j=0;j<n;j++){let x=X[j]/127,y=Y[j]/127,z=1-Math.abs(x)-Math.abs(y);if(z<0){const t=x;x=(1-Math.abs(y))*(x<0?-1:1);y=(1-Math.abs(t))*(y<0?-1:1)}const l=Math.hypot(x,y,z)||1;q[j*3]=x/l;q[j*3+1]=y/l;q[j*3+2]=z/l;a[j]=w[c+j]/255}c+=n;
     let l=0;for(let j=0;j<m;j++){const v=w[c+j]|w[c+m+j]<<8;l=(l+(v&1?-(v+1)/2:v/2))<<16>>16;i[j]=l&65535}
@@ -46,7 +46,7 @@ const Models=(()=>{
   }
   function pieces(id,lev){
     const key=id+lev;let v=kept.get(key);if(v){kept.delete(key);kept.set(key,v);return v}
-    const src=id=='wheels'?head.wheels[lev]:head.cars[id].L[lev];v=src.map(r=>({part:r[0],mat:head.mats[r[1]],g:open(r)}));kept.set(key,v);
+    const src=id=='wheels'?head.wheels[lev]:head.cars[id].L[lev];v=src.map(r=>({part:r[0],mat:head.mats[r[1]],g:open(r,head.cars[id]?.meta.u)}));kept.set(key,v);
     if(kept.size>9)for(const k of kept.keys())if(!k.startsWith('wheels')){kept.delete(k);break}return v;
   }
   /* cuts a piece in two along a line: where f is positive, and the rest */
@@ -77,7 +77,7 @@ const Models=(()=>{
     const src=c.body||c.id,M=head.cars[src].meta,body=Bag(),wheels=Bag(),W=cfg.wing&&cfg.wing!='stock'?cfg.wing:M.wing||'none',air=Math.max(M.aero||0,cfg.up?.aer||0),parts=new Set(['body','one','wing_'+W,'aero'+air]),st=cfg.stripe||'none',hL=M.L/2;
     const two=(m,g)=>{if(m=='paint'&&cfg.seam)for(const q of doors(g,M.L)){body.add(m,q,same);body.add(m,q,mirror)}else{body.add(m,g,same);body.add(m,g,mirror)}};
     /* stripes are cut out of the paint itself, so they lie perfectly flat on every curve */
-    const lane=st=='twin'?[.055,.215]:st=='center'?[-1,.16]:null,door=[-(M.FY+M.RY)/2-.08,M.side?M.side+.13:M.H*(M.chunky?.47:.37),Math.min(.25,M.H*.185)],lid=[-(hL-(hL-(M.screen[1]*M.L-hL))*.32),.2];
+    const lane=st=='twin'?[.055,.215]:st=='center'?[-1,.16]:null,door=[-(M.FY+M.RY)/2-.08,M.side?M.side+.13:M.H*(M.chunky?.47:.37),Math.min(.25,M.H*.185)],lid=[M.screen?-(hL-(hL-(M.screen[1]*M.L-hL))*.32):0,.2];
     const disc=(g,x,y,r)=>both(g,...Array.from({length:20},(_,k)=>{const a=k/20*Math.PI*2,u=Math.cos(a),v=Math.sin(a);return (px,py,pz)=>r-(x(px,py,pz)*u+y(px,py,pz)*v)})),lift=g=>{for(let j=0;j<g.p.length;j++)g.p[j]+=g.n[j]*.0025;return g};
     for(const {part,mat,g} of pieces(src,lev)){
       if(!parts.has(part))continue;if(part=='one'){if(mat=='plate'){const [,,h,w,t]=[...M.plate];g.uv=(q,k)=>k[2]>.5?[q[0]/w+.5,(q[1]-M.plate[2])/t+.5]:[.02,.5]}body.add(mat,g,same);continue}
@@ -99,7 +99,7 @@ const Models=(()=>{
     if(c.cop){let top=.8;for(const k in body.set){const P=body.set[k].p;for(let j=0;j<P.length;j+=3)if(Math.abs(P[j])<.6&&Math.abs(P[j+2])<.4&&P[j+1]>top)top=P[j+1]}const cube=(m,x,y,z,w,h2,d)=>{const p=[],n=[],a=[],i=[];for(const [u,v,q] of[[0,1,2],[1,2,0],[2,0,1]])for(const s of[-1,1]){const k=p.length/3;for(const [e,f] of[[-1,-1],[1,-1],[1,1],[-1,1]]){const t=[0,0,0];t[u]=e;t[v]=f;t[q]=s;p.push(x+t[0]*w/2,y+t[1]*h2/2,z+t[2]*d/2);const o=[0,0,0];o[q]=s;n.push(...o);a.push(1)}s>0?i.push(k,k+1,k+2,k,k+2,k+3):i.push(k,k+2,k+1,k,k+3,k+2)}body.add(m,{p,n,a,i},same)};
       cube('black',0,top+.035,0,1.16,.07,.34);cube('tail',-.31,top+.135,0,.5,.13,.29);cube('blue',.31,top+.135,0,.5,.13,.29)}
     const K=cfg.rim??M.rim,chunky=M.chunky?1:0,want=new Set(['rim'+K,'tyre'+chunky,'hub']);
-    for(const {part,mat,g} of pieces('wheels',lev?1:0)){
+    if(!M.own)for(const {part,mat,g} of pieces('wheels',lev?1:0)){
       if(!want.has(part))continue;const tyre=part[0]=='t';
       for(const [z,R,x0] of[[-M.FY,M.RF,M.wx.f],[-M.RY,M.RR,M.wx.r]])for(const s of[1,-1]){const r=R*(chunky?.64:.775),X=x0-M.tw/2,kx=tyre?M.tw:r,k=tyre?R:r,off=tyre?0:M.tw/2-.004;
         wheels.add(mat,g,(x,y,q,at)=>at?[s*(X+off+x*kx),R+y*k,z+s*q*k]:[s*x,y,s*q])}
@@ -109,7 +109,7 @@ const Models=(()=>{
   /* traffic: triangles, each corner with its own brightness, up: how far lamps and thin lines are lifted out of the paint, seen from behind (0), from the front (180) or from the side (90) */
   function low(id,turn=0,cop=false){
     const twin=CAR[id];if(twin?.body)id=twin.body;cop=!!(cop||twin?.cop);const key=id+turn+(cop?'c':'');if(lows.has(key))return lows.get(key);if(!ready)return null;
-    const M=head.cars[id].meta,L=M.L,deep=turn==90?M.W:L,sun=[-.45/.984,.8/.984,.35/.984],spin=turn==180?p=>[-p[0],p[1],-p[2]]:turn==90?p=>[p[2],p[1],-p[0]]:p=>p,faces=[],on={tail:.12,led:.12,bulb:.14,plate:.1,amber:.11,redglass:.06,gloss:.05,chrome:.07,steel:.04,glass:.075,dark:.045,mesh:.035,black:.03,accent:.05},parts=['body','one','wing_'+(M.wing||'none')];
+    const M=head.cars[id].meta,L=M.L,deep=turn==90?M.W:L,sun=[-.45/.984,.8/.984,.35/.984],spin=turn==180?p=>[-p[0],p[1],-p[2]]:turn==90?p=>[p[2],p[1],-p[0]]:p=>p,faces=[],on={tail:.12,led:.12,bulb:.14,plate:.1,amber:.11,redglass:.06,gloss:.05,chrome:.07,steel:.04,glass:.075,dark:.045,mesh:.035,black:.03,accent:.05,white:.03,lit:.075,sign:.12},parts=['body','one','wing_'+(M.wing||'none')];
     for(const {part,mat,g:whole} of pieces(id,2)){
       if(!parts.includes(part))continue;for(const g of cop&&mat=='paint'?doors(whole,L):[whole])
       for(const s of part=='one'?[1]:[1,-1])for(let t=0;t<g.i.length;t+=3){
@@ -118,7 +118,7 @@ const Models=(()=>{
         faces.push({mat,a:l/2,k:n.map((q,e)=>(.62+.5*Math.max(0,q[0]*sun[0]+q[1]*sun[1]+q[2]*sun[2]))*(.62+.38*A[e])),v:v.map(p=>[p[0],p[1],deep/2-p[2]]),d:deep/2-m[2],up:on[mat]||0,mid:Math.abs(along)<L*.2});
       }
     }
-    faces.sort((p,q)=>p.d-q.d);const a=M.RY+L/2,b=M.FY+L/2,o={faces,wx:M.wx.r,xr:turn==180?M.wx.f:M.wx.r,xf:turn==180?M.wx.r:M.wx.f,L:deep,W:turn==90?L:M.W,H:M.H,tw:M.tw,turn,zr:turn==180?L-b:a,zf:turn==180?L-a:b,rr:turn==180?M.RF:M.RR,rf:turn==180?M.RR:M.RF};lows.set(key,o);kept.delete(id+2);return o;
+    faces.sort((p,q)=>p.d-q.d);const a=M.RY+L/2,b=M.FY+L/2,o={faces,wx:M.wx.r,xr:turn==180?M.wx.f:M.wx.r,xf:turn==180?M.wx.r:M.wx.f,L:deep,W:turn==90?L:M.W,H:M.H,tw:M.tw,turn,zr:turn==180?L-b:a,zf:turn==180?L-a:b,rr:turn==180?M.RF:M.RR,rf:turn==180?M.RR:M.RF,own:!!M.own};lows.set(key,o);kept.delete(id+2);return o;
   }
-  return {load,build,low,inflate,get ready(){return ready}};
+  return {load,build,low,inflate,unzip,get ready(){return ready}};
 })();

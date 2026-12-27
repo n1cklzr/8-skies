@@ -241,3 +241,30 @@ def trail(m):
             with m.at(x,.5,z,0,1,0,pi/2):m.cyl(0,-.22,0,.5,.44,'rubber',(12,8,5)[m.L],bottom=True) if 0 else m.lathe([(0,-.22),(.5,-.22),(.5,.22),(0,.22)],(12,8,5)[m.L],'rubber')
     for z in(-.7,.7):m.box(3.6,0,z,.16,1.1,.16,'steel')
     m.box(-6.05,.72,0,.08,.34,2.3,'red' if 0 else 'dark',bottom=True);m.solid.append((0,0,6.1,1.25,3.9))
+@model('loft',far=1100)
+def loft(m):
+    """a home made of containers: two side by side, one across on top with an end of glass, and a deck with plants on the roof"""
+    W,D=12.2,4.9;m.box(0,-1.5,.4,W+1.6,1.6,D+2.4,'concrete')
+    with m.at(0,.1,0):
+        body(m,W,D,2.7,f=[dict(k='shop',room=1,x=-3.6,y=.12,w=4.4,h=2.25,frame='dark',deep=.1),dict(k='door',x=0,y=0,w=1.25,h=2.25,col='accent',light=1,step=0),dict(k='shop',room=1,x=3.6,y=.12,w=4.4,h=2.25,frame='dark',deep=.1)],b=row(4,W,1,1.3,1.1),l=[dict(y=.8,w=1.8,h=1.3)],r=[dict(y=.8,w=1.8,h=1.3)],mt='rib')
+        m.box(0,2.7,0,W+.3,.18,D+.3,'dark','plank',bottom=True)
+        for e in(-1,1):
+            for z in(-D/2,D/2):m.box(e*(W/2-.05),0,z,.2,2.7,.2,'wall2',skip='tb')
+    with m.at(3.4,2.98,.95):
+        W2,D2=4.6,8.6;body(m,W2,D2,2.75,f=[dict(k='shop',room=1,x=0,y=.12,w=4.1,h=2.4,frame='dark',deep=.1)],b=[dict(y=.8,w=2.6,h=1.3,nx=3)],l=[dict(x=1.4,k='door',y=0,w=1.3,h=2.2,light=1,col='white',step=0),dict(x=-2.2,y=.9,w=1.8,h=1.2)],r=row(3,D2,.9,1.6,1.2),mt='ribr')
+        m.box(0,2.75,0,W2+.35,.2,D2+.35,'dark',bottom=True);m.box(0,2.62,D2/2+.1,W2,.12,.08,'neonb',bottom=True);m.quad((-W2/2,0,D2/2),(-W2/2,0,-D2/2),(W2/2,0,-D2/2),(W2/2,0,D2/2),'dark')
+        if m.L<2:
+            for i in range(3):
+                with m.at(-.9,3.0,-2.6+i*2.3,0,1,-.28):m.box(0,0,0,2.4,.06,1.5,'glassd',bottom=True)
+    for x in(1.35,5.45):m.box(x,0,4.95,.2,3.0,.2,'dark',skip='tb')
+    # the deck on the roof
+    y=2.98;rail(m,(-W/2,D/2+.05),(.9,D/2+.05),1,'dark',.3,y=y);rail(m,(-W/2,-D/2),(-W/2,D/2+.05),1,'dark',.3,y=y);rail(m,(.9,-D/2),(-W/2,-D/2),1,'dark',.3,y=y)
+    n=8 if m.L==0 else 4;m.cyl(-3.4,y,.1,.04,2.3,'white',5,cap=False)
+    for i in range(n):a,b=i/n*TAU,(i+1)/n*TAU;A,B=(-3.4+math.sin(a)*1.6,y+1.95,.1+math.cos(a)*1.6),(-3.4+math.sin(b)*1.6,y+1.95,.1+math.cos(b)*1.6);c='canvas' if i%2 else 'canvasw';m.tri(A,B,(-3.4,y+2.45,.1),c);m.tri(B,A,(-3.4,y+2.4,.1),c)
+    if m.L<2:
+        for x in(-4.6,-2.1):m.box(x,y+.22,.5,.65,.1,1.5,'canvasw',bottom=True);m.box(x,y+.3,-.35,.65,.5,.1,'canvasw',bottom=True)
+        for x,z in((-5.7,1.9),(-5.7,-1.9),(.3,1.9),(-1.2,-1.9)):m.cyl(x,y,z,.28,.5,'white',7,.34);leaves(m,x,y+.85,z,.5,12,'leaf',.32,1)
+        for i in range(12):m.box(-W/2+.3+i*.6,y+1.06,D/2+.05,.09,.13,.09,'warm',bottom=True)
+        for x in(-6.9,6.9):leaves(m,x,.45,2.2,.6,14,'leaf',.34,.8)
+    with m.at(-W/2-.75,0,D/2-.2):stairs(m,0,0,0,1.2,16,.186,.29,'steel')
+    m.solid.append((0,.0,W/2+.2,D/2+.2,3));m.solid.append((3.4,.95,2.4,4.4,6));m.glows.append((-3.6,2,D/2+1.8,2.4,'#ffd9a0',7));m.glows.append((3.4,3,6.6,2.8,'#ffd9a0',8))

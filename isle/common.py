@@ -136,17 +136,27 @@ def ramp(m):
         for x in(-2.4,0,2.4):m.box(x,0,z+.1,.25,y,.2,'steel');
         for i in range(3):m.poly([(-1.1,.0,0)]*3,'white') if 0 else None
     m.decks.append(['ramp',W/2,[list(p) for p in P]])
+mat('soilt','#ffffff',ROCK,1)
 @model('dirtramp',far=700)
 def dirtramp(m):
-    """a heap of earth to jump over. You come from -z, 2.8 metres up, eight wide"""
-    P=[(-9,-.2),(-6,.35),(-3,1.15),(0,2.05),(2.4,2.62),(4,2.8)];W=8
+    """a heap of earth with planks on it to jump over. You come from -z, 2.8 metres up, eight wide"""
+    P=[(-9,-.2),(-6,.35),(-3,1.15),(0,2.05),(2.4,2.62),(4,2.8)];W=8;f=lambda z:next(a[1]+(b[1]-a[1])*(z-a[0])/(b[0]-a[0]) for a,b in zip(P,P[1:]) if z<=b[0]+1e-6)
     for (z0,y0),(z1,y1) in zip(P,P[1:]):
-        m.quad((-W/2,y0,z0),(-W/2,y1,z1),(W/2,y1,z1),(W/2,y0,z0),'soilt')
         for e in(-1,1):m.poly([(e*W/2,y0,z0),(e*(W/2+y0*.9+1.5),-2.6,z0),(e*(W/2+y1*.9+1.5),-2.6,z1),(e*W/2,y1,z1)][::-e],'soilt',(norm((e*.7,.7,0)),)*4)
+    n=(18,9,5)[m.L];Z=[-9+13*i/n for i in range(n+1)]
+    for i,(a,b) in enumerate(zip(Z,Z[1:])):
+        c=.05 if m.L==0 else 0;last=i>=n-(2 if m.L==0 else 1)
+        if last:
+            k=8 if m.L<2 else 4
+            for j in range(k):u,v=-W/2+W*j/k,-W/2+W*(j+1)/k;m.quad((u,f(a),a),(u,f(b),b),(v,f(b),b),(v,f(a),a),('yellow','dark')[j%2])
+        else:m.quad((-W/2,f(a+c),a+c),(-W/2,f(b),b),(W/2,f(b),b),(W/2,f(a+c),a+c),('woodl','wood','woodl')[i%3])
+        if c:m.quad((-W/2,f(a),a),(-W/2,f(a+c),a+c),(W/2,f(a+c),a+c),(W/2,f(a),a),'dark')
     z,y=P[-1];m.quad((-W/2-4,-2.6,z+3),(W/2+4,-2.6,z+3),(W/2,y,z),(-W/2,y,z),'soilt');m.solid.append((0,1.7,4,2.3,2.2))
-    for e in(-1,1):m.tri(*[(e*W/2,y,z),(e*(W/2+4),-2.6,z),(e*(W/2+4),-2.6,z+3)][::-e],'soilt')
+    for e in(-1,1):
+        m.tri(*[(e*W/2,y,z),(e*(W/2+4),-2.6,z),(e*(W/2+4),-2.6,z+3)][::-e],'soilt')
+        # a flag on each side shows from far away that there is something to jump
+        x=e*(W/2+.55);m.box(x,y-1.6,z-.4,.14,6.2,.14,'steel');q=[(x,y+4.5,z-.4),(x,y+3.1,z-.4),(x+e*1.9,y+3.8,z-.4)];m.two(q[0],q[1],q[2],q[2],'signred') if 0 else (m.tri(*q,'yellow'),m.tri(*q[::-1],'yellow'))
     m.decks.append(['ramp',W/2,[list(p) for p in P]])
-mat('soilt','#ffffff',ROCK,1)
 @model('startg',far=1500)
 def startg(m):
     """a gate where a race begins. The road runs through along z, eighteen metres wide"""

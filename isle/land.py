@@ -90,7 +90,7 @@ def natural():
     d2=shore(X,Z);edge=(X>980)&(X<1512)&(Z>860)&(Z<1345)|(np.abs(X)<332)&(Z>370)&(Z<540);h=np.where(edge&(d2<8.5),np.minimum(h,-9+(d2>4)*4.),h);h=np.where(D<0,np.minimum(h,np.maximum(-26,D*.11-.25)),h);h=np.where(edge&(d2<0),-9,h);return h,D
 # ------------------------------------------------------------------ the roads
 def deck(x):x=np.abs(x);return 12.5+15.5*sm(470,60,x)
-RING=[(-560,1432),(-400,1440),(0,1440),(400,1440),(600,1425),(770,1320),(870,1130),(1000,935),(1220,790),(1380,610),(1450,360),(1476,60),(1490,-240),(1445,-530),(1330,-800),(1145,-1010),(900,-1122),(640,-1072),(450,-972),(330,-940),(100,-900),(-80,-872),(-330,-862),(-590,-890),(-830,-980),(-1050,-890),(-1210,-650),(-1320,-390),(-1370,-110),(-1410,140),(-1445,380),(-1400,640),(-1285,880),(-1115,1110),(-880,1300)]
+RING=[(-640,1421),(-540,1438),(-470,1440),(-235,1440),(0,1440),(235,1440),(470,1440),(530,1438),(630,1420),(770,1320),(870,1130),(1000,935),(1220,790),(1380,610),(1450,360),(1476,60),(1490,-240),(1445,-530),(1330,-800),(1145,-1010),(900,-1122),(640,-1072),(450,-972),(330,-940),(100,-900),(-80,-872),(-330,-862),(-590,-890),(-830,-980),(-1050,-890),(-1210,-650),(-1320,-390),(-1370,-110),(-1410,140),(-1445,380),(-1400,640),(-1285,880),(-1115,1110),(-880,1300)]
 R=lambda n,kind,w,P,a=None,b=None,closed=False,g=.11,ls=70,**k:dict(name=n,kind=kind,w=w,P=P,a=a,b=b,closed=closed,g=g,ls=ls,**k)
 STEP=120;LIM=360
 def plan():
@@ -152,11 +152,14 @@ def tame(y,g,step,pins,closed):
             m=max(1,int(16/step));f=np.hanning(2*m+3)[1:-1];f/=f.sum();e=np.r_[y[-m:],y,y[:m]] if closed else np.pad(y,m,mode='reflect',reflect_type='odd');y=np.convolve(e,f,'valid')
     return y
 def sample(H,x,z):return ndi.map_coordinates(H,[(np.asarray(z)+E)/G,(np.asarray(x)+E)/G],order=1,mode='nearest')
+def lay(name,P,closed,st):
+    """the middle line of a road. Metre 0 of the ring stays where it always was, whatever points it is drawn from: races, cameras and houses count from there"""
+    q=curve(P,closed,st);return np.roll(q,-int(np.argmin(np.hypot(q[:,0]+560,q[:,1]-1433.5))),axis=0) if name=='ring' else q
 def roads(H,D):
     L=plan();by={r['name']:r for r in L}
     for r in L:
         st=10. if r['kind'] in('street','runway') else 5.;Q=np.array(r['P'],float)
-        r['line']=curve(Q,r['closed'],st)
+        r['line']=lay(r['name'],Q,r['closed'],st)
     # ends lie exactly on the road they belong to
     order=[];left=[r['name'] for r in L]
     while left:
@@ -167,7 +170,7 @@ def roads(H,D):
             t=r[e]
             if not t:continue
             T=by[t]['line'];p=np.array(r['P'][k],float);A=T;B=np.roll(T,-1,0) if by[t]['closed'] else T[1:];A=A[:len(B)];u=np.clip(((p-A)*(B-A)).sum(1)/((B-A)**2).sum(1),0,1);q=A+(B-A)*u[:,None];j=np.argmin(np.hypot(*(q-p).T));r['P']=list(r['P']);r['P'][k]=tuple(q[j]);r['at_'+e]=(t,j+u[j])
-        r['line']=curve(r['P'],r['closed'],10. if r['kind'] in('street','runway') else 5.)
+        r['line']=lay(n,r['P'],r['closed'],10. if r['kind'] in('street','runway') else 5.)
     for n in order:
         r=by[n];P=r['line'];x,z=P.T;m=len(P);st=np.hypot(*(P[1]-P[0]));h=sample(H,x,z);d=sample(D,x,z);pins={};w=np.ones(m);r['step']=st;r['bridge']=np.zeros(m,int);r['tunnel']=np.zeros(m,int)
         if r['kind']=='street':r['y']=np.full(m,CY);continue
@@ -195,11 +198,15 @@ def roads(H,D):
             if pins[i][1]>=300:y[i]=pins[i][0]
         r['y']=y
         if n=='ring':
-            # level where other roads join
+            # level where other roads join, and never steep in between
+            lv={}
             for q in L:
                 for e in('a','b'):
                     if q.get('at_'+e) and q['at_'+e][0]=='ring':
                         j=q['at_'+e][1];k=np.abs((np.arange(m)-j+m/2)%m-m/2)*st;v=np.interp(j,np.arange(m),y);f=sm(60,14,k);y=y*(1-f)+v*f
+                        for i in np.where(k<15)[0]:lv[int(i)]=float(v)
+            hold={**{i:float(y[i]) for i in pins if pins[i][1]>=300},**lv};y=tame(y,.085,st,hold,True)
+            for i in hold:y[i]=hold[i]
             r['y']=y
     for r in L:
         P=r['line'];d=(np.roll(P,-1,0)-np.roll(P,1,0)) if r['closed'] else np.gradient(P,axis=0);r['t']=d/np.hypot(*d.T)[:,None];r['s']=np.arange(len(P))*r['step']

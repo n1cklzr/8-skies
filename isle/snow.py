@@ -158,3 +158,27 @@ def logs(m):
         with m.at(-1.05+c*.7+r*.35,.34+r*.6,0,0,1,pi/2):m.cyl(0,-2.2,0,.34,4.4,'barkl',(9,6,4)[m.L],top='woodl');
     for z in(-1.4,1.4):m.box(-1.6,0,z,.14,1.8,.14,'wood');m.box(1.6,0,z,.14,1.8,.14,'wood')
     m.solid.append((0,0,1.6,2.2,1.9))
+@model('chaletx',far=1300)
+def chaletx(m):
+    """the big chalet somebody could live in: a gable of glass, a balcony all along, a garage below"""
+    W,D=12.5,11;foot(m,W+.6,D+.6,'greystone');body(m,W,D,3.0,f=[dict(k='garage',x=-3.7,y=0,w=3.8,h=2.5,col='woodd'),dict(k='door',x=.1,y=0,w=1.5,h=2.35,light=1,leaves=2),dict(x=3.8,y=.7,w=3.2,h=1.6,nx=4)],b=row(3,W,.9,1.2,1.3),l=row(3,D,.9,1.1,1.3),r=row(3,D,.9,1.1,1.3),mt='greystone')
+    X,Z=W+.5,D+.4
+    with m.at(0,3.0,0):body(m,X,Z,3.1,f=[dict(k='shop',room=1,x=0,y=.1,w=6.3,h=3.0,frame='woodd',deep=.08)]+[dict(x=x,y=.8,w=1.3,h=1.5,shut=1,box='bloom') for x in(-4.8,4.8)],b=row(4,X,.7,1.1,1.4),l=row(4,Z,.7,1.1,1.4,shut=1),r=row(4,Z,.7,1.1,1.4,shut=1),mt='woodt')
+    balcony(m,0,3.05,Z/2,X,2.0,'wood','woodl',plants='bloom')
+    if m.L<2:
+        for x in(-5.6,-1.9,2.2,5.6):m.box(x,0,Z/2+1.8,.28,2.9,.28,'woodd',skip='tb')
+    h=4.5;top=lambda x:h*(1-abs(x)/(X/2))
+    with m.at(0,6.1,Z/2+.03):
+        m.poly([(-3.15,0,0),(3.15,0,0),(3.15,top(3.15)-.45,0),(0,h-.75,0),(-3.15,top(3.15)-.45,0)],'shop',None,0.)
+        if m.L==0:
+            for x in(-3.15,-1.6,0,1.6,3.15):m.box(x,0,.05,.12,top(x)-(.75 if x==0 else .5),.1,'woodd',skip='tb')
+            m.box(0,-.06,.05,6.5,.16,.12,'woodd',bottom=True)
+    snowroof(m,X,Z,6.1,h,1.35);chimney_(m,3.6,-2.2,8.2,2.6);chimney_(m,-3.9,1.2,8.0,2.2)
+    # a tub with hot water, wood for the fire, skis by the door
+    m.cyl(5.2,0,Z/2+4.4,1.25,.85,'woodl',(14,9,6)[m.L],cap=False);m.cyl(5.2,.60,Z/2+4.4,1.18,.08,'water',(14,9,6)[m.L])
+    if m.L==0:
+        for r in range(5):
+            for c in range(9-r%2):
+                with m.at(-W/2-.5,.16+r*.27,-2.6+c*.32+(r%2)*.16,0,1,0,pi/2):m.cyl(0,-.45,0,.15,.9,'barkl',6,top='woodl')
+        for i in range(4):m.box(1.35+.18*i,.05,Z/2+.18,.09,2.0,.05,('red','accent','yellow','white')[i])
+    m.solid.append((0,.2,X/2+.1,Z/2+.5,9));m.solid.append(('c',5.2,Z/2+4.4,1.3,1));m.glows.append((0,3,Z/2+2.6,3.4,'#ffc67a',11));m.glows.append((5.2,1.2,Z/2+4.4,1.8,'#9fe8ff',5))

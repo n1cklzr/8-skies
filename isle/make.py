@@ -70,6 +70,8 @@ def work(name):
     if f:pickle.dump((key,(out,info)),open(f,'wb'))
     return name,(out,info)
 HERE=os.path.dirname(os.path.abspath(__file__));CACHE=os.environ.get('PROPS_CACHE','')
+# trees and bushes: they may get simpler closer by than houses
+LEAFY=set('sage dryg tree1 tree2 tree3 blossom giant jtree olive bamboo bush palm palm2 bougain hedge banana fir1 fir2 fir3 fir4 cypress fern reeds deadtree joshua saguaro saguaro2 prickly flowers'.split())
 def main():
     import multiprocessing as mp
     want=sys.argv[1:];mats=[];body=[];at=0;out={};t0=time.time();tot=[0,0,0];signs=[];dst=os.environ.get('PROPS',os.path.join(HERE,'..','props.bin'));zz=lambda d:np.where(d<0,-2*d-1,2*d).astype(np.uint16)
@@ -99,6 +101,7 @@ def main():
             q.append(np.array([mats.index(x) for x in X],np.uint8));q+=[D[:,k].astype(np.uint8) for k in range(3)];d=zz(np.diff(I.astype(np.int32),prepend=0).astype(np.int16).astype(np.int32));q+=[(d&255).astype(np.uint8),(d>>8).astype(np.uint8)]
             b=np.concatenate(q).tobytes();body.append(b);L.append([n,len(I),at]);at+=len(b);tot[l]+=len(I)//3;cnt.append(len(I)//3)
         for k in('ao','ground'):M.pop(k,None)
+        if name in LEAFY:M['leaf']=1
         out[name]=dict(L=L,**M)
         if os.environ.get('LIST'):print(name.ljust(10),cnt)
     h=json.dumps(dict(mats=[[*MAT[x][0],MAT[x][1],MAT[x][2]] for x in mats],models=out,signs=[[t,dict(st),a] for t,st,a in signs]),separators=(',',':')).encode();raw=struct.pack('<I',len(h))+h+b''.join(body);open(dst,'wb').write(gzip.compress(raw,9,mtime=0));print('models',len(out),'triangles',tot,'signs',len(signs),'unpacked',len(raw),'packed',os.path.getsize(dst),'seconds',round(time.time()-t0,1))

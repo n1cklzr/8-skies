@@ -97,7 +97,7 @@ const Holiday=(()=>{
         else{const s=n%4?1:2.2;for(let q=0;q<3;q++){const X=x+(q-1)*s*1.3,Y=y+s*(4+q%2);S.cone(x,y,z,.03,.03,Y-y,3,'#e8e8ee',X-x);S.ball(X,Y,z,s,1.05,B[(n+q)%4],B[(n+q)%4],9)}}};
       /* in squares of 600 metres, so only what is near gets drawn */
       const cells=new Map(),keep=(x,...a)=>{const k=floor(x/600)+','+floor(a[1]/600);(cells.get(k)||cells.set(k,[]).get(k)).push([x,...a])};
-      let n=0;for(const r of w.roads){const step=r.street?26:44,off=r.street?8.4:10.6;for(let i=9+n%7;i<r.x.length-4;i+=step){const e=n%2?1:-1,x=r.x[i]-r.tz[i]*off*e,z=r.z[i]+r.tx[i]*off*e,y=w.floorAt(x,z).y;if(y>.3&&(!r.y||abs(y-r.y[i])<3))keep(x,y,z,n,Math.atan2(-r.tz[i]*.8+r.tx[i]*-e,-r.tx[i]*.8+r.tz[i]*e));n++}}
+      let n=0;for(const r of w.roads){if(r.kind=='runway')continue;const step=r.street?24:44,off=r.w/2+(r.street?1.9:3.1);for(let i=r.street?n%2?4:8:9+n%7;i<r.x.length-4;i+=step){const e=n%2?1:-1,x=r.x[i]-r.tz[i]*off*e,z=r.z[i]+r.tx[i]*off*e,y=w.floorAt(x,z).y;const q=Land.push(x,z,y+.6,1.4,()=>{},()=>true);if(y>.3&&abs(y-r.y[i])<3&&q[0]==x&&q[1]==z)keep(x,y,z,n,Math.atan2(-r.tz[i]*.8+r.tx[i]*-e,-r.tx[i]*.8+r.tz[i]*e));n++}}
       props=new T.Group();props.mat=w.surface();props.mat.side=2;for(const l of cells.values()){S.clear();for(const a of l)put(...a);props.add(new T.Mesh(S.done(),props.mat))}w.scene.add(props);
     }
     for(const m of props.children){const b=m.geometry.boundingSphere;m.visible=(b.center.x-cam.position.x)**2+(b.center.z-cam.position.z)**2<(b.radius+[900,800,600,450][ECO])**2}

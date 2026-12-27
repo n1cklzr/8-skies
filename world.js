@@ -640,17 +640,18 @@ const veil=c=>{
 };
 function drawCar(c){
   const {x,z,w,l}=c,far=z-cz>90,Z=z-.02,tun=ambience(z),tail=NITE>.4?'#ff4a3c':'#c3241d';g.globalAlpha=clear(z)*(CLEAR1?1:c.veil??1);
-  if(GPU.on)Track.car(Track.lorry(c).mesh,x,z,l,g.globalAlpha,[255,255,255],c.skew,c.hop);else lorryBody(c,far);
-  const ty=l>9?.7:.6,blink=c.blink>0||c.to!=c.lane&&c.to!=null;
+  const real=GPU.on&&Models.ready&&LORRY[c.t];
+  if(real)Track.car(Track.model(real.id,0,false,false,F/max(z-cz,1.2)<8).mesh,x,z,l,g.globalAlpha,hex(c.c),c.skew,c.hop);else if(GPU.on)Track.car(Track.lorry(c).mesh,x,z,l,g.globalAlpha,[255,255,255],c.skew,c.hop);else lorryBody(c,far);
+  const lx=real?real.tail[0]:w/2-.27,ty=real?real.tail[1]-.09:l>9?.7:.6,blink=c.blink>0||c.to!=c.lane&&c.to!=null;
   for(const s of[-1,1]){
-    const amber=blink&&s==(LANES[c.to]>c.x?1:-1)&&CLOCK*5%2<1,q=P(x+s*(w/2-.27),ty+.09,z);
-    rect(x,Z,s*(w/2-.27)-.2,s*(w/2-.27)+.2,ty,ty+.18+(amber?.12:0),amber?'#ffc02e':tail);
-    if(NITE>.4&&!far)glowAt(q,.85*q[2],'#ff4632',.6);if(!tun)reflect(P(x+s*(w/2-.27),0,z),q[2],'#ff4a34');
+    const amber=blink&&s==(LANES[c.to]>c.x?1:-1)&&CLOCK*5%2<1,q=P(x+s*lx,ty+.09,z);
+    if(!real||amber)rect(x,Z,s*lx-.2,s*lx+.2,ty,ty+.18+(amber?.12:0),amber?'#ffc02e':tail);
+    if(NITE>.4&&!far)glowAt(q,.85*q[2],'#ff4632',.6);if(!tun)reflect(P(x+s*lx,0,z),q[2],'#ff4a34');
   }
-  if(!far)rect(x,Z,-.27,.27,.42,.6,'#f7f4e8');g.globalAlpha=1;
+  if(!far&&!real)rect(x,Z,-.27,.27,.42,.6,'#f7f4e8');g.globalAlpha=1;
 }
 /* every other car: the same designs as the market, drawn with fewer panels */
-const LOWCOL={cream:'#fff1dc',candy:'#ff7fb2',waffle:'#c98a45',blue:'#2f7dff',rim:'#aab0b7',gloss:'#0d0f13',carbon:'#1c1e23',well:'#0a0b0d',redglass:'#5c0a0a',steel:'#9aa1aa',accent:'#d8202a',tyre:'#17181b',glass:'#22303f',black:'#111318',dark:'#1b1d22',trim:'#0f1116',tail:'#e0281e',red:'#c8201c',chrome:'#d3d8dd',mesh:'#15171b',slat:'#4a4f57',cross:'#4a4f57',slot:'#26292f',plate:'#f1f1ea',amber:'#e08a1e',seat:'#8a3b2a',head:'#fff6df',drl:'#ffffff'},shade=new Map();
+const LOWCOL={white:'#f1f3f5',lit:'#22303f',sign:'#ffb13b',cream:'#fff1dc',candy:'#ff7fb2',waffle:'#c98a45',blue:'#2f7dff',rim:'#aab0b7',gloss:'#0d0f13',carbon:'#1c1e23',well:'#0a0b0d',redglass:'#5c0a0a',steel:'#9aa1aa',accent:'#d8202a',tyre:'#17181b',glass:'#22303f',black:'#111318',dark:'#1b1d22',trim:'#0f1116',tail:'#e0281e',red:'#c8201c',chrome:'#d3d8dd',mesh:'#15171b',slat:'#4a4f57',cross:'#4a4f57',slot:'#26292f',plate:'#f1f1ea',amber:'#e08a1e',seat:'#8a3b2a',head:'#fff6df',drl:'#ffffff'},shade=new Map();
 function tint(col,k){const q=round(k*24),a=round(AMB*20),id=col+q+'/'+a;let v=shade.get(id);if(!v){if(shade.size>4000)shade.clear();shade.set(id,v=css(hex(col).map(n=>min(255,n*q/24*a/20))))}return v}
 function drawLow(c,id,col){
   if(CAR[id]?.cop&&!c.cop&&!c.me)c=Object.assign(Object.create(c),{cop:1});

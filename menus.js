@@ -68,7 +68,7 @@ function homePage(){
       h('button',{class:'route','aria-label':`${m.name}, ${WORLDS[w].name}. Change mode or place`,onclick:press(()=>go('modes'))},picto(m.icon),h('span',{},h('b',{},m.name),h('small',{},WORLDS[w].name,h('span',{},`, ${clockText(HOUR[w])}`))),h('em',{},'Change')),
       h('button',{id:'play',onclick:press(()=>start(Lesson.wanted()?{mode:'lesson'}:undefined))},h('span',{},h('b',{},'Drive'),best?h('small',{class:'num'},`Best ${best}`):null),h('i',{class:'chevs','aria-hidden':'true'},h('u'),h('u'),h('u')))),
     h('div',{class:'tiles'},
-      tile('globe','n','Island',Save.tr.length?`${Save.tr.length} of 50`:'Drive free',()=>Room.solo()),
+      tile('globe','n','Island',Save.st.stars?`${Save.st.stars} stars`:'Drive free',()=>Room.solo()),
       tile('book','b','Story',Story.done()>=TALES.length?`${Story.stars} stars`:`Chapter ${Story.done()+1}`,()=>go('story')),
       tile('rivals','r','Rivals',beaten?`${beaten} of ${RIVALS.length}`:'Race them',()=>go('rivals')),
       tile('friends','g','Friends',Net.on?`Room ${Net.code}`:Social.asks?`${Social.asks} request${Social.asks==1?'':'s'}`:Social.deals?'Car offer':Social.crewNews?'Crew news':Social.online?`${Social.online} online`:'Together',()=>go('room'),Net.on||Social.asks||Social.deals||Social.crewNews||Social.online)),
@@ -86,7 +86,7 @@ const rate=(n,t='rating')=>h('div',{class:'sign w rate'},h('b',{},String(n)),t);
 /* ---------- market ---------- */
 function bay(c,cfg,on,label,sub,click){return h('button',{class:'bay'+(on?' on':''),role:'option','aria-selected':String(on),onclick:press(click)},picture(c,cfg),h('b',{},label),h('small',{},sub))}
 /* cars that cannot be bought: what to call them in the market, and where to win them */
-const PRIZES_OF=c=>{const q=CHIEFS.find(k=>k.id==c.prize);if(q)return ['Chief\'s car',`Win it from ${q.name}`,()=>{U.law=1;go('rivals')}];const t=RIGS.find(k=>k.prize==c.id);if(t)return ['Boss truck',`Win it from ${t.name}`,()=>{U.law=2;go('rivals')}];if(c.prize=='story')return ['Story prize','Finish the story',()=>go('story')];if(c.prize=='week')return ['Weekly event',Goals.now().car==c?'Win it this week':'Comes back in the weekly event',()=>go('daily')];if(c.prize=='chest')return ['Secret','Find all 50 treasures',()=>go('home')];return ['Rival prize',`Win it from ${BOSS.name}`,()=>{U.law=0;go('rivals')}]};
+const PRIZES_OF=c=>{const q=CHIEFS.find(k=>k.id==c.prize);if(q)return ['Chief\'s car',`Win it from ${q.name}`,()=>{U.law=1;go('rivals')}];const t=RIGS.find(k=>k.prize==c.id);if(t)return ['Boss truck',`Win it from ${t.name}`,()=>{U.law=2;go('rivals')}];if(c.prize=='story')return ['Story prize','Finish the story',()=>go('story')];if(c.prize=='week')return ['Weekly event',Goals.now().car==c?'Win it this week':'Comes back in the weekly event',()=>go('daily')];if(c.prize=='chest')return ['Secret','Find all 50 treasures',()=>go('home')];if(c.prize=='stars')return ['Island prize','Collect 155 stars on the island',()=>go('home')];return ['Rival prize',`Win it from ${BOSS.name}`,()=>{U.law=0;go('rivals')}]};
 function market(c){
   const own=Save.own[c.id],mine=c.id==Save.cur,lock=carLocked(c),can=Save.coins>=c.price,s=statsOf(c,own),m=statsOf(myCar(),myCfg());
   const row=h('div',{class:'bays',role:'listbox','aria-label':'Cars'},CARS.map(k=>bay(k,Save.own[k.id]||newCfg(k),k.id==c.id,k.name,Save.own[k.id]?'Yours':k.prize?PRIZES_OF(k)[0]:carLocked(k)?[picto('lock'),`Level ${k.lvl}`]:[coin(),num(k.price)],()=>{U.look=k.id;paint()})));

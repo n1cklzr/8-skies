@@ -239,7 +239,7 @@ def door(m,w,h,q,o):
     if o.get('step',1):m.box(0,-.16,q+.25,w+.5,.17,.62,o.get('stepm','stone'),skip='b')
 def shopwin(m,w,h,q,o):
     """a shop: a lit room behind glass, with thin bars"""
-    m.quad((-w/2,0,.02),(w/2,0,.02),(w/2,h,.02),(-w/2,h,.02),'shop')
+    m.quad((-w/2,0,.02),(w/2,0,.02),(w/2,h,.02),(-w/2,h,.02),'shop',ao=0. if o.get('room') else None)       # room: somebody lives here, no shelves
     if m.L==0:
         frame(m,w,h,.08,.08,o.get('frame','dark'),.02);n=max(1,round(w/1.5))
         for i in range(1,n):m.box(-w/2+w*i/n,0,.05,.055,h,.06,o.get('frame','dark'),skip='tb')
@@ -348,14 +348,14 @@ def ac(m,x,y,z):
     """a cooling unit on a roof or wall"""
     m.box(x,y,z,.9,.62,.42,'white',bev=.03)
     if m.L==0:m.poly([(x-.13+math.sin(i/10*TAU)*.23,y+.31+math.cos(i/10*TAU)*.23,z+.215) for i in range(10,0,-1)],'dark');m.box(x+.31,y+.1,z+.215,.16,.42,.01,'grey',skip='b')
-def leaves(m,x,y,z,r,n,mt='leaf',size=.5,sq=1,inner=.55,mt2=None,seed=None,droop=0,up=-.35):
+def leaves(m,x,y,z,r,n,mt='leaf',size=.5,sq=1,inner=.55,mt2=None,seed=None,droop=0,up=-.35,core=True):
     """a crown of leaves: many small tufts on a ball, soft light as if it were one round thing. Darker inside"""
     R=random.Random(seed or m.r.randrange(1<<30))
     if m.L==2:
-        S=(7,5);rows=4;m.lathe([(math.sin(i/rows*pi)*r*.96,-math.cos(i/rows*pi)*r*sq*.96) for i in range(rows+1)],7,mt,x,y,z,ao=None if 0 else .9);return
+        rows=3;m.lathe([(math.sin(i/rows*pi)*r*1.03,-math.cos(i/rows*pi)*r*sq*(1.,1.5)[0<i<rows]) for i in range(rows+1)],6,mt,x,y,z,ao=.9);return
     k=(1,.45)[m.L];n=max(8,int(n*k));size*=(1,1.55)[m.L]
     S=8 if m.L==0 else 6;rows=5 if m.L==0 else 4
-    for i in range(rows):
+    for i in range(rows if core else 0):
         for j in range(S):
             q=[]
             for a,b in((i,j),(i,j+1),(i+1,j+1),(i+1,j)):t=a/rows*pi;f=b/S*TAU;q.append((math.sin(t)*math.sin(f),-math.cos(t),math.sin(t)*math.cos(f)))

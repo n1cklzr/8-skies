@@ -142,14 +142,14 @@ const Track=(()=>{
     const set=(c,k,paint,amb)=>{o.kind(min(255,round(k*127.5)),paint?1:0,amb?255:0);o.colour(paint?[255,255,255]:c)},both=(a,b,c,d)=>{o.quad(a,b,c,d);o.quad(a,d,c,b)};
     under(o,w,m.L);
     const grey=hex('#aab0b7'),tyre=hex('#141519');
-    if(turn==90)for(const [a,R] of[[m.zf,m.rf],[m.zr,m.rr]])for(const [k,cc] of[[1,0],[.66,1]]){cc?set(grey,.9,0,1):set(tyre,1);for(let i=1;i<13;i++){const p=t=>[a-w/2+cos(t/14*2*PI)*R*k,R+sin(t/14*2*PI)*R*k,-.01-cc*.015];o.v(...p(0));o.v(...p(i));o.v(...p(i+1))}}
+    if(m.own);else if(turn==90)for(const [a,R] of[[m.zf,m.rf],[m.zr,m.rr]])for(const [k,cc] of[[1,0],[.66,1]]){cc?set(grey,.9,0,1):set(tyre,1);for(let i=1;i<13;i++){const p=t=>[a-w/2+cos(t/14*2*PI)*R*k,R+sin(t/14*2*PI)*R*k,-.01-cc*.015];o.v(...p(0));o.v(...p(i));o.v(...p(i+1))}}
     else for(const [a,R,hw=w/2] of[[m.zf,m.rf,m.xf],[m.zr,m.rr,m.xr]]){
       set(hex('#121317'),1);for(const e of[-1,1])both([e*(hw-.02),0,a-R*.8],[e*(hw-m.tw),0,a-R*.8],[e*(hw-m.tw),R*1.5,a-R*.6],[e*(hw-.02),R*1.5,a-R*.6]);
       if(!far)for(const e of[-1,1])for(const [k,cc] of[[1,0],[.66,1]]){cc?set(grey,.9,0,1):set(tyre,1);for(let i=1;i<11;i++){const p=t=>[e*(hw-.01+cc*.015),R+sin(t/12*2*PI)*R*k,a+cos(t/12*2*PI)*R*k],b=e>0?[0,i,i+1]:[0,i+1,i];for(const q of b)o.v(...p(q))}}}
     const inks={};for(const f of m.faces){
       if(far&&f.a<(f.v.length<4?.0016:.02))continue;const v=f.v;
       if(v.length<4){                                     /* the Blender models: every corner has its own light */
-        const n=f.mat+(f.mid&&cop?1:0),[body,glow,c]=inks[n]??=[f.mat=='paint',f.mat=='tail'||f.mat=='led'||(f.mat=='bulb'&&night),f.mat=='paint'?cop?hex(f.mid?'#f4f6f8':'#20252e'):[255,255,255]:f.mat=='tail'?hex(night>1?'#ff4336':LOWCOL.tail):f.mat=='led'||f.mat=='bulb'?[255,255,255]:hex(LOWCOL[f.mat]||'#15171b')],coat=body&&!cop?1:0;
+        const n=f.mat+(f.mid&&cop?1:0),[body,glow,c]=inks[n]??=[f.mat=='paint',f.mat=='tail'||f.mat=='led'||f.mat=='sign'||((f.mat=='bulb'||f.mat=='lit')&&night),f.mat=='paint'?cop?hex(f.mid?'#f4f6f8':'#20252e'):[255,255,255]:f.mat=='tail'?hex(night>1?'#ff4336':LOWCOL.tail):f.mat=='led'||f.mat=='bulb'?[255,255,255]:f.mat=='lit'&&night?[255,223,160]:hex(LOWCOL[f.mat]||'#15171b')],coat=body&&!cop?1:0;
         o.colour(c);for(let e=0;e<3;e++){o.kind(glow?128:min(255,round((f.k[e]+(body?0:.1))*127.5)),coat,glow?0:255,round(f.up*1020));o.v(v[e][0],v[e][1],v[e][2])}continue}
       if(f.mat=='paint')cop?set(hex(f.mid?'#f4f6f8':'#20252e'),f.k,0,1):set(0,f.k,1,1);
       else if(f.mat=='tail')set(hex(night>1?'#ff4336':LOWCOL.tail),1);else if(f.mat=='drl'||f.mat=='head'&&night)set([255,255,255],1);else set(hex(LOWCOL[f.mat]||'#222222'),f.k+.15,0,1);
@@ -173,7 +173,7 @@ const Track=(()=>{
   let coming=[],coming1='',rest=0;
   function ahead(){
     if(!GPU.on||GPU.lost||!Models.ready)return false;const k=[NITE>.4?2:NITE>.3?1:0,ROAD.two,GPU.gen].join();
-    if(k!==coming1){coming1=k;coming=[];for(const m of new Set(STREET))for(const t of ROAD.two?[180,0]:[0])coming.push([m,t,false,false,false],[m,t,false,false,true])}
+    if(k!==coming1){coming1=k;coming=[];for(const l of Object.values(LORRY))coming.push([l.id,0,false,false,false],[l.id,0,false,false,true]);for(const m of new Set(STREET))for(const t of ROAD.two?[180,0]:[0])coming.push([m,t,false,false,false],[m,t,false,false,true])}
     const m=coming.pop();if(!m)return false;model(...m);return true;
   }
   return {lay,prepare,ahead,car,model,lorry,wipe,get pieces(){return pieces},get shapes(){return shapes}};

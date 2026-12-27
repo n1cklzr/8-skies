@@ -3,7 +3,8 @@ Every corner carries: place, (metres across, metres along), kind of ground, half
 import numpy as np,shapely
 from collections import defaultdict
 from land import *
-RING4,ROAD,STREET,LANE,DIRT,RUNWAY,PLAIN,SLABS,KERB,LOT,LAWN,ZEBRA,LINE,CONC,PROME,DECK,TUBE,PLANK,RINGT=range(19)
+RING4,ROAD,STREET,LANE,DIRT,RUNWAY,PLAIN,SLABS,KERB,LOT,LAWN,ZEBRA,LINE,CONC,PROME,DECK,TUBE,PLANK,RINGT,RINGB,ROADB,LANEB=range(22)
+OVER={RING4:RINGB,ROAD:ROADB,LANE:LANEB}  # on a bridge the edges do not crumble
 KIND=dict(ring=RING4,road=ROAD,street=STREET,lane=LANE,dirt=DIRT,runway=RUNWAY)
 TILE=240
 class Bag:
@@ -80,6 +81,12 @@ def build(H,L):
                 if l<.05 or any(ln[r['name']].distance(Point(mid))<.25 for r in near) and l>5:continue
                 ya,yb=Y(a),Y(b);p,q=a+n*1.7,b+n*1.7;B.quad((a[0],ya,a[1]),(b[0],yb,b[1]),(q[0],yb-.45,q[1]),(p[0],ya-.45,p[1]),(0,0),(0,l),(1.7,l),(1.7,0),PLAIN,0)
     # the roads between
+    def mouth(r,c,y):
+        for o in L:
+            if o['name']==r['name'] or not poly[o['name']].contains(Point(c)):continue
+            i=int(np.argmin(np.hypot(o['line'][:,0]-c[0],o['line'][:,1]-c[1])))
+            if abs(o['y'][i]-y)<2.5:return True
+        return False
     for r in L:
         T=ln[r['name']].length;n=len(r['line']);st=T/(n if r['closed'] else n-1);w=r['w']/2;kind=KIND[r['kind']];iv=sorted(cuts[r['name']]);f=lambda s,a:np.interp(s,np.arange(-1,n+2)*st,np.r_[a[-1:],a,a[:2]] if r['closed'] else np.r_[a[:1],a,a[-1:],a[-1:]][:n+3])
         run=[]
@@ -102,9 +109,9 @@ def build(H,L):
             v0=(a//120)*120
             for p,q in zip(row,row[1:]):
                 at=lambda k,o,d=0:(k[0]+k[3]*o,k[1]+d,k[2]+k[4]*o);br=p[6] and q[6];tu=p[7] or q[7];big=r['name']=='ring' and br and abs(p[0])<472 and p[2]>1300;va=(p[5]-v0)%960;vb=va+q[5]-p[5]
-                B.quad(at(p,-w),at(p,w),at(q,w),at(q,-w),(-w,va),(w,va),(w,vb),(-w,vb),RINGT if tu else kind,w)
+                B.quad(at(p,-w),at(p,w),at(q,w),at(q,-w),(-w,va),(w,va),(w,vb),(-w,vb),RINGT if tu else OVER.get(kind,kind) if br else kind,w)
                 if big:
-                    for e in(-1,1):Q=[at(p,e*w),at(p,e*8.35),at(q,e*8.35),at(q,e*w)];U=[(e*w,va),(e*8.35,va),(e*8.35,vb),(e*w,vb)];B.quad(*(Q if e>0 else Q[::-1]),*(U if e>0 else U[::-1]),kind,w)
+                    for e in(-1,1):Q=[at(p,e*w),at(p,e*8.35),at(q,e*8.35),at(q,e*w)];U=[(e*w,va),(e*8.35,va),(e*8.35,vb),(e*w,vb)];B.quad(*(Q if e>0 else Q[::-1]),*(U if e>0 else U[::-1]),CONC,w)
                 elif tu:
                     k=12;A=[(8.6,0)]+[(math.cos(i/k*math.pi)*8.6,1.6+math.sin(i/k*math.pi)*6.8) for i in range(k+1)]+[(-8.6,0)];l=0
                     for e in(-1,1):Q=[at(p,e*w),at(p,e*8.6),at(q,e*8.6),at(q,e*w)];U=[(0,va),(1.1,va),(1.1,vb),(0,vb)];B.quad(*(Q if e>0 else Q[::-1]),*(U if e>0 else U[::-1]),CONC,w)
@@ -113,6 +120,8 @@ def build(H,L):
                         a_=np.array(Q[1])-Q[0];b_=np.array(Q[2])-Q[0];g=np.dot(np.cross(a_,b_),N);B.quad(*(Q if g>0 else Q[::-1]),*(U if g>0 else U[::-1]),TUBE,w,N);l=l2
                 elif br:
                     for e in(-1,1):
+                        # no kerb across the mouth of a side road
+                        if any(mouth(r,(k[0]+k[3]*e*(w+.5)+(m[0]-k[0])*u,k[2]+k[4]*e*(w+.5)+(m[2]-k[2])*u),k[1]) for k,m in((p,q),) for u in(0,.5,1)):continue
                         Q=[at(p,e*w),at(p,e*(w+1)),at(q,e*(w+1)),at(q,e*w)];U=[(0,va),(1,va),(1,vb),(0,vb)];B.quad(*(Q if e>0 else Q[::-1]),*(U if e>0 else U[::-1]),CONC,w);Q=[at(p,e*(w+1)),at(p,e*(w+1),-1.5),at(q,e*(w+1),-1.5),at(q,e*(w+1))];U=[(0,va),(1.5,va),(1.5,vb),(0,vb)];B.quad(*(Q if e>0 else Q[::-1]),*(U if e>0 else U[::-1]),CONC,w,(p[3]*e,0,p[4]*e))
                     B.quad(at(p,w+1,-1.5),at(p,-w-1,-1.5),at(q,-w-1,-1.5),at(q,w+1,-1.5),(0,va),(9,va),(9,vb),(0,vb),CONC,w,(0,-1,0))
                 elif kind!=STREET:

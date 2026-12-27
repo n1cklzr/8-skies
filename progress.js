@@ -113,6 +113,9 @@ const WAS={pip:'#f2c230',dart:'#e4572e',nami:'#8fd3c8',yoru:'#5b4bb7',meister:'#
 /* everybody starts with a name the game made up; it can be changed in the settings and before playing with friends */
 const madeUp=()=>/^Racer\d{4}$/.test(Save.nick);
 function tidy(){
+  if(!Save.st||typeof Save.st!='object'||Array.isArray(Save.st))Save.st={};if(!Save.rec||typeof Save.rec!='object'||Array.isArray(Save.rec))Save.rec={};
+  /* the island was built anew: treasures, cameras and races lie in other places, so they begin again */
+  if(Save.st.isle!=2){Save.st.isle=2;Save.tr=[];Save.cams={};for(const k of Object.keys(Save.rec))if(/^dm?\d+$/.test(k))delete Save.rec[k]}
   if(!Array.isArray(Save.tr))Save.tr=[];Save.tr=[...new Set(Save.tr.filter(i=>Number.isInteger(i)&&i>=0&&i<50))];if(!Save.cams||typeof Save.cams!='object'||Array.isArray(Save.cams))Save.cams={};if(!Save.ach||typeof Save.ach!='object'||Array.isArray(Save.ach))Save.ach={};if(!Save.wk||typeof Save.wk!='object')Save.wk={id:'',best:0,got:0};
   const plain=(k,d)=>{if(!Save[k]||typeof Save[k]!='object'||Array.isArray(Save[k]))Save[k]={...d};else Save[k]={...d,...Save[k]}};plain('gear',{horn:'beep',smoke:'',trail:''});plain('got',{});plain('sea',{id:'',p:0,got:0});plain('spin',{last:'',n:0});Save.star=Math.max(0,Math.min(10,Save.star|0));
   if(typeof Save.hol!='string')Save.hol='';if(!Save.own.pip)Save.own.pip=newCfg(CAR.pip);

@@ -100,10 +100,12 @@ def fern(m):
 @model('bamboo',far=600)
 def bamboo(m):
     R=m.r
-    for i in range((11,8,5)[m.L]):
+    for i in range((9,6,5)[m.L]):
         a=i*2.4;d=.25+i*.09;x,z=math.sin(a)*d,math.cos(a)*d;h=6+R.random()*4;lx,lz=x*(1.8+R.random()),z*(1.8+R.random());m.tube([(x,-.3,z),(x+(lx-x)*.3,h*.55,z+(lz-z)*.3),(lx,h,lz)],[.09,.08,.03],'junglel',(5,4,3)[m.L])
-        if m.L<2:
-            for t in(.55,.7,.85,1.0):leaves(m,x+(lx-x)*t*t,h*t,z+(lz-z)*t*t,.55,7,'leafl',.55,.7)
+        if m.L==0:
+            for t in(.6,.8,1.0):leaves(m,x+(lx-x)*t*t,h*t,z+(lz-z)*t*t,.55,8,'leafl',.62,.7,core=False)
+        elif m.L==1:
+            for t in(.65,.95):leaves(m,x+(lx-x)*t*t,h*t,z+(lz-z)*t*t,.62,18,'leafl',.62,.7,core=False)
         else:m.ball(lx,h*.85,lz,.9,'leafl',5,3)
     m.solid.append(('c',0,0,1.1,7))
 @model('stilts',far=900)
@@ -148,3 +150,33 @@ def fallw(m):
         for i in range(k):
             x0,x1=-5+10*i/k,-5+10*(i+1)/k;w=lambda x,p:(x,p[1],p[2]+.35*math.sin(x*1.7+p[1]*.2));m.quad(w(x0,b),w(x1,b),w(x1,a),w(x0,a),'water')
     for i in range((11,8,5)[m.L]):x=-5.4+10.8*i/((11,8,5)[m.L]-1);m.ball(x,.2,3.6+.4*math.sin(i*2),1.0,'snow',6,4)
+@model('lodge',far=1300)
+def lodge(m):
+    """a lodge in a tree: a deck round the trunk, a big hut and a small one, lights on strings"""
+    Y=2.6;k=(18,12,8)[m.L];m.cyl(0,Y-.3,0,7.4,.3,'plank',k);m.lathe([(0,Y-.3),(7.4,Y-.3)][::-1],k,'woodd') if m.L==0 else None
+    for i in range(9):a=i/9*TAU+.2;m.cyl(math.sin(a)*6.6,-2.4,math.cos(a)*6.6,.17,Y+2.1,'barkl',(7,5,4)[m.L],cap=False)
+    # the tree in the middle
+    m.tube([(0,-.6,-2.2),(.1,2.6,-2.3),(-.1,8,-2.5),(.2,13.5,-2.2)],[1.7,1.25,1.0,.8],'bark',(10,7,5)[m.L])
+    for i in range(6):a=i/6*TAU+.3;m.tube([(math.sin(a)*2.9,-.5,-2.2+math.cos(a)*2.9),(math.sin(a)*1.5,.5,-2.2+math.cos(a)*1.5),(math.sin(a)*.9,2.0,-2.3+math.cos(a)*.9)],[.25,.42,.3],'bark',(6,4,3)[m.L])
+    for x,y,z,r,n in((0,14.6,-2.2,4.3,64),(3.6,13.2,-3.4,3.0,40),(-3.7,13.4,-1.4,3.2,42),(.6,12.8,1.2,2.6,34)):leaves(m,x,y,z,r,n,'leafd' if x<0 else 'leaf',1.25,.62)
+    def hut(x,z,yaw,y,W,D,R):
+        with m.at(x,y,z,yaw):
+            body(m,W,D,2.5,f=[dict(k='shop',room=1,x=W*.16,y=.15,w=W*.46,h=2.1,frame='woodd',deep=.08),dict(k='door',x=-W*.3,y=0,w=1.15,h=2.1,step=0)],l=row(2,D,.8,1,1.1),r=row(2,D,.8,1,1.1),b=row(2,W,.8,1,1.1),mt='woodl');m.lathe([(R,2.15),(R*.97,2.5),(R*.52,4.2),(R*.12,5.6),(0,5.75)],(18,11,7)[m.L],'thatch',squash=.88)
+            if m.L<2:m.lathe([(.2,4.9),(R,2.16)],(18,11,7)[m.L],'woodd',squash=.88)
+    hut(-3.1,1.0,.30,Y,5.6,4.8,4.7);hut(3.9,.4,-.42,Y+.75,4.4,4.2,3.9);m.cyl(3.9,Y,.4,3.2,.75,'plank',(14,9,6)[m.L])
+    # the railing with lanterns, open at the stairs
+    if m.L<2:
+        n=22
+        for i in range(n):
+            a,b=i/n*TAU,(i+1)/n*TAU
+            if min(abs((a+b)/2),TAU-(a+b)/2)<.26:continue
+            rail(m,(math.sin(a)*7.2,math.cos(a)*7.2),(math.sin(b)*7.2,math.cos(b)*7.2),1.0,'barkl',.34,y=Y)
+        for i in range(0,n,2):a=i/n*TAU+.15;m.box(math.sin(a)*7.2,Y+1.05,math.cos(a)*7.2,.2,.3,.2,'warm',bottom=True)
+        for e in(-1,1):
+            p=[(e*7.0*t,Y+4.6-3.2*t-math.sin(t*pi)*.9,-2.2+(7.2*.35+2.2)*t) for t in[j/8 for j in range(9)]]
+            for q in p[1:]:m.box(*q,.13,.17,.13,'warm',bottom=True)
+    stairs(m,0,-.05,7.2+Y/.19*.3,2.6,14,.19,.3,'plank')
+    if m.L<2:
+        for x,z in((-6.6,6.6),(5.9,7.4),(8.6,1.5),(-8.8,-1)):
+            for i in range(7):frond(m,x,.05,z,i*2.39996,1.9,.45,1.0,1.1,'jungle' if i%3 else 'junglel',4)
+    m.solid.append(('c',0,0,7.0,7));m.solid.append((0,9.2,1.4,2.1,2.4));m.glows.append((-2.2,4,5.6,3,'#ffc27a',9));m.glows.append((3.4,4,4.6,2.6,'#ffc27a',7));m.glows.append((0,1,8.6,2,'#ffd9a0',6))

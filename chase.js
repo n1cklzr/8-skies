@@ -6,7 +6,7 @@
    tells the others where (Net.ev), and every phone builds it for itself. Whose car it hurts is worked out on the phone of that car. */
 'use strict';
 const Chase=(()=>{
-  const AREA=[760,400],HEAD=5,EDGE=5,STUN=3,SEEN=320,PAY={bag:15,free:70,caught:50,all:35,win:90},SICK={free:110,caught:25,all:15,win:90},LENGTHS=[[120,'2 minutes'],[240,'4 minutes']];
+  const AREA=[570,300],HEAD=5,EDGE=5,STUN=3,SEEN=320,PAY={bag:15,free:70,caught:50,all:35,win:90},SICK={free:110,caught:25,all:15,win:90},LENGTHS=[[120,'2 minutes'],[240,'4 minutes']];
   /* all cars are the same here, so that it is about driving; the police are a little quicker */
   const SPEC={robber:{top:46,acc:17,brk:36,lat:13,boost:15,drain:.34},police:{top:49,acc:19,brk:36,lat:13,boost:15,drain:.34}},TINT={robber:'#ffcb05',police:'#4aa3ff'},GREEN='#6fe04a';
   /* INFECTION is the same game with other rules: no money, no police cars, one life each, and whoever is touched turns green */
@@ -16,13 +16,13 @@ const Chase=(()=>{
   const left=()=>Math.max(0,(Net.game.ends-now())/1000),radius=()=>{const g=Net.game;if(g.phase!='run')return g.phase=='over'?AREA[1]:AREA[0];const t=clamp((g.len*.5-left())/(g.len*.5-15),0,1);return AREA[0]+(AREA[1]-AREA[0])*t};
   const mix=(a,b,c)=>{let n=Math.imul(a|0,374761393)+Math.imul(b|0,668265263)+Math.imul(c|0,1274126177)|0;n=Math.imul(n^n>>>13,1274126177);return(n^n>>>16)>>>0};
   /* places in the middle of a block, nearest to the centre first */
-  let spots=null;const places=()=>spots||=Island.inside.roads.filter(r=>r.street).flatMap(r=>r.x.map((x,i)=>i%16==8?[x,r.z[i],r.tx[i],r.tz[i]]:0).filter(Boolean)).sort((a,b)=>Math.hypot(a[0],a[1])-Math.hypot(b[0],b[1])||a[0]-b[0]||a[1]-b[1]);
+  let spots=null;const places=()=>spots||=Island.inside.roads.filter(r=>r.street).flatMap(r=>r.x.map((x,i)=>i%12==6?[x,r.z[i],r.tx[i],r.tz[i]]:0).filter(Boolean)).sort((a,b)=>Math.hypot(a[0],a[1])-Math.hypot(b[0],b[1])||a[0]-b[0]||a[1]-b[1]);
   /* every phone works out by itself where the money lies: three bags at a time, never two in one place */
   const bagAt=s=>{const g=Net.game,l=places().filter(p=>Math.hypot(p[0],p[1])<AREA[1]-15).filter((p,i)=>i%3==s);return l[mix(g.seed,s,g.bags[s])%l.length]};
   function startAt(){
     const g=Net.game,l=places();if(!g.run.includes(Net.me)){const k=here().filter(p=>!g.run.includes(p.id)).findIndex(p=>p.id==Net.me);return l[Math.max(0,k)*5%l.length]}
-    const far=l.filter(p=>{const d=Math.hypot(p[0],p[1]);return d>330&&d<620}).map((p,i)=>[mix(g.seed,i,7),p]).sort((a,b)=>a[0]-b[0]).map(q=>q[1]),mine=[];
-    for(const p of far)if(mine.length<8&&mine.every(q=>dist(p[0],p[1],q[0],q[1])>110))mine.push(p);return mine[g.run.indexOf(Net.me)%mine.length];
+    const far=l.filter(p=>{const d=Math.hypot(p[0],p[1]);return d>200&&d<470}).map((p,i)=>[mix(g.seed,i,7),p]).sort((a,b)=>a[0]-b[0]).map(q=>q[1]),mine=[];
+    for(const p of far)if(mine.length<8&&mine.every(q=>dist(p[0],p[1],q[0],q[1])>90))mine.push(p);return mine[g.run.indexOf(Net.me)%mine.length];
   }
 
   /* ================= THE HOST ================= */
@@ -145,7 +145,7 @@ const Chase=(()=>{
     turn++;ready=t+COOL[cop?0:1];const m={k:'gad',g:k,i:++made,x,z,w:yaw};put1(Net.me,m);Net.ev(m);face();Sound.whoosh?.();buzz(25);return true;
   }
   /* the middle of the nearest street, and which way it runs */
-  function street(x,z,yaw){const a=Math.round(x/160)*160,b=Math.round(z/160)*160,[fx,fz]=ahead(yaw),ns=Math.abs(fz)>=Math.abs(fx);if(ns&&Math.abs(x-a)<14&&Math.abs(a)<=480)return [a,clamp(z,-478,478),fz>0?Math.PI:0];if(!ns&&Math.abs(z-b)<14&&Math.abs(b)<=480)return [clamp(x,-478,478),b,fx>0?-Math.PI/2:Math.PI/2];return [x,z,yaw]}
+  function street(x,z,yaw){const a=Math.round(x/120)*120,b=Math.round(z/120)*120,[fx,fz]=ahead(yaw),ns=Math.abs(fz)>=Math.abs(fx);if(ns&&Math.abs(x-a)<11&&Math.abs(a)<=360)return [a,clamp(z,-358,358),fz>0?Math.PI:0];if(!ns&&Math.abs(z-b)<11&&Math.abs(b)<=360)return [clamp(x,-358,358),b,fx>0?-Math.PI/2:Math.PI/2];return [x,z,yaw]}
   function heard(id,m){
     if(!on||!playing()||sick()||Net.game.phase!='run')return;const t=W().clock;
     if(m.k=='pop'){const o=things.get(m.o+':'+m.i);if(o)pop1(o,m.o+':'+m.i,id);return}

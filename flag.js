@@ -3,9 +3,9 @@
    First to three, or the better team after four minutes. The host's phone decides; the others tell it what happened to them (claim). */
 'use strict';
 const Flag=(()=>{
-  const AREA=640,NEAR=10,GOALS=3,LEN=240,HEAD=4,EDGE=5,SAFE=2.5,STUN=1.6,LOAD=.93,PAY={flag:45,tag:15,win:90,draw:40,play:15};
+  const AREA=540,NEAR=10,GOALS=3,LEN=240,HEAD=4,EDGE=5,SAFE=2.5,STUN=1.6,LOAD=.93,PAY={flag:45,tag:15,win:90,draw:40,play:15};
   /* all cars are the same here */
-  const SPEC={top:47,acc:18,brk:36,lat:13,boost:15,drain:.34},LAYS=[[[-400,0],[400,0]],[[0,-400],[0,400]],[[-400,-320],[400,320]],[[-320,400],[320,-400]]];
+  const SPEC={top:47,acc:18,brk:36,lat:13,boost:15,drain:.34},LAYS=[[[-300,0],[300,0]],[[0,-300],[0,300]],[[-300,-240],[300,240]],[[-240,300],[240,-300]]];
   const now=()=>performance.now(),zeros=()=>Array(8).fill(0),W=()=>Island.inside,name=id=>Net.who(id)?.name||'Somebody',here=()=>Net.list.filter(p=>p.can>3),playing=()=>Net.game.kind=='flag',dist=(a,b,c,d)=>Math.hypot(a-c,b-d);
   const left=()=>Math.max(0,(Net.game.ends-now())/1000),side=id=>Net.game.team[id],base=s=>LAYS[Net.game.lay][s],load=id=>Net.game.hold.indexOf(id);   /* load: whose flag somebody has, or -1 */
 

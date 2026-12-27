@@ -169,3 +169,40 @@ def tumble(m):
     for i in range((14,8,4)[m.L]):
         a,b=i*2.4,i*1.1;c=[(math.sin(a+t*TAU)*math.cos(b)*.5,.5+math.sin(t*TAU)*math.sin(b)*.5+math.cos(a+t*TAU)*.2,math.cos(a+t*TAU)*.5) for t in[j/7 for j in range(7)]];m.tube(c,.018,'woodl',3,True)
     m.solid.append(('c',0,0,.5,1))
+# ------------------------------------------------------------------ what grows between the cactuses, and somebody very large
+@model('sage',far=230)
+def sage(m):
+    """a low dry bush"""
+    for x,y,z,r in((0,.30,0,.55),(.6,.22,.28,.38),(-.5,.22,-.3,.36)):leaves(m,x,y,z,r,15,'leaft',.36,.66)
+@model('dryg',far=170,two=1)
+def dryg(m):
+    """dry grass: long blades that lean over"""
+    n=(16,9,5)[m.L];w=(.045,.07,.12)[m.L]
+    for i in range(n):
+        a=i*2.39996;d=.10+.22*((i*7)%5)/5;x,z=math.sin(a)*d,math.cos(a)*d;h=.55+.35*((i*3)%4)/4;l=.28+.25*((i*5)%3)/3;c,s=math.cos(a),math.sin(a);p=(x-c*w,-.05,z+s*w);q=(x+c*w,-.05,z-s*w);t=(x+s*l,h,z+c*l);m.tri(p,q,t,'leaft',((0,1,0),)*3,(.62,.62,1.))
+@model('pebble',far=200)
+def pebble(m):
+    """a few stones"""
+    for x,z,r,sq in((0,0,.42,.62),(.75,.3,.27,.7),(-.55,.55,.22,.6),(.3,-.65,.19,.7),(-.8,-.35,.15,.8)):
+        with m.at(x,-.05,z,x*7):m.lathe([(r*.95,0),(r,r*sq*.55),(r*.62,r*sq),(0,r*sq*1.08)],(7,5,4)[m.L],'rockt',flat=True,squash=.8)
+@model('dino',far=2200)
+def dino(m):
+    """fourteen metres of concrete by the road, with neon along its back"""
+    k=(14,9,6)[m.L];S=[(-10.5,1.1,.6,.14),(-8.6,1.7,.35,.34),(-6.2,2.6,.05,.72),(-3.8,3.8,-.05,1.25),(-1.6,4.5,0,1.75),(.6,4.6,0,1.85),(2.6,4.9,0,1.5),(4.1,6.0,0,1.02),(5.2,7.6,.02,.74),(6.0,9.3,.05,.62),(6.6,10.5,.08,.62)]
+    m.tube([(q[0],q[1],q[2]) for q in S],[q[3] for q in S],'wall',k);m.ball(6.6,10.5,.08,.62,'wall',k,6)
+    # head, mouth, eyes
+    m.tube([(6.3,10.7,.08),(7.2,10.95,.08),(8.2,10.75,.08),(8.75,10.6,.08)],[.6,.74,.52,.3],'wall',k);m.ball(8.75,10.6,.08,.3,'wall',k,5)
+    for e in(-1,1):m.ball(7.15,11.35,.08+e*.52,.22,'white',(8,6,4)[m.L],5);m.ball(7.27,11.40,.08+e*.62,.12,'black',(8,6,4)[m.L],4)
+    if m.L==0:
+        for e in(-1,1):m.tube([(8.6,10.42,.08+e*.27),(7.9,10.40,.08+e*.53),(7.2,10.52,.08+e*.72)],.035,'dark',4)
+    for x,y,r in((-1.9,3.7,.82),(2.5,3.9,.72)):
+        for e in(-1,1):m.tube([(x,y,e*1.0),(x+.1,1.9,e*1.28),(x,.15,e*1.25)],[r*1.05,r*.72,r*.8],'wall',(9,7,5)[m.L])
+    # the light along its back
+    n=(17,9,0)[m.L]
+    for i in range(n):
+        t=i/(n-1)*(len(S)-1.4);j=int(t);f=t-j;a,b=S[j],S[min(j+1,len(S)-1)];x,y,z,r=[a[q]+(b[q]-a[q])*f for q in range(4)];dx,dy=b[0]-a[0],b[1]-a[1];l=math.hypot(dx,dy);nx,ny=-dy/l,dx/l;h=.34+.55*math.sin(min(1,i/(n-1)*1.1)*pi);px,py=x+nx*r*.96,y+ny*r*.96;w=.34;ux,uy=dx/l*w,dy/l*w
+        for q in(1,-1):m.poly([(px-ux,py-uy,z+.05*q),(px+ux,py+uy,z+.05*q),(px+nx*h,py+ny*h,z+.05*q)][::q],'neonb')
+    m.box(0,-1.2,0,15,1.35,5.4,'concrete')
+    for zz,yw in((2.95,0),(-2.95,pi)):
+        with m.at(0,.0,zz,yw):m.box(0,.1,-.12,7.4,1.5,.24,'dark',bottom=True);m.sign(0,.18,.03,7.2,1.34,'REXY SAYS HI',fg='#eafff0',glow='#2fe07a',bg='#10161a',k=.82)
+    m.solid.append((0,0,7.4,2.7,1.3));m.solid.append((.3,0,3.4,1.9,6));m.glows.append((0,1.2,4.2,3,'#7dffb0',12));m.glows.append((-2,7,0,3,'#ff8ad0',10))

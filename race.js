@@ -11,7 +11,7 @@ const PAY={
 };
 const PAINT=['#f2f0ea','#2e7fb8','#f0b429','#3b4048','#6fae9e','#d8794a','#a9b4bd','#8e2f3c','#4a6b8a','#e9e4d6'];
 const STREET=['pip','pip','dart','nami','nami','yoru','meister','meister','konsul','bison','arc','mesa','fjell'];
-const KIND={car:[1.8,4.3],taxi:[1.8,4.4],van:[2,5],truck:[2.4,10],bus:[2.4,11]};
+const KIND={car:[1.8,4.3],taxi:[1.8,4.4],van:[2.04,5.5],truck:[2.45,9.4],bus:[2.5,11.2]};
 const CHECK=600, FINISH=2400, line=()=>RUN.dist||FINISH;                            /* metres between time-trial checkpoints, and the length of a race */
 
 let mode='idle',RUN={mode:'endless'},G=null,MINE=myCar(),FIT=myCfg(),D=driveOf(MINE,FIT);
@@ -527,7 +527,7 @@ const KeyHelp=(()=>{
   let on=matchMedia('(hover:hover) and (pointer:fine)').matches;const mark=v=>{on=v;document.body.classList.toggle('keys',v)};mark(on);
   addEventListener('pointerdown',e=>{if(on&&e.pointerType=='touch')mark(false)},true);
   addEventListener('keydown',e=>{if(!on&&/^(Arrow|Key[WASD]$|Space)/.test(e.code)&&(U.view=='race'||U.view=='open'))mark(true)},true);
-  const ROAD=[[['←','→'],'Steer'],[['↓'],'Brake'],[['Space'],'Nitro'],[['C'],'Camera'],[['Esc'],'Pause']],ISLE=[[['↑'],'Drive, on the island'],[['H'],'Horn, on the island']],DRIVE=[[['↑'],'Drive'],[['↓'],'Brake'],[['←','→'],'Steer'],[['Space'],'Nitro'],[['H'],'Horn'],[['C'],'Camera'],[['Esc'],'Map']],rows=l=>h('ul',{class:'keylist'},l.map(([k,t])=>h('li',{},...k.map(c=>h('kbd',{},c)),h('span',{},t))));
+  const ROAD=[[['←','→'],'Steer'],[['↓'],'Brake'],[['Space'],'Nitro'],[['C'],'Camera'],[['Esc'],'Pause']],ISLE=[[['↑'],'Drive, on the island'],[['H'],'Horn, on the island']],DRIVE=[[['↑'],'Drive'],[['↓'],'Brake'],[['←','→'],'Steer'],[['Space'],'Nitro'],[['H'],'Horn'],[['C'],'Camera'],[['R'],'Back to the road'],[['Esc'],'Map']],rows=l=>h('ul',{class:'keylist'},l.map(([k,t])=>h('li',{},...k.map(c=>h('kbd',{},c)),h('span',{},t))));
   return {get on(){return on},list:all=>rows([...ROAD,...(all?ISLE:[])]),isle:()=>rows(DRIVE)};
 })();
 const KEY={ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',ArrowDown:'brake',KeyS:'brake',Space:'nos',ArrowUp:'nos',KeyW:'nos'};

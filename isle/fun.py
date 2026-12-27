@@ -22,7 +22,7 @@ CAMS=[('ring',430,(180,250,320)),('ring',1650,(170,230,290)),('ring',2620,(180,2
 # kind, name, road, from, to, average speed or points for the stars
 ZONES=[('v','Bridge sprint','ring',60,860,(160,215,270)),('v','Desert straight','ring',2380,3120,(160,215,270)),('v','Tunnel run','ring',4700,5240,(150,200,250)),('v','Sea front','ring',7960,8560,(145,195,245)),('v','Promenade','bay',980,1620,(130,175,220)),('v','Jungle road','jungle',260,900,(125,165,205)),('v','Red walls','canyon',330,860,(130,170,210)),('v','Farm road','port',120,900,(135,180,225)),
  ('d','Serpentines','summit',60,620,(2000,6500,15000)),('d','City hill','alp',90,610,(1500,6000,14000)),('d','White village','village',50,640,(2000,7000,15500)),('d','Mud and roots','falls',30,430,(1500,4500,10500)),('d','Round the docks','dock4',110,780,(2000,8000,18000)),('d','Dust and sand','dust',520,1180,(2000,7500,17500)),('d','Bay bends','bay',2050,2700,(2000,7500,17500)),('d','Vineyards','vines',680,1200,(1500,6000,14000)),('d','Mesa slide','mesa',40,560,(1500,6000,14000))]
-HOMES=[('casa2','ring',8010,-1),('light','cape',300,1),('box3','dock4',470,1),('flatsB',None,0,0),('hangar','dishes',560,-1),('chalet2','lake',905,1),('stilts','jungle',640,-1),('saloon','canyon',905,1)]
+HOMES=[('casa2','ring',8010,-1),('light','cape',300,1),('loft','dock4',470,1),('flatsB',None,0,0),('hangar','dishes',560,-1),('chaletx','lake',905,1),('lodge','jungle',640,-1),('saloon','canyon',905,1)]
 def early(s):
     """before anything grows: ramps with a free way for the flight, houses for sale, a place to play in the port"""
     r=s.r;F=s.spots['fun']=dict(jumps=[],cams=[],zones=[],boards=[],chests=[],homes=[]);R=s.head['ramp']['deck'][0][2]
@@ -30,10 +30,10 @@ def early(s):
     s.free=[]
     for name,road,at,sg,model,goal in JUMPS:
         x,z,y,tx,tz,w=on(s,road,at);tx*=sg;tz*=sg;half=5.5 if model=='ramp' else 4.;foot=5.5 if model=='ramp' else 9.;cx,cz=x-tx*half,z-tz*half;fx,fz=cx-tx*foot,cz-tz*foot;q=on(s,road,at-sg*(half+foot));base=q[2]-.04
-        k=1. if model=='ramp' else 1.;s.put(model,cx,cz,math.atan2(tx,tz),k,y=base,a='#ffc21f',b='#ff3f7f' if model=='ramp' else None,test=False,keep=True)
+        k=1. if model=='ramp' else 1.;s.put(model,cx,cz,math.atan2(tx,tz),k,y=base,a='#ffc21f' if model=='ramp' else ('#b0935f','#8f7a50','#8f8a80','#8a7a66','#c46a3c','#7d6240','#d8ae74','#8f7a5a')[region(x,z)],b='#ff3f7f' if model=='ramp' else None,test=False,keep=True)
         far=goal[2]*1.25+45;way=LineString([(x-tx*70,z-tz*70),(x+tx*far,z+tz*far)]).buffer(6,cap_style='flat');hit=sorted({bigs[i][1] for i in tree.query(LineString([(x+tx*3,z+tz*3),(x+tx*far*.8,z+tz*far*.8)]).buffer(4.5,cap_style='flat'),predicate='intersects')})
         if hit:
-            cor=LineString([(x+tx*3,z+tz*3),(x+tx*far*.8,z+tz*far*.8)]).buffer(4.5,cap_style='flat');gone=[i for i in s.items if i[0].startswith(('casa','wind','shed','cabin','hut')) and cor.intersects(s.poly(i[0],i[1],i[3],i[4],i[5]))]
+            cor=LineString([(x+tx*3,z+tz*3),(x+tx*far*.8,z+tz*far*.8)]).buffer(4.5,cap_style='flat');gone=[i for i in s.items if i[0].startswith(('casa','wind','shed','cabin','hut','chalet','stilts','palm','tree','fir','rock','snowrock','olive','cypress','giant','jtree','bamboo','saguaro','joshua','deadtree','barn','hay','boulder','blossom')) and cor.intersects(s.poly(i[0],i[1],i[3],i[4],i[5]))]
             for i in gone:s.items.remove(i)
             if gone:print('   gave way:',[i[0] for i in gone])
         s.block(way);s.free.append(way);F['jumps'].append([name,round(x,1),round(y,1),round(z,1),round(math.atan2(tx,tz),3),*goal]);print('jump',name.ljust(16),'region',region(x,z),'on the way:',hit)
@@ -54,7 +54,7 @@ def early(s):
                 c=np.array(yard.exterior.coords)[:4];h=sample(s.H,c[:,0],c[:,1])
                 P=np.array([yard.exterior.interpolate(t).coords[0] for t in np.arange(0,yard.exterior.length,2.5)]+[(yard.centroid.x,yard.centroid.y)])   # no road may touch the yard anywhere
                 if s.edge(P[:,0],P[:,1]).min()<.8 or h.max()-h.min()>9 or h.min()<1.6:continue
-                y=float(np.clip(h.mean(),y0-1.2,y0+1.6));s.pads.append((yard.buffer(1),y-.1));s.block(yard);wall=dict(casa2='#fbf4e6',light='#ffffff',box3='#c8452f',hangar='#b9bfc4',chalet2='#b98552',stilts='#c4aa7c',saloon='#d2b48c')[m];s.put(m,px,pz,yaw,1,y=y,a=wall,b='#2f7fa8' if m!='light' else '#d8402f',test=False,keep=False);best=(px,pz,yaw,y);break
+                y=float(np.clip(h.mean(),y0-1.2,y0+1.6));s.pads.append((yard.buffer(1),y-.1));s.block(yard);wall=dict(casa2='#fbf4e6',light='#ffffff',loft='#3f8f86',hangar='#b9bfc4',chaletx='#c08c58',lodge='#c4aa7c',saloon='#e2bd6a')[m];s.put(m,px,pz,yaw,1,y=y,a=wall,b=dict(light='#d8402f',loft='#ff5fa8',chaletx='#2f7d5b',lodge='#2f8d7a',saloon='#a8321f').get(m,'#2f7fa8'),test=False,keep=False);best=(px,pz,yaw,y);break
         if not best:raise SystemExit('no room for home '+m)
         x,z,yaw,y=best;F['homes'].append([m,round(x,1),round(y,2),round(z,1),round(yaw,3),round(f[3],1),round(max(-f[0],f[1]),1)]);print('home',m,'region',region(x,z),[round(v) for v in best[:2]])
     # shelters by the road, where people wait for the bus or a taxi

@@ -178,11 +178,14 @@ const CARS=[
  twin('meister',{id:'patrol',cop:1,prize:'spike',name:'Patrol 30',kind:'Police car',spec:'3.2 litre straight six, 380 hp',bonus:.12,paint:'#20252e',cfg:{stripe:'none',rimC:'#c9ced5'},stats:{top:50,acc:54,han:58,brk:58,nos:48}});
  twin('halo',{id:'volt',cop:1,prize:'volt',name:'Volt Patrol',kind:'Electric police car',spec:'Three motors, 1,450 hp',bonus:.42,paint:'#20252e',cfg:{stripe:'none'},stats:{top:88,acc:98,han:82,brk:88,nos:92}});
  twin('fjell',{id:'swat',cop:1,prize:'iron',name:'Iron Patrol',kind:'Armoured police car',spec:'Two motors, 1,100 hp',bonus:.55,paint:'#20252e',cfg:{stripe:'none'},stats:{top:90,acc:100,han:80,brk:96,nos:98}});
+ twin('tempesta',{id:'sole',prize:'stars',name:'Tempesta Sole',kind:'Golden island car',spec:'6.5 litre V12, 1,020 hp, painted in real gold',bonus:.6,paint:'#ffb524',cfg:{fin:'chrome',stripe:'none',rimC:'#fff1b8',cal:'#14171c'},stats:{top:92,acc:90,han:88,brk:88,nos:86}});
  twin('nami',{id:'sakura',prize:'week',name:'Nami Sakura',kind:'Limited edition',spec:'1.6 litre turbo, 340 hp',bonus:.2,paint:'#ffb7cf',cfg:{stripe:'twin',stripeC:'#ffffff',rimC:'#fff4f8'},stats:{top:60,acc:72,han:70,brk:66,nos:62}});
  twin('bison',{id:'inferno',prize:'week',name:'Bison Inferno',kind:'Limited edition',spec:'6.8 litre V8, 760 hp',bonus:.22,paint:'#15171c',cfg:{stripe:'twin',stripeC:'#ff5a1f',rimC:'#ff5a1f'},stats:{top:70,acc:78,han:56,brk:62,nos:72}});
  twin('yoru',{id:'midnight',prize:'week',name:'Yoru Midnight',kind:'Limited edition',spec:'2.6 litre straight six, 620 hp',bonus:.22,paint:'#1b1440',cfg:{stripe:'side',stripeC:'#ff5fd2',rimC:'#c9a9ff'},stats:{top:66,acc:70,han:80,brk:68,nos:64}});
  twin('blitz',{id:'heritage',prize:'week',name:'Blitz Heritage',kind:'Limited edition',spec:'4.0 litre flat six, 600 hp',bonus:.25,paint:'#8fd0f0',cfg:{stripe:'number',stripeC:'#f2643d',rimC:'#f2643d'},stats:{top:72,acc:72,han:80,brk:78,nos:58}})}
 const CAR=Object.fromEntries(CARS.map(c=>[c.id,c]));
+/* what only drives in traffic. Their models are in cars.bin too. tail: where the lamps at the back are */
+const LORRY={bus:{id:'bus',W:2.5,L:11.2,H:3.25,tail:[1.02,1.45]},truck:{id:'truck',W:2.45,L:9.4,H:3.45,tail:[.95,.82]},van:{id:'boxvan',W:2.04,L:5.5,H:2.42,tail:[.885,1.5]}};
 
 /* ---------- Small maths helpers ---------- */
 const lim=(v,a,b)=>v<a?a:v>b?b:v;

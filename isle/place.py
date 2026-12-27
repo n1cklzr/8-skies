@@ -8,7 +8,7 @@ PI=math.pi
 def hexc(s):return int(s[1:],16)
 WALLS=dict(coast=['#fbf4e6','#f6e3c4','#f2cfa4','#eebf98','#f4d9c9','#e9ecdf','#f7efd8','#e8b48c','#dfe7e6','#f3dc9f'],city=['#b98a72','#a86f58','#c4a68c','#8f8a86','#b7b0a6','#7f6a62','#d0c0a8','#95715f','#a9a39c','#c98f6c'],glass=['#9aa3ad','#7f8a96','#b9bfc4','#6f7682','#a89f94','#8d97a8'],snow=['#c79a68','#b98552','#d7b184','#a9744a','#efe3cf','#e8d2ae'],west=['#c9a47c','#b5876a','#a9b4b8','#cfc0a4','#b98a6e','#d2b48c'],port=['#8fa3b0','#b55a45','#5f8290','#c9c2b2','#7c8f7a','#d0a15a'],jungle=['#b99a6c','#a88a5c','#c4aa7c'],rock=['#c8744a','#b9623e','#d58a5c'],grey=['#8a8880','#9a968c','#7c7b76'],box=['#c8452f','#2f6fa8','#2f8d6b','#e0a52a','#7d4a8d','#d9d5cc','#c96b2c','#3f7f8f'])
 ACC=dict(coast=['#2f7fa8','#3f9a8c','#2a6fb0','#c8502f','#4a8a4f','#d79a2a'],city=['#b8323a','#2f6f8f','#2f7d5b','#d9a441','#6b4a86','#e0702f'],snow=['#a83a2c','#2f7d5b','#2a5f9a','#8a3a5c'],west=['#7a3b2a','#2f5f6f','#8a6a2a'],port=['#f0b01f','#d8402f','#2f6fa8'],boat=['#d8402f','#2f7fb8','#f0b01f','#2f9a7a','#e9ecef'])
-LEAF=dict(coast=['#7d9a3e','#8aa648','#6f8f3c','#97a94e'],city=['#6f9a3c','#5f8f3a','#86a845'],jungle=['#4f8f35','#3f7f30','#64a03c','#79ad42'],bridge=['#7a9a44','#6d9140','#8ea64a'],lake=['#6a9138','#84a043','#a8a03c','#c48f34'],desert=['#a3a25c','#8f9a55'],cactus=['#6c9a54','#7ba65c','#5e8c4c','#88a862'],autumn=['#d98a2c','#c96a2a','#e0ad3a','#a8902f'])
+LEAF=dict(coast=['#7d9a3e','#8aa648','#6f8f3c','#97a94e'],city=['#6f9a3c','#5f8f3a','#86a845'],jungle=['#4f8f35','#3f7f30','#64a03c','#79ad42'],bridge=['#7a9a44','#6d9140','#8ea64a'],lake=['#6a9138','#84a043','#a8a03c','#c48f34'],desert=['#a3a25c','#8f9a55'],cactus=['#6c9a54','#7ba65c','#5e8c4c','#88a862'],sage=['#8f9468','#a39c66','#7f8a5e','#b0a46c'],straw=['#d9c07a','#c9a95f','#e0cc8c'],autumn=['#d98a2c','#c96a2a','#e0ad3a','#a8902f'])
 BLOOM=['#f4a6c0','#f7d6e2','#e86a8e','#f2c24a','#b98ad8','#e8508a']
 class Site:
     def __init__(s,H,D,L,head):
@@ -298,6 +298,7 @@ def desert(s):
     def at(road,v,sd,off,nm,k=1,turn=0,**o):
         x,z,yaw,vv,j=next(s.along(road,5,sd,off,v,v+5));d=s.foot(nm)[3]*k;return s.put(nm,x-math.sin(yaw)*d,z-math.cos(yaw)*d,yaw+turn,k,y=o.pop('y',None),pad=o.pop('pad',True),slope=9,a=o.pop('a',s.pick(W)),b=o.pop('b',s.pick(A)),road=o.pop('road',2),**o)
     at(E8,520,1,20,'motel',a='#f2cfa4',b='#e0508a');at(E8,486,1,5,'motelsign',pad=False);at(E8,560,-1,12,'fuel',a='#e9ecef',b='#d8402f');at(E8,596,-1,4,'fuelsign',pad=False);at(E8,640,-1,14,'diner',a='#e9ecef',b='#d8402f');at(E8,455,-1,16,'garagep',.7) if 0 else None
+    at(E8,704,-1,9,'dino',a='#86b562',b='#ff4fa0')
     for i,v in enumerate((690,712,734,756)):at(E8,v,1,18+i%2*6,'trailer',turn=.3-i*.2)
     at(E8,300,1,14,'wtank',1.2,pad=False);at(E8,930,-1,16,'wtank',1.2,pad=False)
     for v in(180,400,820,1010):at(E8,v,1 if v%400 else -1,9,f'poster{1+(v//10)%3}',1.0,pad=False)
@@ -409,6 +410,11 @@ def wild(s):
     c.append(s.scatter(['saguaro','saguaro','saguaro2','joshua','prickly'],2300,(560,-800,1600,760),112,7,(.8,1.4),lambda x,z:(d(x,z)*.8+M(x,z)[CANYON]*.32)*out(x,z),4,LEAF['cactus'],smax=.55))
     c.append(s.scatter(['prickly'],1000,(480,-1400,1600,760),113,4,(.7,1.5),lambda x,z:(d(x,z)*.6+M(x,z)[CANYON]*.62)*out(x,z),3,LEAF['cactus'],smax=.7))
     c.append(s.scatter(['tumble','rock1','deadtree'],1400,(480,-1400,1600,760),119,4,(.7,1.5),lambda x,z:(d(x,z)*.6+M(x,z)[CANYON]*.62)*out(x,z),3,wall=WALLS['rock'],smax=.7))
+    # low and dry between them, thick in some places and thin in others
+    q=lambda x,z:(d(x,z)+M(x,z)[CANYON]*.45)*out(x,z)*sm(-.15,.45,fbm(81,75,x,z,2))
+    c.append(s.scatter(['sage','sage','sage','deadtree'],6500,(400,-1400,1600,760),121,2.6,(.7,1.7),lambda x,z:q(x,z)*.85,2.4,LEAF['sage'],smax=.6,keep=False))
+    c.append(s.scatter(['dryg'],9000,(400,-1400,1600,760),122,1.2,(.8,1.7),lambda x,z:q(x,z)*.8,1.2,LEAF['straw'],smax=.6,keep=False))
+    c.append(s.scatter(['pebble'],2600,(400,-1400,1600,760),123,2.6,(.6,1.8),lambda x,z:(d(x,z)*.5+M(x,z)[CANYON]*.5)*out(x,z),2.2,wall=WALLS['rock'],smax=.8,keep=False))
     c.append(s.scatter(['rock2','rock3','rock4','rock2'],1500,(330,-1480,1560,-300),114,8,(.7,1.6),lambda x,z:M(x,z)[CANYON]*.75,6,wall=WALLS['rock'],smax=1.3))
     c.append(s.scatter(['rock1','rock2','rock4'],1500,(-1650,-1200,-300,1560),115,6,(.6,1.3),lambda x,z:(1-f(x,z))*.35,5,wall=WALLS['grey'],smax=1.3))
     c.append(s.scatter(['palm','palm2'],1500,(-1680,300,-500,1560),116,7,(.8,1.15),lambda x,z:sm(60,30,sample(s.D,x,z)),4,LEAF['coast'],hmin=1.3,shore=9))

@@ -31,6 +31,7 @@ def span(m):
         t=(ax-P)/(X0-P);return top+(dk(X0)+2-top)*t-10*math.sin(t*pi)*.8
     k=(64,30,14)[m.L];cx=[-X0+2*X0*i/k for i in range(k+1)];cx=sorted(set(cx+[-P,P]))
     for e in(-1,1):
+        for f in(-1,1):yy=dk(X0);m.box(f*(X0+5),yy-13,e*(W+3.2),17,14,4.6,'concrete');m.box(f*(X0+2.5),yy+1,e*(W+3.2),8,2.4,3.4,'concrete')      # what the cables hold on to
         z=e*(W+3.0);m.tube([(x,cable(x),z) for x in cx],(.42,.5,.7)[m.L],'redp',(6,4,3)[m.L]);h=(12,24,48)[m.L];x=-X0+h
         while x<X0:
             if abs(abs(x)-P)>4 and cable(x)-dk(x)>3:m.tube([(x,cable(x),z),(x,dk(x)-.4,z*.98)],(.10,.18,.3)[m.L],'steel' if m.L else 'redp',3)

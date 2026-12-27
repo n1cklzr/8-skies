@@ -29,6 +29,8 @@ if __name__=='__main__':
         cx,cz=X[:-1,:-1]+G/2,Z[:-1,:-1]+G/2;a=(cx-p[0])*tt[0]+(cz-p[1])*tt[1];b=np.abs(-(cx-p[0])*tt[1]+(cz-p[1])*tt[0]);q=np.where((np.abs(a)<7.6)&(b<11.5));holes+=[int(j*(N-1)+k) for j,k in zip(*q)];mouths.append((float(p[0]),float(y),float(p[1]),math.atan2(tt[0],tt[1])))
     s=place.everything(H,D,L,head)
     for x,y,z,yaw in mouths:s.put('portal',x,z,yaw,1,y=y,test=False)
+    # no scraps of land left over in the sea
+    lab,k=ndi.label(H>0);big=np.bincount(lab.ravel());H=np.where((lab>0)&(big[lab]<14),-1.2,H)
     say('placed',len(s.items));
     if os.environ.get('PAINT')=='0' and os.path.exists(out+'/isle.pkl'):C=pickle.load(open(out+'/isle.pkl','rb'))[4]
     else:C,wood=paint(H,D,L,s);Image.fromarray(C).save(out+'/isle.webp',quality=84,method=4);say('painted',os.path.getsize(out+'/isle.webp'))

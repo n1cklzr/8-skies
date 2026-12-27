@@ -32,7 +32,8 @@ const Props=(()=>{
     void main(){float s=floor(pos.w/32.+.001),k=pos.w-s*32.;vec3 p=pos.xyz*iP.w,w=turn(p,iQ)+iP.xyz;
       if(k==9.){float e=min(3.,p.y)*.016;w.xz+=vec2(sin(time*1.9+w.x*.31+w.z*.23+p.y*.5),cos(time*1.6+w.x*.27-w.z*.33))*e;}
       vC=col;vT=vec4(s==1.?open_(iC.x):s==2.?open_(iC.y):vec3(1.),fract(iP.x*.731+iP.z*.417));vQ=vec4(p,k);vO=nrm.xyz;vN=turn(nrm.xyz,iQ);vW=vec4(w,iP.y);gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}`;
-  const FRAG=()=>`precision highp float;varying vec4 vC,vT,vQ,vW;varying vec3 vN,vO;uniform sampler2D signT,grain;${Air.SKY}${Air.FOG}${Air.LIGHT}
+  const FRAG=()=>`precision highp float;varying vec4 vC,vT,vQ,vW;varying vec3 vN,vO;uniform sampler2D signT,grain;${Air.SKY}${Air.FOG}${Air.LIGHT}uniform sampler2D shadeT;uniform vec4 picR;
+    float shade(vec3 w,vec3 N,float up,float own){float h=texture2D(shadeT,(w.xz-picR.xy)*picR.z).r;return h*sunny(w,N,mix(mix(bakeAt(w.xz+N.xz*3.2).a,1.,smoothstep(3.,15.,up)),1.,own));}
     float bar(float x,float w,float e){return smoothstep(-e,e,x)*smoothstep(-e,e,w-x);}
     /* a joint between two boards or bricks: never thinner than a pixel, but fainter instead */
     float seam(float f,float w,float e){float d=min(f,1.-f),W=max(w,e);return (1.-smoothstep(W*.45,W*1.15,d))*min(1.,w/W);}
@@ -62,7 +63,7 @@ const Props=(()=>{
         vec3 day=mix(vec3(.10,.14,.18),vec3(.20,.25,.29),u.y);day=mix(day,vec3(.78,.76,.70),cur*.55);vec3 lit=warm(r2)*(.52+.42*u.y+.25*exp(-9.*dot(u-vec2(.5,.95),u-vec2(.5,.95))));lit*=1.-.34*cur*(1.-.6*u.y);
         vec3 L=mix(gnd,amb,.5+.5*N.y);vec3 R=reflect(-V,N);float f=.10+.62*pow(1.-max(0.,dot(V,N)),3.);o=mix(day*(L+sun*.35*max(0.,dot(N,sunD))),lit,on);o=mix(o,skyAt(vec3(R.x,abs(R.y)*.9+.05,R.z)),f*(1.-.6*on));o+=min(vec3(1.),sunC)*pow(max(0.,dot(R,sunD)),90.)*.5*(1.-night);gl_FragColor=vec4(fogged(o,w),1.);return;}
       if(k==11.){                                           /* a shop behind glass, bright at night: shelves, a warm room with lamps, or a cafe */
-        float id=floor(vC.r*255.+.5)+floor(vT.w*97.+.01),sort=h2(vec2(id,9.1));vec2 u=vC.gb;vec3 tan=normalize(vec3(N.z,0.,-N.x));float vn=max(.3,dot(V,N));vec2 par=vec2(dot(V,tan),V.y)/vn;vec2 z=p-par*vec2(1.,.5)*1.3;      /* the back wall lies a good metre behind the glass */
+        float id=floor(vC.r*255.+.5)+floor(vT.w*97.+.01),sort=ao<.1?.6:h2(vec2(id,9.1));vec2 u=vC.gb;vec3 tan=normalize(vec3(N.z,0.,-N.x));float vn=max(.3,dot(V,N));vec2 par=vec2(dot(V,tan),V.y)/vn;vec2 z=p-par*vec2(1.,.5)*1.3;      /* the back wall lies a good metre behind the glass */
         float fine=1.-smoothstep(.05,.16,px);vec3 back=warm(h2(vec2(id,2.3)))*vec3(1.,.95,.88),in_=back*(.50+.42*u.y);
         if(sort<.5){float sh=fract(z.y/.7),c=floor(z.x/.42),d=floor(z.y/.7),col=h2(vec2(c+id,d));vec3 goods=mix(vec3(.62,.5,.4),.5+.4*cos(6.283*(col+vec3(0.,.33,.67))+id*.7),.55);float item=step(.1,sh)*step(sh,.35+.45*h2(vec2(c,d+id)))*step(.16,fract(z.x/.42))*step(.22,col);in_=mix(in_,goods*back*(.6+.4*u.y),item*.75*fine);in_*=1.-.3*step(sh,.08)*fine;}
         else{float x=fract(z.x/1.5+.3)-.5,lamp=exp(-60.*(x*x+(u.y-.78)*(u.y-.78)*2.2));in_+=back*lamp*1.1;float a=step(abs(x),.17)*step(u.y,.42+.12*h2(vec2(floor(z.x/1.5+.3),id)))+step(abs(x),.32)*step(abs(u.y-.24),.025);in_*=1.-.62*min(1.,a)*fine;in_*=sort>.78?vec3(1.,.86,.92):vec3(1.);}
@@ -76,11 +77,11 @@ const Props=(()=>{
         if(near>.01){vec2 z=min(c,1.-c)*(m.yw-m.xz);frame=1.-smoothstep(.0,e.x*1.5+.022,min(z.x,z.y)-.012);if(va!=2.&&va!=3.)frame=max(frame,1.-smoothstep(.0,e.x*1.5,abs(c.x-.5)*(m.y-m.x)-.010));if(va==0.||va==4.)frame=max(frame,1.-smoothstep(.0,e.y*1.5,abs(c.y-.62)*(m.w-m.z)-.012));frame*=near;}
         win=mix(mean,win,a);
         float r=h2(i+st*1.7+floor(vT.w*53.+.01)),fl=h2(vec2(i.y,st+floor(vT.w*53.+.01)));float on=step(va==2.?.48:.54,r*.75+fl*.25)*night,cu=h2(i+7.7);vec3 lit=warm(h2(i.yx+3.1)*.93)*(.50+.5*c.y);lit*=1.-.35*step(cu,.45)*step(.55-cu*.6,c.y)*a;
-        vec3 L=mix(gnd,amb,.5+.5*N.y),wall=vT.rgb*(.9+.1*texture2D(grain,p*.03).r);float sh=sunny(w,N,1.);vec3 R=reflect(-V,N);vec3 glass=mix(vec3(.09,.13,.17),vec3(.16,.21,.26),f.y)*L+skyAt(vec3(R.x,abs(R.y)*.8+.08,R.z))*(.24+.5*pow(1.-max(0.,dot(V,N)),3.));
+        vec3 L=mix(gnd,amb,.5+.5*N.y),wall=vT.rgb*(.9+.1*texture2D(grain,p*.03).r);float sh=shade(w,N,up,0.);vec3 R=reflect(-V,N);vec3 glass=mix(vec3(.09,.13,.17),vec3(.16,.21,.26),f.y)*L+skyAt(vec3(R.x,abs(R.y)*.8+.08,R.z))*(.24+.5*pow(1.-max(0.,dot(V,N)),3.));
         o=wall*(L*ao+sun*max(0.,dot(N,sunD))*sh);o+=wall*bakeAt(w.xz+N.xz*4.).rgb*exp(-up*.09)*.9;glass=mix(glass,lit,mix(night*.42,on,a));glass=mix(glass,wall*1.1*(L+.25*on),frame*.8);glass*=1.-.45*smoothstep(.80,1.,c.y)*near*(1.-on*.6);float sill=near*wx*bar(f.y-m.z+.045,.045,e.y);o*=1.+.35*sill;o=mix(o,glass,win);gl_FragColor=vec4(fogged(o,w),1.);return;}
       if(k==1.){o=b*(.90+.26*night);gl_FragColor=vec4(fogged(o,w),1.);return;}
       if(k==14.){vec3 s=texture2D(signT,vC.gb*(255./256.)).rgb;o=s*mix(mix(gnd,amb,.6)+sun*.4*max(0.,dot(N,sunD))+.18,vec3(1.12),night);gl_FragColor=vec4(fogged(o,w),1.);return;}
-      vec3 L=mix(gnd,amb,.5+.5*N.y)*ao;float nl=dot(N,sunD),sh=sunny(w,N,1.);
+      vec3 L=mix(gnd,amb,.5+.5*N.y)*ao;float nl=dot(N,sunD),sh=shade(w,N,up,k==9.?1.:0.);
       if(k==9.){float th=max(0.,dot(-V,sunD));L+=sun*(max(0.,(nl+.45)/1.45)*mix(.35,1.,ao)*mix(.45,1.,sh)+.35*pow(th,3.)*sh*ao);}else L+=sun*max(0.,nl)*sh*(.55+.45*ao);
       o=b*L;o+=b*bakeAt(w.xz+N.xz*1.5).rgb*exp(-max(0.,up)*.13)*(k==9.?.8:1.1)*(.35+.65*ao);
       if(k==4.||k==15.){vec3 R=reflect(-V,N);float f=gloss+.5*pow(1.-max(0.,dot(V,N)),3.);if(k==15.)f+=.15;vec3 s=R.y>0.?skyAt(R):mix(low,gnd*.5,min(1.,-R.y*4.));o=mix(o,s,f)+min(vec3(1.),sunC)*pow(max(0.,dot(R,sunD)),60.)*.5*sh;}
@@ -92,8 +93,10 @@ const Props=(()=>{
   /* a pile of copies of one version of a model. Ten numbers each: place, size, turn, two colours */
   function pile(name,l,cap=8,m){
     const M=head.models[name],s=shape(name,l),g=new T.InstancedBufferGeometry();g.setIndex(s.idx);g.setAttribute('pos',s.pos);g.setAttribute('nrm',s.nrm);g.setAttribute('col',s.col);
-    const o={name,l,M,cap,n:0,mesh:null,data:null,buf:null,sig:0,grow(c){o.cap=c;const d=new Float32Array(c*10);if(o.data)d.set(o.data);o.data=d;const b=o.buf=new T.InstancedInterleavedBuffer(d,10);b.setUsage(T.DynamicDrawUsage);g.setAttribute('iP',new T.InterleavedBufferAttribute(b,4,0));g.setAttribute('iQ',new T.InterleavedBufferAttribute(b,4,4));g.setAttribute('iC',new T.InterleavedBufferAttribute(b,2,8))},
+    const o={name,l,M,cap,n:0,mesh:null,data:null,buf:null,sig:0,grow(c){/* three.js remembers how many copies fitted the first time and would never draw more than that */g._maxInstanceCount=undefined;o.cap=c;const d=new Float32Array(c*10);if(o.data)d.set(o.data);o.data=d;const b=o.buf=new T.InstancedInterleavedBuffer(d,10);b.setUsage(T.DynamicDrawUsage);g.setAttribute('iP',new T.InterleavedBufferAttribute(b,4,0));g.setAttribute('iQ',new T.InterleavedBufferAttribute(b,4,4));g.setAttribute('iC',new T.InterleavedBufferAttribute(b,2,8))},
       put(x,y,z,k,qx,qy,qz,qw,a,b){if(o.n>=o.cap)o.grow(o.cap*2);const d=o.data,i=o.n++*10;d[i]=x;d[i+1]=y;d[i+2]=z;d[i+3]=k/M.u;d[i+4]=qx;d[i+5]=qy;d[i+6]=qz;d[i+7]=qw;d[i+8]=a;d[i+9]=b},
+      /* takes over what lies on another pile of the same thing */
+      take(p){while(o.n+p.n>o.cap)o.grow(o.cap*2);o.data.set(p.data.subarray(0,p.n*10),o.n*10);o.n+=p.n},
       done(){g.instanceCount=o.n;o.mesh.visible=o.n>0;if(o.n){o.buf.clearUpdateRanges?.();o.buf.addUpdateRange?.(0,o.n*10);o.buf.needsUpdate=true}}};
     o.grow(cap);o.mesh=new T.Mesh(g,m||(M.two?leafM:solidM));o.mesh.frustumCulled=false;o.mesh.renderOrder=l;o.mesh.visible=false;return o;
   }
