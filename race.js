@@ -543,11 +543,16 @@ for(const t of['touchstart','touchend'])document.addEventListener(t,noZoom,{pass
 for(const t of['gesturestart','dblclick'])document.addEventListener(t,e=>e.preventDefault(),{passive:false});
 /* Android keeps its own bars round a web page unless the page asks for the whole screen, and it may only ask during a tap. iPhones do not offer this */
 let wholeAt=-1e9;
+const upright=matchMedia('(orientation:portrait) and (pointer:coarse)');
+/* Android can hold the page sideways, once it has the whole screen. On an iPhone the player has to turn it */
+function holdWide(){try{screen.orientation?.lock?.('landscape').catch(()=>{})}catch{}}
 function wholeScreen(){
-  const e=document.documentElement;if(!e.requestFullscreen||document.fullscreenElement||!matchMedia('(pointer:coarse)').matches)return;
-  wholeAt=performance.now();try{e.requestFullscreen({navigationUI:'hide'})?.catch(()=>{})}catch{}
+  if(!matchMedia('(pointer:coarse)').matches)return;const e=document.documentElement;if(!e.requestFullscreen||document.fullscreenElement){holdWide();return}
+  wholeAt=performance.now();try{e.requestFullscreen({navigationUI:'hide'})?.then(holdWide,holdWide)}catch{}
 }
-addEventListener('blur',()=>{if(performance.now()-wholeAt>1500)pause()});
+{const can=!!document.documentElement.requestFullscreen&&!!screen.orientation?.lock;$('turnhow').textContent=can?'Tap here and it turns by itself.':'Nothing happens? Swipe down from the top right corner and switch off the lock with the arrow around it.';if(can)$('turn').onclick=wholeScreen}
+upright.addEventListener('change',()=>{if(upright.matches)dispatchEvent(new Event('blur'))});
+addEventListener('blur',()=>{if(upright.matches||performance.now()-wholeAt>1500)pause()});
 document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&performance.now()-wholeAt>1500)pause()});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
 /* Android's keyboard makes the page shorter. Redrawing then would throw away the box being typed in and close the keyboard again */
@@ -559,6 +564,7 @@ const measure=()=>{const s=getComputedStyle($('glass'));return [glassW(),glassH(
 function turned(){
   const now=measure();if(now==glass)return;const wide=parseFloat(now)!=parseFloat(glass);glass=now;if(scrollX||scrollY)scrollTo(0,0);
   if(U.view=='open')Island.size();else if(U.view=='race'){size();dirty=true;clearTimeout(refilm);refilm=setTimeout(()=>{if(U.view=='race'){filmCar(MINE,FIT);dirty=true}},180)}else if(!typing(wide))paint();
+  const f=document.activeElement;if(f?.matches('input,textarea'))f.scrollIntoView({block:'nearest'});
 }
 function lookAgain(){looks.forEach(clearTimeout);turned();looks=[60,160,320,550,900,1400,2200].map(t=>setTimeout(turned,t))}
 glass=measure();for(const e of['resize','orientationchange','pageshow'])addEventListener(e,lookAgain);window.visualViewport?.addEventListener('resize',lookAgain);if(typeof ResizeObserver!='undefined')new ResizeObserver(turned).observe(cv);

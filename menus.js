@@ -280,7 +280,7 @@ const trio=(list,cur,pick2,pic)=>h('div',{class:'trio'},list.map(([v,t])=>h('but
 let tiltNote='';
 async function setSteer(v){
   tiltNote='';
-  if(v=='tilt'){tiltNote='Checking the motion sensor…';paint();if(!await askTilt()){tiltNote='Tilt is not available here. It works when you open the game in your phone’s web browser, not inside the Claude app. If you were just asked for permission, allow it and choose Tilt again.';paint();return}tiltNote='Hold the phone upright. Straight up is centre.'}
+  if(v=='tilt'){tiltNote='Checking the motion sensor…';paint();if(!await askTilt()){tiltNote='Tilt is not available here. It works when you open the game in your phone’s web browser, not inside the Claude app. If you were just asked for permission, allow it and choose Tilt again.';paint();return}tiltNote='Hold the phone sideways. Level is straight ahead.'}
   Save.set.steer=v;store();paint();
 }
 /* the radio plays while you choose, and goes quiet again when you leave */

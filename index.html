@@ -31,6 +31,8 @@ html.locked,html.locked body{height:100%;background:#2a2d32}html.locked body>:no
 <main id="closed"><img src="icons/icon-192.png" alt=""><h1>8 Skies is closed for now</h1><p>We are making it better. Your cars and coins are safe. Come back soon!</p>
 <form id="unlock"><label>Test password<input id="pass" name="code" type="text" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="go" maxlength="60"></label><button>Unlock</button><p id="no" role="alert"></p></form></main>
 <!-- the road itself: behind the menus and in the race -->
+<!-- the game is played sideways only: this covers it while a phone is held upright -->
+<div id="turn" role="dialog" aria-label="Turn your phone sideways"><svg viewBox="0 0 120 120" aria-hidden="true"><g class="ph"><rect x="35" y="12" width="50" height="96" rx="11" fill="#14171c" stroke="#fbfaf6" stroke-width="5"/><path d="M60 22.5v75" stroke="#ffcb05" stroke-width="5" stroke-dasharray="12 9"/></g></svg><b>Turn your phone</b><p>8 Skies is played sideways.</p><p id="turnhow"></p></div>
 <i id="glass" aria-hidden="true"></i><canvas id="c" aria-label="Highway racing game"></canvas>
 
 <!-- ============ MENUS ============ -->
