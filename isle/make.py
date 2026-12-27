@@ -7,7 +7,7 @@ from reg import *
 import bpy
 from mathutils import Vector as V
 from mathutils.bvhtree import BVHTree
-DISTRICTS=['coast','city','harbour','desert','canyon','snow','jungle','common']
+DISTRICTS=['coast','city','harbour','desert','canyon','snow','jungle','common','bridgem']
 for d in DISTRICTS:
     if os.path.exists(os.path.join(os.path.dirname(os.path.abspath(__file__)),d+'.py')):importlib.import_module(d)
 RAYS=[]

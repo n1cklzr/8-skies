@@ -365,11 +365,12 @@ def fountain(m):
     n=(12,8,5)[m.L]
     for i in range(n):a=i/n*TAU;m.tube([(math.sin(a)*2.6,3.1,math.cos(a)*2.6),(math.sin(a)*3.3,2.9,math.cos(a)*3.3),(math.sin(a)*3.9,1.8,math.cos(a)*3.9),(math.sin(a)*4.2,.5,math.cos(a)*4.2)],[.05,.07,.09,.12],'cool',3)
     m.solid.append(('c',0,0,6.5,1.2));m.glows.append((0,3,0,4,'#8fd8ff',11))
-@model('railc',far=1300)
-def railc(m):
+def railway(m,post=True):
     """twenty metres of the railway on stilts, along x. The rails lie at 8 metres"""
-    m.box(0,-1,0,1.5,8.2,1.5,'concrete',skip='tb') if 0 else m.cyl(0,-1,0,.75,7.9,'concrete',(12,8,5)[m.L],cap=False);m.slab([(-3.1,6.9),(-.8,6.0),(.8,6.0),(3.1,6.9),(3.1,7.2),(-3.1,7.2)],-.7,.7,'concrete') if 0 else None
-    with m.at(0,0,0,pi/2):m.slab([(-3.2,6.9),(-.8,5.9),(.8,5.9),(3.2,6.9),(3.2,7.2),(-3.2,7.2)],-.7,.7,'concrete')
+    if post:
+        m.cyl(0,-1,0,.75,7.9,'concrete',(12,8,5)[m.L],cap=False)
+        with m.at(0,0,0,pi/2):m.slab([(-3.2,6.9),(-.8,5.9),(.8,5.9),(3.2,6.9),(3.2,7.2),(-3.2,7.2)],-.7,.7,'concrete')
+        m.solid.append(('c',0,0,.9,7))
     for z in(-2.0,2.0):m.box(0,7.2,z,20,.75,.5,'iron',bottom=True)
     m.box(0,7.9,0,20,.16,5.6,'dark',bottom=True)
     for z in(-.78,.78):m.box(0,8.06,z,20,.14,.10,'steel')
@@ -378,7 +379,13 @@ def railc(m):
         for i in range(10):
             for z in(-2.28,2.28):m.box(-9+i*2,7.25,z,.09,.62,.06,'iron')
     for z in(-2.75,2.75):rail(m,(-10,z),(10,z),1.0,'iron',.8,y=8.05)
-    m.solid.append(('c',0,0,.9,7));m.decks.append([0,0,10,2.8,8.1])
+    m.decks.append([0,0,10,2.8,8.1])
+@model('railc',far=1300)
+def railc(m):railway(m)
+@model('rails',far=1300)
+def rails(m):
+    """the same without its post, for where it crosses a street"""
+    railway(m,False)
 @model('train',far=1600)
 def train(m):
     """one carriage, sixteen metres, along x"""

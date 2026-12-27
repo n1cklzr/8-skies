@@ -84,6 +84,36 @@ def lampr(m):
     m.tube([(0,0,0),(0,8.4,0),(0,9.0,.5),(0,9.2,1.6)],[.12,.08,.07,.06],'steel',(6,5,3)[m.L]);m.box(0,9.1,2.0,.4,.14,1.1,'steel');m.box(0,9.05,2.0,.32,.05,1.0,'lamp',bottom=True);m.solid.append(('c',0,0,.24,8));m.glows.append((0,8.8,2.4,2.4,'#ffe2b8',13))
 @model('post',far=170,soft=.06)
 def post(m):m.box(0,0,0,.12,.95,.09,'white');m.box(0,.66,.0,.125,.16,.095,'black',skip='tb');m.box(0,.70,.05,.07,.09,.01,'hot');m.solid.append(('c',0,0,.12,.9))
+@model('railp',far=260,soft=.3)
+def railp(m):
+    """four metres of white railing by the sea, along x"""
+    for x in(-2,0):m.box(x,0,0,.09,1.05,.09,'white',skip='b')
+    for y in(.42,.72,1.0):m.box(0,y,0,4.0,.05,.05,'white',bottom=True)
+    m.solid.append((0,0,2,.1,1))
+@model('piles',far=900)
+def piles(m):
+    """what a pier stands on"""
+    q=(8,6,4)[m.L]
+    for x in(-9,0,9):m.cyl(x,-9,0,.42,9,'woodd',q,cap=False)
+    m.box(0,-.6,0,26,.6,.6,'woodd',bottom=True);m.tube([(-9,-5,0),(0,-.6,0)],.16,'woodd',4) if m.L<2 else None;m.tube([(9,-5,0),(0,-.6,0)],.16,'woodd',4) if m.L<2 else None
+@model('portal',far=2200)
+def portal(m):
+    """the mouth of the tunnel. You drive in along +z; the front stands at z=-8"""
+    k=(12,8,6)[m.L];A=[(math.cos(i/k*pi)*8.7,1.6+math.sin(i/k*pi)*6.9) for i in range(k+1)];A=[(8.7,-1)]+A+[(-8.7,-1)];H=12.6;W=17.5
+    O=[(W,-1),(W,H*.72),(W*.72,H),(-W*.72,H),(-W,H*.72),(-W,-1)]
+    for z,mt in((-8,'stone'),):
+        # the front, as strips between the arch and the outer edge
+        def out(p):
+            x,y=p;a=max(abs(x)/W,.0001);t=min(W/max(1e-6,abs(x)),(H+1)/max(1e-6,y+1));return (x*t,-1+(y+1)*t)
+        B=[out(p) for p in A]
+        for i in range(len(A)-1):m.quad((A[i][0],A[i][1],z),(A[i+1][0],A[i+1][1],z),(B[i+1][0],B[i+1][1],z),(B[i][0],B[i][1],z),mt)
+        for i in range(len(A)-1):
+            if i in(0,len(A)-2):continue
+            p,q=A[i],A[i+1];f=lambda v,s:(v[0]*s,1.6+(v[1]-1.6)*s,z-.35);m.quad(f(p,1.0),f(q,1.0),f(q,1.10),f(p,1.10),'concrete');m.quad(f(p,1.10),f(q,1.10),(q[0]*1.1,1.6+(q[1]-1.6)*1.1,z),(p[0]*1.1,1.6+(p[1]-1.6)*1.1,z),'concrete')
+    for e in(-1,1):m.quad(*[(e*W,-1,-8),(e*W,-1,9),(e*W,H,9),(e*W,H,-8)][::-e],'stone')
+    m.quad((-W,H,9),(W,H,9),(W,H,-8),(-W,H,-8),'moss' if 0 else 'concrete');m.box(0,H,-8,2*W+1,.7,.9,'concrete',bottom=True)
+    for i in range(len(A)-1):m.quad((A[i][0],A[i][1],-8),(A[i][0],A[i][1],-4.4),(A[i+1][0],A[i+1][1],-4.4),(A[i+1][0],A[i+1][1],-8),'concrete')
+    for e in(-1,1):m.box(e*6,H-2.2,-8.2,.9,.5,.3,'lamp',bottom=True);m.glows.append((e*6,H-2,-9,3,'#ffd9a0',14));m.solid.append((e*13.2,0,4.4,8,14))
 def way(name,lines,arrow):
     @model(name,far=700,soft=.7)
     def f(m):
@@ -100,8 +130,8 @@ def ramp(m):
     for (z0,y0),(z1,y1) in zip(P,P[1:]):
         for j in range(6 if m.L==0 else 2):
             n=6 if m.L==0 else 2;a,b=-W/2+W*j/n,-W/2+W*(j+1)/n;m.quad((a,y0,z0),(a,y1,z1),(b,y1,z1),(b,y0,z0),('yellow','dark')[j%2] if m.L==0 else 'yellow')
-        for e in(-1,1):p=[(e*W/2,y0,z0),(e*W/2,y1,z1)];m.box(e*W/2,0,0,.01,.01,.01,'dark') if 0 else m.poly([(e*W/2,0,z0),(e*W/2,0,z1),(e*W/2,y1,z1),(e*W/2,y0,z0)][::-e],'dark');m.tube([(e*(W/2+.05),y0+.12,z0),(e*(W/2+.05),y1+.12,z1)],.07,'neonb',4)
-    z,y=P[-1];m.quad((-W/2,0,z),(W/2,0,z),(W/2,y,z),(-W/2,y,z),'dark')
+        for e in(-1,1):p=[(e*W/2,y0,z0),(e*W/2,y1,z1)];m.box(e*W/2,0,0,.01,.01,.01,'dark') if 0 else m.poly([(e*W/2,-2.6,z0),(e*W/2,-2.6,z1),(e*W/2,y1,z1),(e*W/2,y0,z0)][::-e],'dark');m.tube([(e*(W/2+.05),y0+.12,z0),(e*(W/2+.05),y1+.12,z1)],.07,'neonb',4)
+    z,y=P[-1];m.quad((-W/2,-2.6,z),(W/2,-2.6,z),(W/2,y,z),(-W/2,y,z),'dark');m.solid.append((0,3.3,3,2.2,1.9))      # a wall at its back
     if m.L==0:
         for x in(-2.4,0,2.4):m.box(x,0,z+.1,.25,y,.2,'steel');
         for i in range(3):m.poly([(-1.1,.0,0)]*3,'white') if 0 else None
@@ -112,9 +142,9 @@ def dirtramp(m):
     P=[(-9,-.2),(-6,.35),(-3,1.15),(0,2.05),(2.4,2.62),(4,2.8)];W=8
     for (z0,y0),(z1,y1) in zip(P,P[1:]):
         m.quad((-W/2,y0,z0),(-W/2,y1,z1),(W/2,y1,z1),(W/2,y0,z0),'soilt')
-        for e in(-1,1):m.poly([(e*W/2,y0,z0),(e*(W/2+y0*.9+.3),-.4,z0),(e*(W/2+y1*.9+.3),-.4,z1),(e*W/2,y1,z1)][::-e],'soilt',(norm((e*.7,.7,0)),)*4)
-    z,y=P[-1];m.quad((-W/2-2.8,-.4,z+1.8),(W/2+2.8,-.4,z+1.8),(W/2,y,z),(-W/2,y,z),'soilt')
-    for e in(-1,1):m.tri(*[(e*W/2,y,z),(e*(W/2+2.8),-.4,z),(e*(W/2+2.8),-.4,z+1.8)][::-e],'soilt')
+        for e in(-1,1):m.poly([(e*W/2,y0,z0),(e*(W/2+y0*.9+1.5),-2.6,z0),(e*(W/2+y1*.9+1.5),-2.6,z1),(e*W/2,y1,z1)][::-e],'soilt',(norm((e*.7,.7,0)),)*4)
+    z,y=P[-1];m.quad((-W/2-4,-2.6,z+3),(W/2+4,-2.6,z+3),(W/2,y,z),(-W/2,y,z),'soilt');m.solid.append((0,1.7,4,2.3,2.2))
+    for e in(-1,1):m.tri(*[(e*W/2,y,z),(e*(W/2+4),-2.6,z),(e*(W/2+4),-2.6,z+3)][::-e],'soilt')
     m.decks.append(['ramp',W/2,[list(p) for p in P]])
 mat('soilt','#ffffff',ROCK,1)
 @model('startg',far=1500)
@@ -183,3 +213,19 @@ def cabinw(m):
     W,D=7,6;foot(m,W,D);body(m,W,D,2.6,f=[dict(k='door',x=-1.6,y=0,w=1.1,h=2.1),dict(x=1.4,y=.8,w=1.5,h=1.1,shut=1)],b=row(2,W,.8,.9,1.1),l=row(1,D,.8,1.2,1.1),r=row(1,D,.8,1.2,1.1),mt='wood');gable(m,W,D,2.6,2.2,'slate',.6,.14,'wood','woodl');m.box(2,3.2,-1.2,.8,2.2,.8,'greystone');m.box(0,-.1,D/2+.9,W,.2,1.8,'plank',bottom=True)
     for x in(-W/2+.2,W/2-.2):m.box(x,.1,D/2+1.7,.14,2.3,.14,'woodl',skip='tb')
     m.quad((-W/2-.2,2.35,D/2+1.95),(W/2+.2,2.35,D/2+1.95),(W/2+.2,2.95,D/2+.1),(-W/2-.2,2.95,D/2+.1),'slate');m.solid.append((0,.3,W/2,D/2+.9,4.5));m.glows.append((-1.6,2,D/2+1,1.6,'#ffc67a',4))
+
+def gate(m,text,**st):
+    """a gate with a name on both sides, twelve metres wide, for places worth finding. The road runs through along z"""
+    for e in(-1,1):
+        m.box(e*6.2,0,0,.55,5.9,.55,'dark');m.box(e*6.2,-.5,0,1.5,.9,1.5,'concrete');m.solid.append((e*6.2,0,.5,.5,6))
+        for i in range(6 if m.L<2 else 0):m.quad((e*6.2-.28,.9+i*.8,.285),(e*6.2+.28,1.2+i*.8,.285),(e*6.2+.28,1.6+i*.8,.285),(e*6.2-.28,1.3+i*.8,.285),'yellow');m.quad((e*6.2+.28,.9+i*.8,-.285),(e*6.2-.28,1.2+i*.8,-.285),(e*6.2-.28,1.6+i*.8,-.285),(e*6.2+.28,1.3+i*.8,-.285),'yellow')
+    m.box(0,5.5,0,12.4,1.9,.5,'dark',bottom=True)
+    for z,yw in((.262,0),(-.262,pi)):
+        with m.at(0,5.62,z,yw):m.sign(0,0,0,10.6,1.62,text,k=.84,**st)
+    m.box(0,5.42,0,12.4,.1,.56,'neona',bottom=True);m.glows.append((0,5.4,0,6,'#ffd89a',13))
+@model('gate1',far=1300)
+def gate1(m):gate(m,'SKI JUMP',fg='#ffffff',glow='#38c8ff',bg='#10131d')
+@model('gate2',far=1300)
+def gate2(m):gate(m,'BRIDGE OUT',fg='#17191d',glow='#ffcb05',bg='#ffcb05')
+@model('gate3',far=1300)
+def gate3(m):gate(m,'STUNT PARK',fg='#ffffff',glow='#ff3f6f',bg='#10131d')

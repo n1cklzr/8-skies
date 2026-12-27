@@ -138,6 +138,7 @@ def trestle(m):
     for z in(-4.3,4.3):
         for x in(-5,-2.5,0,2.5):m.box(x,0,z,.22,1.1,.22,'wood')
         m.box(0,.95,z,10,.16,.18,'woodl',bottom=True);m.box(0,.45,z,10,.12,.1,'woodl',bottom=True)
+    m.decks.append([0,0,5,4.2,.02]);m.solid.append((0,-4.4,5,.2,1.1));m.solid.append((0,4.4,5,.2,1.1))
     for z in(-3.6,-1.2,1.2,3.6):m.tube([(0,-.5,z),(0,-22,z*1.5)],.24,'wood',4)
     for y in(-5,-10,-15):k=3.6*(1+.5*(-y)/22)+.4;m.box(0,y,0,.3,.4,k*2,'wood',bottom=True)
     if m.L<2:

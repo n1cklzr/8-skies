@@ -208,3 +208,36 @@ def quay(m):
     m.box(0,-9,0,16,9,2,'greystone','concrete',skip='');m.box(0,-.15,.95,16,.3,.4,'yellow',bottom=True)
     if m.L<2:
         for x in(-6,-2,2,6):m.box(x,-3,1.1,.5,2.2,.3,'rubber')
+
+@model('windt',far=4400)
+def windt(m):
+    """a wind turbine, forty-six metres. Its wings turn"""
+    q=(14,9,5)[m.L];m.lathe([(1.75,-1),(1.7,.6),(1.2,28),(.85,45.6)],q,'white');m.box(0,-1,0,5.4,1.5,5.4,'concrete');m.box(0,45.4,-1.4,2.3,2.5,6.6,'white',bottom=True,bev=.25 if m.L==0 else 0);m.box(0,45.4,-4.4,2.34,2.54,.5,'accent',bottom=True);m.ball(0,48.2,-3.4,.34,'redl',6,4)
+    if m.L==0:m.box(0,.5,1.55,.9,2.0,.3,'dark')
+    m.meta['spin']=dict(m='windr',p=[0,46.7,2.5],v=1.15);m.solid.append(('c',0,0,2.0,46))
+@model('windr',far=4400)
+def windr(m):
+    q=(10,7,5)[m.L]
+    with m.at(0,0,0,0,1,pi/2):m.lathe([(1.15,-.6),(1.1,.4),(.6,1.3),(0,1.6)],q,'white')
+    for i in range(3):
+        a=i/3*TAU;c,s=math.cos(a),math.sin(a);P=lambda r,w,z:(c*r-s*w,s*r+c*w,z)
+        for (r0,a0,b0,z0),(r1,a1,b1,z1),col in(((.8,-.5,.5,.5),(4.5,-.45,1.75,.45),'white'),((4.5,-.45,1.75,.45),(15,-.35,1.05,.2),'white'),((15,-.35,1.05,.2),(19,-.28,.72,.1),'white'),((19,-.28,.72,.1),(22.5,-.1,.25,0),'red')):
+            q4=[P(r0,a0,z0+.14),P(r1,a1,z1+.10),P(r1,b1,z1-.12),P(r0,b0,z0-.20)];m.poly(q4,col);m.poly([(x,y,z-.10) for x,y,z in q4][::-1],col)
+@model('flood',far=2600)
+def flood(m):
+    """a tall mast with floodlights for the port"""
+    m.cyl(0,-.5,0,.26,17.5,'steel',(8,6,4)[m.L],.16);m.box(0,-.5,0,1.5,1.0,1.5,'concrete');m.box(0,16.6,0,3.6,.18,.3,'steel',bottom=True)
+    for x in(-1.35,-.45,.45,1.35):
+        for e in(-1,1):
+            with m.at(x,16.75,e*.28,0 if e>0 else pi,1,.5):m.box(0,0,0,.74,.52,.2,'steel',bottom=True);m.quad((-.32,.05,.105),(.32,.05,.105),(.32,.47,.105),(-.32,.47,.105),'lamp')
+    m.solid.append(('c',0,0,.75,17));m.glows.append((0,17,0,5,'#fff0d2',30))
+@model('trail',far=900)
+def trail(m):
+    """a parked trailer with a container on it, along x"""
+    with m.at(0,1.28,0):cont(m,12.19,'rib')
+    for z in(-.5,.5):m.box(0,1.0,z,12.0,.28,.16,'dark',bottom=True)
+    for x in(-4.6,-3.4,-2.2):
+        for z in(-.95,.95):
+            with m.at(x,.5,z,0,1,0,pi/2):m.cyl(0,-.22,0,.5,.44,'rubber',(12,8,5)[m.L],bottom=True) if 0 else m.lathe([(0,-.22),(.5,-.22),(.5,.22),(0,.22)],(12,8,5)[m.L],'rubber')
+    for z in(-.7,.7):m.box(3.6,0,z,.16,1.1,.16,'steel')
+    m.box(-6.05,.72,0,.08,.34,2.3,'red' if 0 else 'dark',bottom=True);m.solid.append((0,0,6.1,1.25,3.9))
