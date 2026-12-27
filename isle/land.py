@@ -223,4 +223,6 @@ def carve(H,L):
         P.append(np.c_[c(x),c(z)][u]);Y.append(c(r['y'])[u]);W.append(np.full(u.sum(),r['w']/2));K.append(np.full(u.sum(),len(K)))
     P=np.concatenate(P);Y=np.concatenate(Y);W=np.concatenate(W);K=np.concatenate(K);q=np.c_[X.ravel(),Z.ravel()];d,i=cKDTree(P).query(q,k=24,distance_upper_bound=95,workers=-1);h=H.ravel().copy();ok=np.isfinite(d);ii=np.where(ok,i,0);dy=Y[ii]-h[:,None];e=np.where(ok,d-W[ii],1e3);sl=7+np.abs(dy)*1.15;w=np.where(ok,1-sm(9.5,9.5+sl,e),0);w8=w**2+1e-9;top=w.max(1);pull=np.where(e<9.5,np.exp(-np.maximum(0,e)/2.2),np.exp(-9.5/2.2)*w8);y=(pull*Y[ii]*ok).sum(1)/np.maximum(1e-12,(pull*ok).sum(1));m=top>0;h[m]=h[m]*(1-top[m])+top[m]*(y[m]-.34)
     # never above a road that runs close by
-    inn=np.where(ok&(e<8.6),Y[ii]-.34,1e9).min(1);h=np.minimum(h,inn);return h.reshape(H.shape)
+    o=np.where(ok,K[ii],-1);near=np.ones_like(ok)
+    for j in range(24):near[:,j]=d[:,j]<=np.where(o==o[:,j:j+1],d,1e9).min(1)+.35   # of every road only the place right beside, or the ground sinks away on slopes
+    inn=np.where(ok&near&(e<8.6),Y[ii]-.34,1e9).min(1);h=np.minimum(h,inn);return h.reshape(H.shape)
