@@ -19,7 +19,7 @@ const Account=(()=>{
     try{const r=await fetch(`${CLOUD.url}/rest/v1/rpc/player_${what}`,{method:'POST',keepalive,signal:c.signal,headers:{apikey:CLOUD.key,'content-type':'application/json'},body:JSON.stringify(o)});if(!r.ok)throw 0;j=await r.json()}catch{throw fail('offline')}finally{clearTimeout(t)}
     if(!j?.ok)throw fail(j?.error||'offline');return j;
   }
-  const KICKED='You were logged out: this account was opened on another device. Log in to use it here.';
+  const KICKED='You were logged out: opened on another device, or all accounts were reset. Then tap New player.';
 
   /* ---- what is kept ---- */
   /* puts what is saved online in place of what is on this phone. How the game looks and steers stays as it is on this phone */

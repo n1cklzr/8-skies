@@ -353,7 +353,7 @@ const metres=n=>(n=max(1,round(n)))+(n>1?' metres':' metre');
 function finish(why){
   if(mode!='play')return;mode='over';letGo();if(G.pals)return finishFriends(why);
   if(RUN.ch!=null&&why=='won'){G.coins+=G.hot;G.hot=G.star=0}
-  const s=floor(G.score),dist=far(),lost=G.star?G.hot:0,out=RUN.mode;G.hot=0;let title={wrecked:'Wrecked',busted:'Busted',time:'Time is up',won:'You win!',lost:`${RUN.foe?.name} wins`,quit:'Good drive'}[why],line=`${num(s)} points over ${(dist/1000).toFixed(1)} km, ${G.passes} vehicles overtaken.`,record=false,prize=0,then='',xp=dist/32+G.stunts*1.3;
+  const s=floor(G.score),dist=far(),lost=G.star?G.hot:0,out=RUN.mode;G.hot=0;let title={wrecked:'Wrecked',busted:'Busted',time:'Time is up',won:'You win!',lost:`${RUN.foe?.name} wins`,quit:'Good drive'}[why],line=`${num(s)} points over ${(dist/1000).toFixed(1)} km, ${G.passes} ${G.passes==1?'vehicle':'vehicles'} overtaken.`,record=false,prize=0,then='',xp=dist/32+G.stunts*1.3;
   if(out=='endless'&&s>Save.best){record=!!Save.best;Save.best=s;if(record)title='New best run'}
   if(out=='twoway'&&s>(Save.rec.twoway||0)){record=!!Save.rec.twoway;Save.rec.twoway=s;if(record)title='New Two-way best'}
   if(out=='trial'){line=`${(dist/1000).toFixed(2)} km and ${G.checks} checkpoint${G.checks==1?'':'s'}.`;xp+=G.checks*8;if(dist>(Save.rec.trial||0)){record=!!Save.rec.trial;Save.rec.trial=round(dist);if(record)title='New trial best'}}
