@@ -1,8 +1,8 @@
 /* MENUS: every screen outside the race. Your car is parked on the real road; the panels are signs, bays, plates and tarmac. */
 'use strict';
-const U={view:'home',tab:'tune',look:'pip',foe:'marina',board:'s',try:null,item:null,was:''};
+const U={view:'home',tab:'tune',look:'pip',foe:'marina',try:null,item:null,was:''};
 const STAGED=['title','home','market','garage','rivals','daily'];
-const TITLES={market:'Car market',garage:'Garage',modes:'Where to?',ghosts:'Ghost races',story:'Story',missions:'Missions',licence:'Licence',badges:'Badges',code:'Highway code',daily:'Daily stop',room:'Friends',rivals:'Rivals',board:'Leaderboard',settings:'Settings'};
+const TITLES={market:'Car market',garage:'Garage',modes:'Where to?',ghosts:'Ghost races',story:'Story',missions:'Missions',licence:'Licence',badges:'Badges',code:'Highway code',daily:'Daily stop',room:'Friends',rivals:'Rivals',board:'Records',settings:'Settings'};
 const WIDE=matchMedia('(min-width:760px) and (orientation:landscape),(max-height:480px)');
 const foe=()=>RIVALS.find(r=>r.id==U.foe);
 const shownCar=()=>U.view=='market'?CAR[U.look]:U.view=='rivals'?U.law==2?Rigs.car():U.law?Chiefs.car():CAR[foe().car]:U.view=='daily'?CAR[challenge().car]:myCar();
@@ -11,7 +11,7 @@ const shownCfg=()=>{const c=shownCar();return U.view=='market'?(Save.own[c.id]||
 const press=(f,quiet)=>e=>{if(!quiet)Sound.tap();f(e)};
 
 function go(view){
-  if(view=='code')U.prev=U.view;U.view=view;U.try=U.item=null;if(view=='market'&&!CAR[U.look])U.look=Save.cur;if(view=='board')openBoard();if(view=='room'){Net.refresh();Social.pulse()}setTimeout(Social.offer,300);if(view=='rivals'&&nextRival())U.foe=nextRival().id;
+  if(view=='code')U.prev=U.view;U.view=view;U.try=U.item=null;if(view=='market'&&!CAR[U.look])U.look=Save.cur;if(view=='room'){Net.refresh();Social.pulse()}setTimeout(Social.offer,300);if(view=='rivals'&&nextRival())U.foe=nextRival().id;
   paint();const s=el('sheet');s.classList.remove('in');void s.offsetWidth;s.classList.add('in');Studio.spin.idle=0;
 }
 function goBack(){Sound.tap();stopPreview();if(U.view=='code')go(U.prev||'home');else if(U.view=='ghosts')go('modes');else if(mode=='pause'){U.view='race';$('shell').hidden=true;$('panel').hidden=false;$('hud').hidden=false;setView(Save.set.cam);store();pausePage()}else go('home')}
@@ -65,14 +65,14 @@ function homePage(){
   const tile=(ic,c,t,sub,f,hot)=>h('button',{class:'tile',onclick:press(f)},h('i',{class:c},picto(ic)),h('b',{},t),h('span',{class:hot?'hot':''},sub));
   const stop=(v,ic,t,tag)=>h('button',{'aria-label':tag?`${t}: ${tag}`:t,onclick:press(()=>{if(v=='market')U.look=Save.cur;go(v)})},h('i',{'data-tag':tag||null},picto(ic)),h('span',{},t));
   return [h('div',{class:'launch'},
-      h('button',{class:'route','aria-label':`${m.name}, ${WORLDS[w].name}. Change mode or place`,onclick:press(()=>go('modes'))},picto(m.icon),h('span',{},h('b',{},m.name),h('small',{},`${WORLDS[w].name}, ${clockText(HOUR[w])}`)),h('em',{},'Change')),
+      h('button',{class:'route','aria-label':`${m.name}, ${WORLDS[w].name}. Change mode or place`,onclick:press(()=>go('modes'))},picto(m.icon),h('span',{},h('b',{},m.name),h('small',{},WORLDS[w].name,h('span',{},`, ${clockText(HOUR[w])}`))),h('em',{},'Change')),
       h('button',{id:'play',onclick:press(()=>start(Lesson.wanted()?{mode:'lesson'}:undefined))},h('span',{},h('b',{},'Drive'),best?h('small',{class:'num'},`Best ${best}`):null),h('i',{class:'chevs','aria-hidden':'true'},h('u'),h('u'),h('u')))),
     h('div',{class:'tiles'},
       tile('globe','n','Island',Save.tr.length?`${Save.tr.length} of 50`:'Drive free',()=>Room.solo()),
       tile('book','b','Story',Story.done()>=TALES.length?`${Story.stars} stars`:`Chapter ${Story.done()+1}`,()=>go('story')),
       tile('rivals','r','Rivals',beaten?`${beaten} of ${RIVALS.length}`:'Race them',()=>go('rivals')),
       tile('friends','g','Friends',Net.on?`Room ${Net.code}`:Social.asks?`${Social.asks} request${Social.asks==1?'':'s'}`:Social.deals?'Car offer':Social.crewNews?'Crew news':Social.online?`${Social.online} online`:'Together',()=>go('room'),Net.on||Social.asks||Social.deals||Social.crewNews||Social.online)),
-    h('nav',{class:'dock'},stop('garage','garage','Garage'),stop('market','market','Market'),stop('missions','missions','Missions'),stop('daily','daily','Daily',news),stop('board','board','Leaders'))];
+    h('nav',{class:'dock'},stop('garage','garage','Garage'),stop('market','market','Market'),stop('missions','missions','Missions'),stop('daily','daily','Daily',news),stop('board','board','Records'))];
 }
 function swapCar(d){queueMicrotask(()=>Net.refresh());const own=CARS.filter(k=>Save.own[k.id]),i=own.findIndex(k=>k.id==Save.cur);Save.cur=own[(i+d+own.length)%own.length].id;Sound.tap();keep(1);paint()}
 
@@ -249,23 +249,14 @@ function rivalsPage(){
     h('div',{class:'foot'},h('button',{class:'cta',disabled:!!lock,onclick:press(()=>start({mode:'rival',rival:r.id}))},lock?[picto('lock'),lock.startsWith('Level')?'Opens at l'+lock.slice(1):lock+' first']:`Race ${r.name}`))];
 }
 
-/* ---------- leaderboard ---------- */
-/* guest build has no sign-in, so the Leaderboard shows your own best drives, kept on this device */
-function myRecords(){
-  const r=Save.rec||{},t=Save.dl.day==today()?Save.dl.best:0,none='None yet';
-  const rows=[['endless','Best run',Save.best?num(Save.best):none],['twoway','Two-way',r.twoway?num(r.twoway):none],['trial','Time trial',r.trial?(r.trial/1000).toFixed(2)+' km':none],['drift','Best drift',r.drift?num(r.drift):none],['jump','Longest jump',r.jump?(r.jump/10).toFixed(1)+' m':none],['daily','Today',t?num(t):none],['licence','Level',String(level())]];
-  return [h('div',{class:'body'},h('p',{class:'dim',style:'margin-bottom:16px'},'Your best drives, saved on this device.'),h('ul',{class:'deeds'},rows.map(([ic,label,v])=>h('li',{},picto(ic),h('span',{},label),h('b',{},v)))))];
-}
+/* ---------- records ---------- */
+/* the best you have done, kept on this device */
 function boardPage(){
-  if(!Account.active)return myRecords();
-  if(window.APP)return APP.board();
-  const tab=U.board,rows=Board.rows.map(r=>({...r,v:tab=='s'?r.s:tab=='t'?r.t:r.d==today()?r.ds:0})).filter(r=>r.v>0).sort((a,b)=>b.v-a.v).slice(0,50),fmt=v=>tab=='t'?(v/1000).toFixed(2)+' km':num(v);
-  const plate=(n,t)=>h('div',{class:'plate-no'},h('i',{},n),t);
-  const list=Board.state=='wait'?h('p',{class:'dim'},'Loading the board…'):Board.state=='slow'?h('p',{class:'dim'},'The board is taking a while to answer. It will appear here when it does.'):Board.state=='off'?h('p',{class:'dim'},'The leaderboard needs you to be signed in to Claude. Your own scores are still saved here.'):
-    rows.length?h('ol',{class:'ranks'},rows.map((r,i)=>h('li',{class:r.id==Me.id?'me':''},plate(String(i+1),h('strong',{},r.n)),h('em',{},fmt(r.v),h('small',{},`${r.c}, level ${r.l}`))))):h('p',{class:'dim'},'No scores here yet. Be the first.');
-  const signed=Board.state=='ok',join=!signed?null:Save.nick?h('div',{class:'join'},h('p',{class:'dim'},Board.no?'You can read this board but not post to it. The owner can invite you as a contributor or editor.':`Your plate reads ${Save.nick}. New best scores are posted after each run.`),h('button',{class:'plain',onclick:press(leaveBoard)},'Hand in my plate')):
-    h('form',{class:'join',onsubmit:e=>{e.preventDefault();const v=el('nick').value.trim().slice(0,14);if(!v)return;Save.nick=v;keep(1);postScore();paint()}},h('h3',{},h('label',{for:'nick'},'Choose your number plate to join')),h('div',{},plate('8',h('input',{id:'nick',maxlength:14,autocomplete:'off',placeholder:'Nickname'})),h('button',{class:'cta'},'Join')),h('p',{class:'dim'},'Your nickname, car, level and best scores will be visible to everyone who can open this game.'));
-  return [h('div',{class:'body'},h('div',{class:'seg',role:'tablist',style:'margin-bottom:18px'},[['s','Best run'],['t','Time trial'],['d','Today']].map(([k,t])=>h('button',{role:'tab','aria-selected':String(tab==k),class:tab==k?'on':'',onclick:press(()=>{U.board=k;paint()})},t))),list,join)];
+  const r=Save.rec,day=Save.dl.day==today()?Save.dl.best:0,none='None yet';
+  return [h('div',{class:'body'},h('p',{class:'dim',style:'margin-bottom:14px'},'Your best drives, saved on this device.'),h('ul',{class:'deeds'},[
+    ['endless','Endless',Save.best?num(Save.best):none],['twoway','Two-way',r.twoway?num(r.twoway):none],['trial','Time trial',r.trial?(r.trial/1000).toFixed(2)+' km':none],
+    ['daily','Today\u2019s challenge',day?num(day):none],['drift','Best drift',r.drift?num(r.drift):none],['jump','Longest jump',r.jump?(r.jump/10).toFixed(1)+' m':none],['licence','Driver level',String(level())]
+  ].map(([ic,t,v])=>h('li',{},picto(ic),h('span',{},t),h('b',{class:'num'},v)))))];
 }
 
 /* ---------- settings: the car's own controls ---------- */
@@ -311,21 +302,22 @@ function shootCams(){
   const k=Object.keys(CAMS).find(k=>!camPics.done[k]);if(!k)return false;
   const im=filmPreview(k,270,300);camPics.done[k]=im;for(const c of document.querySelectorAll(`canvas[data-cam="${k}"]`))c.getContext('2d').drawImage(im,0,0,180,200);return true;
 }
-/* guest build: let a player set the name shown on their licence and to people they race with */
+/* the name on your licence, which is also what people you play with see. Left empty, it stays what it was */
 function nameBox(){
-  return h('section',{},h('h3',{},'Your name'),h('div',{class:'plate-no',style:'max-width:280px'},h('i',{},'8'),h('input',{id:'myname',maxlength:14,value:Save.nick||'',placeholder:'Your name',autocomplete:'off','aria-label':'Your name',oninput:e=>{Save.nick=e.target.value.slice(0,14)},onchange:e=>{Save.nick=e.target.value.trim().slice(0,14);keep(1);paint()}})),h('p',{class:'dim note'},'Shown on your licence and to people you race with.'));
+  const box=h('input',{id:'myname',maxlength:14,autocomplete:'off',spellcheck:'false',enterkeyhint:'done',placeholder:'Your name',value:Save.nick,'aria-label':'Your name',onchange:()=>{const v=box.value.trim().slice(0,14);if(v&&v!=Save.nick){Save.nick=v;keep(1)}box.value=Save.nick}});
+  return h('section',{class:'myname'},h('h3',{},'Your name'),h('form',{onsubmit:e=>{e.preventDefault();box.blur()}},h('div',{class:'plate-no'},h('i',{},'8'),box)),h('p',{class:'dim note'},'On your licence, and what the people you play with see.'));
 }
 function settingsPage(){
   const s=Save.set,pct=v=>v?Math.round(v*100)+'%':'Off';
   return [h('div',{class:'body'},h('div',{class:'cols'},
-    !Account.active?nameBox():null,
+    nameBox(),
     KeyHelp.on?h('section',{},h('h3',{},'Keys'),KeyHelp.list(true)):h('section',{},h('h3',{},'Steering'),trio([['buttons','Buttons'],['swipe','Swipe'],['tilt','Tilt']],s.steer,setSteer,steerPic),h('p',{class:'dim note',role:'status'},tiltNote||{buttons:'Hold the arrows on either side.',swipe:'Slide a finger left or right anywhere on the road.',tilt:'Tilt the phone like a steering wheel.'}[s.steer])),
     slider('sens','settings','Steering sensitivity','sens',.6,1.5,.05,v=>v.toFixed(2)+'×'),
     h('section',{},h('h3',{},'Camera'),trio(Object.entries(CAMS).map(([k,c])=>[k,c.name]),s.cam,v=>{s.cam=v;store();paint()},camPic)),
     h('section',{},h('h3',{},'Radio'),radio(),slider('music','music','Music volume','music',0,1,.05,pct,()=>Sound.levels()),slider('sfx','sound','Engine and effects','sfx',0,1,.05,pct,()=>Sound.levels())),
     h('section',{},h('h3',{},'Speedometer'),h('div',{class:'limits'},[['km','km/h'],['mi','mph']].map(([v,t])=>h('button',{class:s.unit==v?'on':'','aria-pressed':String(s.unit==v),onclick:press(()=>{s.unit=v;store();paint()})},h('i',{},t))))),
     h('section',{},h('h3',{},'Feel'),flip('shake','Camera shake','When you crash or trade paint','shake'),flip('buzz','Vibration','On phones that support it','buzz',()=>buzz(60)),flip('again','Crash replay','Your last crash again, in slow motion','replay'),flip('star','Holiday looks','Snow at Christmas, pumpkins at Halloween','holi',()=>{Holiday.dress();U.dirty=3})),
-    h('section',{},h('h3',{},'Graphics'),h('div',{class:'seg'},[['low','Low'],['medium','Medium'],['high','High'],['ultra','Ultra']].map(([v,t])=>h('button',{class:s.gfx==v?'on':'','aria-pressed':String(s.gfx==v),onclick:press(()=>{s.gfx=v;store();setGraphics();paint()})},t))),h('p',{class:'dim note'},{low:'Smoothest. Nearly as sharp, with fewer effects.',medium:'Balanced. Right for most phones.',high:'Sharper, with every effect.',ultra:'As sharp as your screen can show. For fast phones.'}[s.gfx])),h('section',{},codeLink(),mode=='pause'?null:lessonLink()),Account.settings()))];
+    h('section',{},h('h3',{},'Graphics'),h('div',{class:'seg'},[['low','Low'],['medium','Medium'],['high','High'],['ultra','Ultra']].map(([v,t])=>h('button',{class:s.gfx==v?'on':'','aria-pressed':String(s.gfx==v),onclick:press(()=>{s.gfx=v;store();setGraphics();paint()})},t))),h('p',{class:'dim note'},{low:'Smoothest. Nearly as sharp, with fewer effects.',medium:'Balanced. Right for most phones.',high:'Sharper, with every effect.',ultra:'As sharp as your screen can show. For fast phones.'}[s.gfx])),h('section',{},codeLink(),mode=='pause'?null:lessonLink())))];
 }
 
 /* ================= START UP ================= */

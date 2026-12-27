@@ -373,7 +373,7 @@ function finish(why){
     }G.coins+=prize}
   if(why=='lost'&&RUN.ch==null)line=`Beaten by ${metres(G.riv.z+G.riv.l-G.z-D.l)}. ${RUN.row?`Back to 0 of ${RUN.foe.wins} in a row.`:'Tune your car and try again.'}`;
   if(why=='won'||why=='ghost'&&record||(why=='time'||why=='quit'||RUN.ch!=null)&&record)Sound.good();else if(why!='quit')Sound.bad();Goals.check();
-  Save.st.runs=(Save.st.runs||0)+1;Save.st.top=max(Save.st.top||0,round(G.v*KMH));const got=addXp(xp);bank();postScore();
+  Save.st.runs=(Save.st.runs||0)+1;Save.st.top=max(Save.st.top||0,round(G.v*KMH));const got=addXp(xp);bank();
   Smash.end(why,()=>results({title,line,lost,prize,got,why,then}));
 }
 /* the button on the pause page: a drive that counts points gets its receipt like any other, a race you give up takes you back to where you chose it */
@@ -601,4 +601,4 @@ function frame(t){
 }
 $('sl').append(picto('buttonL'));$('sr').append(picto('buttonR'));$('nos').insertBefore(picto('nos'),$('nlabel'));$('camera').append(picto('camera'));$('chat').append(picto('chat'));$('pause').append(picto('parked'));
 document.fonts?.load?.('900 20px Overpass').then(()=>{SET.label='';if(U.view!='race')paint()}).catch(()=>{});
-setGraphics();Title.begin();paint();keep();onStore=Account.changed;if(!Account.active&&!Save.nick){Save.nick='Racer'+(1000+Math.floor(Math.random()*9000));keep(1)}Account.start();if(window.THREE)on3D();requestAnimationFrame(frame);
+setGraphics();Title.begin();paint();keep();if(window.THREE)on3D();requestAnimationFrame(frame);

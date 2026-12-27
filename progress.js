@@ -92,7 +92,7 @@ const MODES={
   trial:{name:'Time trial',icon:'trial',text:'Beat the clock. Every checkpoint buys more time.',lives:0,cops:0,pay:.6,ready:1},
   twoway:{name:'Two-way',icon:'twoway',text:'Traffic comes at you on the left. More coins.',lives:3,cops:1,pay:1.4},
   relax:{name:'Relaxed',icon:'relax',text:'No crashes and no police. Very few coins.',lives:0,cops:0,pay:.12},
-  ghost:{name:'Ghost race',icon:'ghost',text:'Race your best drive, or a friend\'s.',lives:0,cops:0,pay:.4,ready:1},
+  ghost:{name:'Ghost race',icon:'ghost',text:'Race your best drive, or a pace car.',lives:0,cops:0,pay:.4,ready:1},
   boss:{name:'Police chief',icon:'cop',text:'Shock the chief before the time is up.',lives:3,cops:0,pay:.6,ready:1},
   truck:{name:'Boss truck',icon:'truck',text:'Burst its tyres before the time is up.',lives:3,cops:0,pay:.6,ready:1},
   story:{name:'Story',icon:'book',text:'Twenty-four chapters through all eight skies.',lives:3,cops:0,pay:.6,ready:1},
@@ -110,6 +110,8 @@ const early=(best,cars,coins)=>Math.min(6000,Math.round(best/40+120*Math.max(0,c
 {let old={};try{old=JSON.parse(localStorage.getItem('skiesSave3')||'{}');for(const k of['coastSave','coastBest','coastMute','skiesSave2'])localStorage.removeItem(k)}catch{}   /* everybody started again from nothing with this version; saves from before it are thrown away */
  for(const k in Save)if(old[k]!=null)Save[k]=k=='best'?Math.max(old[k],Save[k]):k=='set'||k=='dl'?{...Save[k],...old[k]}:old[k];}
 const WAS={pip:'#f2c230',dart:'#e4572e',nami:'#8fd3c8',yoru:'#5b4bb7',meister:'#2c5fa8',bison:'#1f7a4d',mesa:'#c7a777',konsul:'#2a2d33',arc:'#e9edf0',regent:'#0f4a3c',fjell:'#5d7f8f',brezza:'#d7263d',blitz:'#c9d1d6',tempesta:'#f0a020',stiletto:'#6336d6',halo:'#1fb7d6',jotunn:'#dfe4e6',lm1:'#e2362b',aphelion:'#15171c'};
+/* everybody starts with a name the game made up; it can be changed in the settings and before playing with friends */
+const madeUp=()=>/^Racer\d{4}$/.test(Save.nick);
 function tidy(){
   if(!Array.isArray(Save.tr))Save.tr=[];Save.tr=[...new Set(Save.tr.filter(i=>Number.isInteger(i)&&i>=0&&i<50))];if(!Save.cams||typeof Save.cams!='object'||Array.isArray(Save.cams))Save.cams={};if(!Save.ach||typeof Save.ach!='object'||Array.isArray(Save.ach))Save.ach={};if(!Save.wk||typeof Save.wk!='object')Save.wk={id:'',best:0,got:0};
   const plain=(k,d)=>{if(!Save[k]||typeof Save[k]!='object'||Array.isArray(Save[k]))Save[k]={...d};else Save[k]={...d,...Save[k]}};plain('gear',{horn:'beep',smoke:'',trail:''});plain('got',{});plain('sea',{id:'',p:0,got:0});plain('spin',{last:'',n:0});Save.star=Math.max(0,Math.min(10,Save.star|0));
@@ -117,6 +119,7 @@ function tidy(){
   for(const id in Save.own){if(!CAR[id]){delete Save.own[id];continue}Save.own[id]={...newCfg(CAR[id]),...Save.own[id]}}
   /* cars nobody repainted take the colours they were redesigned in */
   if(!Save.look){Save.look=1;for(const id in Save.own){const o=Save.own[id],n=newCfg(CAR[id]);if(o.paint==WAS[id])o.paint=n.paint;if(o.rimC=='#c9ced5')o.rimC=n.rimC}}
+  if(typeof Save.nick!='string'||!Save.nick.trim())Save.nick='Racer'+Math.floor(1000+Math.random()*9000);
   if(!Save.own[Save.cur])Save.cur='pip';if(!MODES[Save.mode]||['daily','rival','friends','lesson','boss','ghost','truck','story'].includes(Save.mode))Save.mode='endless';
 }
 tidy();if(Save.xp==null)Save.xp=early(Save.best,Object.keys(Save.own).length,Save.coins);
@@ -196,8 +199,7 @@ function addCoins(n){Save.coins+=n;Save.pending+=n}
 function spend(n){if(Save.coins<n)return false;addCoins(-n);return true}
 let cloud=null,cloudBusy=false,Me={id:null,db:null};
 const SHARED=['cur','own','xp','miss','dl','riv','st','rec','tr','cams','wk','ach','gear','got','sea','spin','star','hol','nick','mode','eco'];
-let saveOff=false,onStore=()=>{};   /* saveOff: the page is about to open again with somebody else's progress */
-const store=()=>{if(saveOff)return;try{localStorage.setItem('skiesSave3',JSON.stringify(Save))}catch{}onStore()};
+const store=()=>{try{localStorage.setItem('skiesSave3',JSON.stringify(Save))}catch{}};
 function keep(touch){if(touch)Save.gt=Date.now();store();for(const e of document.querySelectorAll('.wallet'))e.textContent=num(Math.max(0,Save.coins));push()}
 async function push(){
   if(!cloud||cloudBusy)return;cloudBusy=true;
@@ -223,24 +225,6 @@ const use=async n=>{try{return await window.claude?.use?.(n)??null}catch{return 
   cloud={ref,coins:+d?.coins||0,best:+d?.best||0,gt:+d?.gt||0};Save.coins=cloud.coins+Save.pending;Save.best=Math.max(Save.best,cloud.best);
   freshMissions();keep();if(U.view!='race')paint();
 }catch{}})();
-
-/* ================= LEADERBOARD: only people who choose a nickname appear ================= */
-const Board={rows:[],state:'idle',stop:null,sent:''};
-const clean=d=>({n:String(d?.n??'').slice(0,14)||'Driver',s:+d?.s||0,l:+d?.l||1,c:CAR[d?.c]?.name||'',t:+d?.t||0,d:String(d?.d??''),ds:+d?.ds||0});
-async function openBoard(){
-  if(Board.stop||Board.state=='wait')return;Board.state='wait';
-  const db=Me.db||await use('db');if(!db){Board.state='off';refresh();return}
-  const late=setTimeout(()=>{if(Board.state=='wait'){Board.state='slow';refresh()}},10000);
-  Board.stop=db.collection('scores').orderBy('s','desc').limit(100).onSnapshot(s=>{clearTimeout(late);Board.rows=s.docs.map(x=>({id:x.id,...clean(x.data())}));Board.state='ok';refresh()},()=>{clearTimeout(late);Board.state='off';Board.stop=null;refresh()});
-}
-const refresh=()=>{if(U.view=='board')paint()};
-async function postScore(){
-  if(!Save.nick||!Me.db||!Me.id)return;
-  const d={n:Save.nick,s:Math.floor(Save.best),l:level(),c:Save.cur,t:Math.round(Save.rec.trial||0),d:Save.dl.day,ds:Math.floor(Save.dl.day==today()?Save.dl.best:0)},k=JSON.stringify(d);
-  if(k==Board.sent)return;Board.sent=k;
-  try{await Me.db.doc('scores/'+Me.id).set(d);Board.no=false}catch(e){Board.sent='';if(e?.code=='invalid_argument'){Board.no=true;refresh()}}
-}
-async function leaveBoard(){Save.nick='';Board.sent='';keep(1);if(Me.db&&Me.id)try{await Me.db.doc('scores/'+Me.id).delete()}catch{}paint()}
 
 /* ================= WHAT THE STATS MEAN ON THE ROAD ================= */
 const SWIFT=1.15;                                         /* how much faster everything that races goes than in the first versions */

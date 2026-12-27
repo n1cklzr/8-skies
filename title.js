@@ -5,10 +5,10 @@ const Title=(()=>{
   const box=document.getElementById('title'),part=c=>box.querySelector(c),still=matchMedia('(prefers-reduced-motion:reduce)').matches;
   const AWAY=.52,HOME=2.55,FAST=31,LONG=8.6,SLIDE=1.1,PATH=FAST*SLIDE/2.4;      /* the car's angle while driving and when parked, metres a second, seconds per sky, seconds of sliding and how far that takes */
   part('.mark').append(wordmark('#fff','rgba(20,24,31,.4)'));
-  const waits=new Set(['game','account','car']),puffs=[];
-  let on=true,next='home',t=0,world=0,slide=null,turning=false,quiet=false;
+  const waits=new Set(['game','car']),puffs=[];
+  let on=true,next='home',t=0,world=0,slide=null,turning=false;
 
-  /* after a reload by the game itself (a new version, progress from another phone) you are not asked to tap again */
+  /* after a reload by the game itself (a new version) you are not asked to tap again */
   const pass=()=>{if(!on)try{sessionStorage.setItem('skiesIn',Date.now())}catch{}};
   const passed=()=>{try{const v=sessionStorage.getItem('skiesIn');sessionStorage.removeItem('skiesIn');return v!=null&&Date.now()-v<15000}catch{return false}};
 
@@ -17,7 +17,7 @@ const Title=(()=>{
     next=U.view;if(passed()){on=false;box.remove();return}
     U.view='title';world=startWorld();Object.assign(Studio.spin,{a:AWAY,v:0,idle:0});if(!still)SET.v=FAST;buildRoute(ORDER);company();
     setTimeout(()=>done('car'),9000);done('game');
-    addEventListener('keydown',e=>{if(on&&!e.repeat&&!waits.size&&!quiet&&!/^(Tab|Shift|Alt|Control|Meta)/.test(e.key)){e.preventDefault();enter()}});
+    addEventListener('keydown',e=>{if(on&&!e.repeat&&!waits.size&&!/^(Tab|Shift|Alt|Control|Meta)/.test(e.key)){e.preventDefault();enter()}});
   }
   /* the tap counts from the moment everything is ready */
   function done(what){
@@ -25,14 +25,12 @@ const Title=(()=>{
     if(waits.size)return;box.classList.add('ready');part('.tap').textContent=matchMedia('(pointer:fine)').matches?'Click to start':'Tap to start';
   }
   function hello(){
-    const n=Save.nick,back=(Save.st.runs||0)>0;part('.hello').textContent=n?`Welcome${back?' back':''}, ${n}`:back?'Welcome back':'Welcome to 8 Skies';
+    const n=madeUp()?'':Save.nick,back=(Save.st.runs||0)>0;part('.hello').textContent=n?`Welcome${back?' back':''}, ${n}`:back?'Welcome back':'Welcome to 8 Skies';
     part('.news').textContent=!back?'One road through eight skies':Holiday.ready?'There is a present for you':giftReady()?'Your daily gift is ready':`Level ${level()}`;
   }
-  /* somebody has to log in first: the logo stays, the rest makes room */
-  function hush(v){quiet=v;box.classList.toggle('quiet',v)}
 
   function enter(){
-    if(!on||waits.size||quiet)return;on=false;Sound.tap();wholeScreen();box.classList.add('gone');setTimeout(()=>box.remove(),700);
+    if(!on||waits.size)return;on=false;Sound.tap();wholeScreen();box.classList.add('gone');setTimeout(()=>box.remove(),700);
     SET.v=SET.run=0;SET.passers=[];puffs.length=0;Object.assign(Studio.spin,{v:0,idle:0});
     if(still||!Studio.ok||next!='home')Studio.spin.a=HOME;else{slide={t:0,a:Studio.spin.a};SET.run=-PATH;setTimeout(Sound.tyre,60)}
     go(next);
@@ -67,5 +65,5 @@ const Title=(()=>{
   function smoke(){const z=worldStart(SET.w)+SPOT[SET.w];for(const p of puffs){const q=P(p.x,p.y,z+p.z);glowAt(q,p.r*q[2],'#c9ccd4',.17*(1-p.t)*Math.min(1,p.t*9))}}
 
   document.getElementById('enter').onclick=enter;
-  return {begin,done,hush,tick,smoke,pass,enter,get on(){return on},get world(){return world}};
+  return {begin,done,tick,smoke,pass,enter,get on(){return on},get world(){return world}};
 })();

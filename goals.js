@@ -24,7 +24,7 @@ const Goals=(()=>{
     const due=[];for(const b of BADGES)for(let at=Save.ach[b.id]||0;at<3&&b.v()>=b.n[at];at++)due.push([b,at]);if(!due.length)return;
     const all=due.length>2?due:due.slice(0,1);let c=0;for(const [b,at] of all){Save.ach[b.id]=at+1;c+=BADGE_PAY[at]}addCoins(c);
     const [b,at]=all[0];say(all.length>1?`${all.length} badges earned`:`${BADGE_NAME[at]} badge: ${b.t}`,c,all.length>1?'star':b.ic);Sound.good();keep(1);if(U.view=='badges')paint()}
-  setInterval(()=>{if(!document.hidden&&(!Account.settings||Account.live||!Account.active)&&mode!='over'&&!Title.on&&!(U.view=='race'&&(mode!='play'||Lesson.on||G.time<8)))check()},2600);
+  setInterval(()=>{if(!document.hidden&&mode!='over'&&!Title.on&&!(U.view=='race'&&(mode!='play'||Lesson.on||G.time<8)))check()},2600);
   const count=()=>BADGES.reduce((n,b)=>n+(Save.ach[b.id]||0),0);
   const card=()=>{const w=now(),m=mine(),p=Math.min(1,m.best/w.q.n),own=w.car&&Save.own[w.car.id],show=w.q.ev=='km'?Math.floor(m.best*10)/10:num(Math.floor(m.best));return h('section',{class:'sign b week'},h('div',{class:'weekhead'},h('h2',{},'This week'),h('small',{},left()==1?'Last day':`${left()} days left`)),h('p',{},w.q.t(w.q.n)),
     h('div',{class:'weeksteps'},h('u',{style:`width:${p*100}%`}),STEPS.map(([s,c],i)=>h('i',{class:m.got>i?'got':'',style:`left:${s*100}%`},m.got>i?picto('check'):i==2?picto(own?'coin':'star'):picto('coin')))),

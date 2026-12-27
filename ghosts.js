@@ -4,8 +4,8 @@
 const Ghosts=(()=>{
   const STEP=.2,MEDALS=[['Bronze',46,300,'#d79a5b'],['Silver',32,900,'#c9d1d6'],['Gold',24.5,3000,'#ffcb05']];
   let own={},world=null,pick='',tape=null,foe=null,lists=new Map(),wait=false,msg='';
-  try{own=JSON.parse(localStorage.getItem('skiesGhosts')||'{}');if(!own||own.who&&Save.nick&&own.who!=Save.nick||typeof own!='object')own={}}catch{own={}}
-  const keepOwn=()=>{own.who=Save.nick||'';try{localStorage.setItem('skiesGhosts',JSON.stringify(own))}catch{}};
+  try{own=JSON.parse(localStorage.getItem('skiesGhosts')||'{}');if(!own||typeof own!='object')own={}}catch{own={}}
+  const keepOwn=()=>{try{localStorage.setItem('skiesGhosts',JSON.stringify(own))}catch{}};
   const best=w=>Save.rec['g'+w]||0,medal=w=>Save.rec['gm'+w]||0,sec=ms=>(ms/1000).toFixed(2)+' s',at=()=>world=world!=null&&worldOpen(world)?world:startWorld();
   const signed=()=>Account.active&&Account.live;
 
@@ -67,7 +67,7 @@ const Ghosts=(()=>{
     else{
       let o=r.me&&own[w]?own[w]:null;
       if(!o){wait=true;paint();try{o=await Account.call('ghost',{p_world:w,p_name:r.me?Save.nick:r.name})}catch{}wait=false}
-      const run=o&&unpack(o.tape);if(!run){msg='That ghost could not be loaded. Check the internet, or pick another one.';if(U.view=='ghosts')paint();return}
+      const run=o&&unpack(o.tape);if(!run){msg='That drive could not be loaded. Pick another one.';if(U.view=='ghosts')paint();return}
       const c=Net.cleanCar(o.car,o.cfg);f={name:r.me?'Your best':r.name,car:c.car,cfg:c.cfg,run,ms:+o.ms||r.ms};
     }
     if(U.view!='ghosts')return;foe=f;start({mode:'ghost',world:w});
@@ -80,7 +80,7 @@ const Ghosts=(()=>{
         h('div',{class:'trio medals'},MEDALS.map(([n,t,c,col],i)=>h('div',{class:medal(w)>i?'have':'',style:`--g:${col}`},picto(medal(w)>i?'check':'star'),h('b',{},n),h('span',{class:'num'},t.toFixed(1)+' s'),h('small',{},medal(w)>i?'Yours':[coin(),num(c)])))),
         h('h3',{style:'margin-top:18px'},'Who do you race?'),
         h('ol',{class:'ghosts',role:'listbox'},l.map((r,i)=>h('li',{},h('button',{class:r==on?'on':'',role:'option','aria-selected':String(r==on),onclick:press(()=>{pick=r.key;msg='';paint()})},h('i',{},String(i+1)),h('span',{},h('b',{},r.name),h('small',{},r.sub)),h('em',{class:'num'},sec(r.ms)))))),
-        msg?h('p',{class:'dim',style:'margin-top:12px'},msg):h('p',{class:'dim',style:'margin-top:12px'},signed()?'Friends who have driven here show up in this list.':'Log in to see your friends here.')),
+        msg?h('p',{class:'dim',style:'margin-top:12px'},msg):h('p',{class:'dim',style:'margin-top:12px'},signed()?'Friends who have driven here show up in this list.':best(w)?'Beat your own best, or one of the pace cars.':'Your best drive joins this list as soon as you have one.')),
       h('div',{class:'foot'},h('button',{class:'cta',disabled:wait,onclick:press(()=>race(w,on))},picto('ghost'),wait?'Loading…':`Race ${on.me?'your best':called({name:on.name,pace:on.i})}`))];
   }
   return {called,begin,tick,result,page,again,best,medal,MEDALS,get gold(){return ORDER.filter(w=>medal(w)>2).length},get count(){return ORDER.reduce((n,w)=>n+medal(w),0)},test:{pack,unpack,rows,get own(){return own},set foe(f){foe=f},PACE}};
