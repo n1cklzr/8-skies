@@ -174,7 +174,7 @@ const Ribbon=(()=>{
   /* on the island: a real ribbon behind every car that has one */
   const N=26;
   function make(T,scene){const geo=new T.BufferGeometry(),pos=new Float32Array(N*4*3),col=new Float32Array(N*4*3),idx=[];for(let s=0;s<2;s++)for(let i=0;i<N-1;i++){const a=(s*N+i)*2;idx.push(a,a+1,a+2,a+1,a+3,a+2)}geo.setIndex(idx);geo.setAttribute('position',new T.BufferAttribute(pos,3));geo.setAttribute('color',new T.BufferAttribute(col,3));
-    const m=new T.Mesh(geo,new T.MeshBasicMaterial({vertexColors:true,transparent:true,blending:T.AdditiveBlending,depthWrite:false,side:2,toneMapped:false}));m.frustumCulled=false;m.renderOrder=5;scene.add(m);return {m,pos,col,pts:[],c:new T.Color,k:0}}
+    const m=new T.Mesh(geo,new T.MeshBasicMaterial({vertexColors:true,transparent:true,blending:T.AdditiveBlending,depthWrite:false,side:2,forceSinglePass:true,toneMapped:false}));m.frustumCulled=false;m.renderOrder=5;scene.add(m);return {m,pos,col,pts:[],c:new T.Color,k:0}}
   function island(o,color,dt,T,scene){
     if(!color||calm||!o.car){if(o.rib)drop(o);return}const r=o.rib||(o.rib=make(T,scene)),v=Math.abs(o.v||0),k=o.burn||(o.flags&1)?1:clamp((v-14)/50,0,.6);r.k+=(k-r.k)*Math.min(1,dt*4);r.m.visible=r.k>.02&&(o.far??0)<350;if(!r.m.visible){r.pts.length=0;return}
     const sn=-Math.sin(o.yaw),cs=-Math.cos(o.yaw),L=o.car.c.L/2,w=o.car.c.W*.4,x=o.x-sn*L,z=o.z-cs*L,y=o.y+o.car.c.H*.52,p=[x+cs*w,y,z-sn*w,x-cs*w,y,z+sn*w],f=r.pts[1];if(r.pts.length&&Math.hypot(x-r.pts[0][6],z-r.pts[0][7])>25)r.pts.length=0;p.push(x,z);

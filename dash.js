@@ -79,7 +79,7 @@ const Dash=(()=>{
   function frame(dt,me){
     if(!on)return;const t=now(),run=t>=go,s=(t-go)/1000;if(Island.busy)return stop();
     if(!run){const k=Math.ceil(-s);if(k!=shownN&&k<=HOLD){shownN=k;big.textContent=String(k);Sound.count(false)}if(go>1e14)big.textContent=''}
-    else if(shownN!=0){shownN=0;big.textContent='Go!';Sound.count(true);setTimeout(()=>{if(big)big.hidden=true},700)}
+    else if(shownN!=0){shownN=0;big.textContent='Go!';Sound.count(true);setTimeout(()=>{if(big&&shownN==0)big.hidden=true},700)}
     /* where you are along the line. Whoever has lost it for a second is looked for further on as well */
     {const l=way.line,i=mine.i<0?Math.round(mine.s/l.d):mine.i,w=astray>1?Math.round(300/l.d):16,f=Ways.find(l,me.x,me.z,i+w-16,w);if(f.d<(astray>1?26:60)){mine.i=f.i;mine.s=f.s}astray=f.d>26&&run?astray+dt:0}
     /* they wait for you a little when they are far ahead, and try harder when they are behind */

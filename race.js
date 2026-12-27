@@ -15,7 +15,7 @@ const KIND={car:[1.8,4.3],taxi:[1.8,4.4],van:[2.04,5.5],truck:[2.45,9.4],bus:[2.
 const CHECK=600, FINISH=2400, line=()=>RUN.dist||FINISH;                            /* metres between time-trial checkpoints, and the length of a race */
 
 let mode='idle',RUN={mode:'endless'},G=null,MINE=myCar(),FIT=myCfg(),D=driveOf(MINE,FIT);
-let idle=0,spare=0,cars=[],coins=[],things=[],sparks=[],keys={},shake=0,last=0,fade=0,flash=0,dirty=false,beats=0,printed='';
+let idle=0,spare=0,nextPic=0,cars=[],coins=[],things=[],sparks=[],keys={},shake=0,last=0,fade=0,flash=0,dirty=false,beats=0,printed='';
 const fresh=()=>({bite:0,z:0,z0:0,x:0,vx:0,push:0,v:0,steer:0,braking:false,score:0,lives:3,nos:.4,safe:0,time:0,burn:false,passes:0,skid:false,
   coins:0,hot:0,banked:0,chain:0,chainT:0,topMulti:1,log:{},stunts:0,draft:0,draftCar:null,draftPay:0,fast:0,wrong:0,weave:0,side:0,recent:[],hitKm:false,odo:0,
   nextCoins:0,nextPow:0,nextWx:0,nextOn:0,line:0,streak:0,streakT:0,world:null,worlds:new Set(),seen:{},pow:{magnet:0,shield:0,slow:0,double:0},flat:0,
@@ -429,9 +429,9 @@ onMission=m=>{if(mode=='play'){feed('Mission done!',m.c,1,0,'mission');Sound.goo
 
 /* ================= SCREENS ================= */
 function letGo(){keys={};document.querySelectorAll('#pad .on').forEach(b=>b.classList.remove('on'))}
-function show(m){mode=m;$('hud').hidden=$('feed').hidden=m=='idle'||m=='done'||m=='pause';$('mid2').hidden=m!='play';$('pad').hidden=m!='play';$('panel').hidden=m!='pause'&&m!='done';if(m!='play'){letGo();$('ready').hidden=true;delete shown.readyhidden;$('snap')?.remove();for(const e of $('rear').children)e.hidden=true}}
+function show(m){mode=m;$('hud').hidden=$('feed').hidden=m=='idle'||m=='done'||m=='pause';$('mid2').hidden=m!='play';$('pad').hidden=m!='play';$('panel').hidden=m!='pause'&&m!='done';if(m!='play'){letGo();$('round').replaceChildren();$('ready').hidden=true;delete shown.readyhidden;$('snap')?.remove();for(const e of $('rear').children)e.hidden=true}}
 function start(run){wholeScreen();
-  stopPreview();U.view='race';$('shell').hidden=true;$('feed').textContent='';warned=-1e9;clearTimeout(feedLater);begin(run);show('play');setView(Save.set.cam);if(!calm)fade=1;last=performance.now();
+  stopPreview();U.view='race';$('shell').hidden=true;$('feed').textContent='';$('round').replaceChildren();warned=-1e9;clearTimeout(feedLater);begin(run);show('play');setView(Save.set.cam);if(!calm)fade=1;last=performance.now();
   $('nlabel').textContent=D.ev?'Boost':'Nitro';$('nos').replaceChild(picto(D.ev?'bat':'nos'),$('nos').children[1]);$('unit').textContent=paceUnit();$('pad').dataset.steer=Save.set.steer;layStrip();
   if(Save.set.steer=='tilt'&&!tilt.on)askTilt().then(ok=>{if(!ok&&Save.set.steer=='tilt'){Save.set.steer='swipe';$('pad').dataset.steer='swipe';store();feed('No tilt here: slide a finger to steer',0,0,0,'swipe')}});
   const hint=RUN.mode=='story'?[TALES[RUN.ch].goal,TALES[RUN.ch].ic]:RUN.mode=='ghost'?[`Beat ${Ghosts.called(G.ghost)}`,'ghost']:RUN.mode=='boss'?['Drive into the Shocks to hit back','bolt']:RUN.mode=='truck'?['Ram the tyres while they glow','tyr']:RUN.mode=='friends'?['First to the finish wins','friends']:RUN.mode=='rival'?[RUN.foe.wins&&!Save.riv[RUN.foe.id]?`Win ${RUN.row+1} of ${RUN.foe.wins} in a row`:`Beat ${RUN.foe.name} to the finish`,'rival']:RUN.mode=='daily'?[RUN.daily.text,'daily']:RUN.mode=='trial'?['Reach the checkpoint in time','trial']:RUN.mode=='twoway'?['Left lane is oncoming','twoway']:!Save.best?[Save.set.steer=='swipe'?'Slide your finger to steer':Save.set.steer=='tilt'?'Tilt to steer':'Hold the arrows to steer',Save.set.steer]:null;
@@ -469,7 +469,7 @@ function snapshot(t){
 }
 
 /* ================= HEADS-UP DISPLAY ================= */
-const shown={};const put=(id,v)=>{if(shown[id]!==v){shown[id]=v;$(id).textContent=v}},set=(id,p,v)=>{const k=id+p;if(shown[k]!==v){shown[k]=v;if(p=='hidden'||p=='className')$(id)[p]=v;else $(id).style[p]=v}};
+const shown={};const put=(id,v)=>{if(shown[id]!==v){shown[id]=v;$(id).textContent=v}},set=(id,p,v)=>{const k=id+p;if(shown[k]!==v){shown[k]=v;if(p=='hidden'||p=='className')$(id)[p]=v;else $(id).style[p]=v}},bar=(id,p,v)=>{const k=id+p;if(shown[k]!==v){shown[k]=v;$(id).style.setProperty(p,v)}};
 const skyIcon=w=>{const k=w==HARBOUR&&(wx.kind=='clear'||wx.kind=='fog')?'rain':wx.kind;return k=='clear'?'clear':w==SNOW&&k!='fog'?'snow':w==DESERT&&k=='storm'?'sand':k};
 /* the time of day here: it runs from the middle of one world to the middle of the next */
 function hourAt(z){
@@ -488,20 +488,20 @@ function hud(){
   else if(G.tale&&RUN.dist){set('here','left',clamp(far()/line()*100,0,100).toFixed(1)+'%');set('foe','hidden',!G.tale.car);if(G.tale.car)set('foe','left',clamp((G.tale.car.z-G.z0)/line()*100,0,100).toFixed(1)+'%')}
   else if(G.ghost){set('here','left',clamp(far()/line()*100,0,100).toFixed(1)+'%');set('foe','left',clamp((G.ghost.z-G.z0)/line()*100,0,100).toFixed(1)+'%')}
   else if(G.pals){set('here','left',clamp(far()/line()*100,0,100).toFixed(1)+'%');for(const p of G.pals)if($('pal'+p.id))set('pal'+p.id,'left',clamp((p.z-G.z0)/line()*100,0,100).toFixed(1)+'%')}
-  else{const u=lapPos(G.z);let k=0;while(u>=START[k+1])k++;const p=eightSpot(ROUTE[k],(u-START[k])/(START[k+1]-START[k]));set('dot','left',((p[0]-8)/84*100).toFixed(1)+'%');set('dot','top',((p[1]-4)/114*100).toFixed(1)+'%');put('hour',clockText(floor(hourAt(G.z)*12)/12))}
-  $('fill').style.setProperty('--f',G.nos.toFixed(3));set('mult','className',multi()>1?'on':'');put('mx',String(multi()));$('mt').style.transform=`scaleX(${clamp(G.chainT/4.5,0,1).toFixed(2)})`;
-  const M=rules();set('lives','hidden',!M.lives);if(M.lives)[...$('lives').children].forEach((e,i)=>e.classList.toggle('off',i>=G.lives));
+  else{const u=lapPos(G.z);let k=0;while(u>=START[k+1])k++;const p=eightSpot(ROUTE[k],(u-START[k])/(START[k+1]-START[k]));set('dot','left',((p[0]-8)/84*100).toFixed(1)+'%');set('dot','top',((p[1]-4)/114*100).toFixed(1)+'%');const at=floor(hourAt(G.z)*12);if(shown.at!==at){shown.at=at;put('hour',clockText(at/12))}}
+  bar('fill','--f',G.nos.toFixed(3));set('mult','className',multi()>1?'on':'');put('mx',String(multi()));set('mt','transform',`scaleX(${clamp(G.chainT/4.5,0,1).toFixed(2)})`);
+  const M=rules();set('lives','hidden',!M.lives);if(M.lives&&shown.left!==G.lives){shown.left=G.lives;[...$('lives').children].forEach((e,i)=>e.classList.toggle('off',i>=G.lives))}
   /* what matters most right now, in the middle */
   const cop=G.star>0,trial=RUN.mode=='trial',foe=!!G.riv,crew=!!G.pals,gh=G.ghost,tale=G.tale?Story.text:'',day=RUN.mode=='daily';set('cops','hidden',!cop);set('timer','hidden',G.count>0&&(foe||crew||!!gh)||!trial&&!foe&&!crew&&!gh&&!G.boss&&!G.rig&&!tale&&!Wild.text&&!(day&&!cop));if(Wild.text)put('timer',Wild.text);const bt=G.boss||G.rig;if(bt)put('timer',String(max(0,Math.ceil(bt.clock))));
-  if(cop){[...$('stars').children].forEach((e,i)=>e.classList.toggle('on',i<G.star));put('hot',num(G.hot));const bust=G.bust>.05,c=$('chase').style;c.setProperty('--f',(bust?G.bust:G.flee).toFixed(2));c.setProperty('--fc',bust?'#d3222b':'#00a65a');c.setProperty('--g',clamp((G.near??999)/70,0,1).toFixed(2));put('fleet',bust?'Boxed in':G.flee>.02?'Losing them':G.near<200?`${round(G.near)} m behind`:'On the way')}
+  if(cop){if(shown.lit!==G.star){shown.lit=G.star;[...$('stars').children].forEach((e,i)=>e.classList.toggle('on',i<G.star))}put('hot',num(G.hot));const bust=G.bust>.05,c='chase';bar(c,'--f',(bust?G.bust:G.flee).toFixed(2));bar(c,'--fc',bust?'#d3222b':'#00a65a');bar(c,'--g',clamp((G.near??999)/70,0,1).toFixed(2));put('fleet',bust?'Boxed in':G.flee>.02?'Losing them':G.near<200?`${round(G.near)} m behind`:'On the way')}
   if(tale&&!Wild.text)put('timer',tale);else if(tale);else if(gh)put('timer',`${G.time.toFixed(1)}  ${gh.gap>=0?'−':'+'}${abs(gh.gap||0).toFixed(1)} s`);else if(trial)put('timer',G.clock.toFixed(1));else if(crew)put('timer',`${nth(1+G.pals.filter(p=>p.z>G.z).length)} of ${G.pals.length+1}`);else if(foe){const d=round(G.z-G.riv.z);put('timer',d>=0?`+${d} m`:`−${-d} m`)}else if(day&&!cop){const q=RUN.daily.goal;put('timer',G.goalDone||RUN.daily.done?'Goal reached':`${q.ev=='km'?goalNow():num(goalNow())} / ${num(q.n)}\n${q.u}`)}
   set('timer','className',(trial&&G.clock<6||bt?.clock<10||tale&&Story.hot||Wild.near>.55?'hot':'')+(day?' small':shown.timer?.length>8?' long':''));
-  for(const k in G.pow){const on=G.pow[k]>0;set('pow-'+k,'hidden',!on);if(on)$('pow-'+k).style.setProperty('--p',min(1,G.pow[k]/POWER[k][2]).toFixed(2))}
+  for(const k in G.pow){const on=G.pow[k]>0;set('pow-'+k,'hidden',!on);if(on)bar('pow-'+k,'--p',min(1,G.pow[k]/POWER[k][2]).toFixed(2))}
   const now=worldAt(G.z),bad=!inTunnel(G.z)&&wx.pay>.08;set('sky','hidden',!bad);if(bad){const ic=skyIcon(now)=='clear'?'rain':skyIcon(now),t=`+${round(wx.pay*100)}%`;if(shown.skyT!=ic+t){shown.skyT=ic+t;$('sky').replaceChildren(picto(ic),t,coin())}}
   const n=G.count>0?Math.ceil(G.count):M.ready&&G.time<.7?0:-1;set('ready','hidden',n<0);if(shown.lamp!=n){shown.lamp=n;$('ready').dataset.n=n}
   /* police behind you, which the camera cannot see */
-  let i=0;for(const c of G.cops){if(c.dead||c.quit||c.z>cz-1||i>2)continue;const e=$('rear').children[i++];e.hidden=false;e.style.left=(W>H?clamp(45+(c.x-cx)*4,24,60):clamp(50+(c.x-cx)*7,10,90))+'%';e.lastChild.textContent=`${round(G.z-c.z)} m`}
-  for(;i<3;i++)$('rear').children[i].hidden=true;
+  let i=0;const back=$('rear').children;for(const c of G.cops){if(c.dead||c.quit||c.z>cz-1||i>2)continue;const e=back[i++];e.style.left=(W>H?clamp(45+(c.x-cx)*4,24,60):clamp(50+(c.x-cx)*7,10,90))+'%';e.lastChild.textContent=`${round(G.z-c.z)} m`}
+  if(shown.back!==i){shown.back=i;for(let j=0;j<3;j++)back[j].hidden=j>=i}
 }
 
 /* ================= CONTROLS: buttons, swiping, tilting or a keyboard ================= */
@@ -592,7 +592,7 @@ function sing(){
 }
 /* works out the shapes of the traffic while you are still in the menus, so none has to be made in the middle of a race */
 const MODELS=[...new Set(STREET)].flatMap(m=>[[m,0],[m,180]]).concat(['fjell','meister'].flatMap(m=>[[m,0,true],[m,90,true]]));
-function modelNext(){if(!Models.done&&!U.flat)return;const m=MODELS.shift();if(m)Models.low(...m)||lowCar(...m);else Track.ahead()}
+function modelNext(){if(!Models.done&&!U.flat)return;if(GPU.on&&Models.ready){Track.ahead(performance.now()+4);return}const m=MODELS.shift();if(m)Models.low(...m)||lowCar(...m)}
 function frame(t){
   if(lite&&mode=='play'&&U.view=='race'&&t-last<10){requestAnimationFrame(frame);return}
   const raw=max(0,(t-last)/1000||0),dt=min(raw,.05);last=t;
@@ -605,8 +605,8 @@ function frame(t){
   else if(mode=='replay')Smash.roll(dt);
   if(U.view!='race'){
     /* quiet moments on the main screen: the shapes of the traffic, and the sky of the next rival, so that page opens at once */
-    if(spare%8==4)modelNext();else if(spare%4==2&&U.view=='home'&&Models.done)Sky.work([SET.w,(nextRival()||foe()).world],3);
-    const staged=STAGED.includes(U.view);if(!Studio.spin.drag&&++spare%3==0&&!thumbNext())shootCams();      /* pictures first, so the parked car is always drawn last */
+    if(spare%4==0)modelNext();else if(spare%4==2&&U.view=='home'&&Models.done)Sky.work([SET.w,(nextRival()||foe()).world],3);
+    const staged=STAGED.includes(U.view);if(!Studio.spin.drag){spare++;if(t>=nextPic){const a=performance.now();if(thumbNext()||shootCams())nextPic=t+max(45,(performance.now()-a)*4)}}      /* pictures first, so the parked car is always drawn last. A slow phone gets a longer rest after each, so that the page keeps moving smoothly */
     if(staged){CLOCK+=dt;idle+=dt;const rolls=Title.tick(dt);if(U.dirty||rolls||idle>(calm?9:lite?.12:.05)){drawSet(U.dirty?0:idle);idle=0;if(U.dirty)U.dirty--}Studio.tick(dt)}
   }
   else if(mode=='play'||mode=='over'||mode=='replay'||dirty){draw(dt);if(printed){snapshot(printed);printed=''}beats++;Track.prepare(ECO>2?1.5:2.5);if(lite&&beats%3||!Studio.bakeNext(moodsAhead(G.z)))Sky.work(skiesAhead(G.z),lite?3:4);if(dirty||mode!='play'||beats%(ECO>1?4:2)==0)hud();dirty=false}
@@ -615,4 +615,5 @@ function frame(t){
 }
 $('sl').append(picto('buttonL'));$('sr').append(picto('buttonR'));$('nos').insertBefore(picto('nos'),$('nlabel'));$('camera').append(picto('camera'));$('chat').append(picto('chat'));$('pause').append(picto('parked'));
 document.fonts?.load?.('900 20px Overpass').then(()=>{SET.label='';if(U.view!='race')paint()}).catch(()=>{});
+GPU.onReset.push(chip=>{if(chip){dirty=true;U.dirty=2}});      /* the phone gave the graphics memory back: the picture has to be drawn again, even while the game stands still */
 setGraphics();Title.begin();paint();keep();if(window.THREE)on3D();requestAnimationFrame(frame);

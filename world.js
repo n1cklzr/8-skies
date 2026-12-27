@@ -726,7 +726,7 @@ function drawMine(){
 }
 function drawBonnet(){
   const lit=moods(cz+4),im=Studio.hood(lit[0][0]),tip=G.steer*-9,bob=calm?0:sin(CLOCK*29)*1.1*min(1,G.v/40);
-  if(im){const y=HOR-H*.06+bob+3,t=H*1.06-HOR+8;for(const [m,o] of lit){g.globalAlpha=o;g.drawImage(Studio.hood(m),tip-6,y,W+12,t)}g.globalAlpha=1}
+  if(im){const y=HOR-H*.06+bob+3,t=H*1.06-HOR+8;for(const [m,o] of lit){const q=Studio.hood(m);if(q){g.globalAlpha=o;g.drawImage(q,tip-6,y,W+12,t)}}g.globalAlpha=1}
   else{const y=H*(H>560?.7:.74);g.fillStyle=tone(FIT.paint,.9);g.beginPath();g.moveTo(-10,H+10);g.lineTo(-10,y+40);g.quadraticCurveTo(W/2+tip,y-26,W+10,y+40);g.lineTo(W+10,H+10);g.fill()}
   /* the dashboard covers what is left below a short bonnet */
   if(NOSE.dash<H){const y=NOSE.dash+bob-4,q=g.createLinearGradient(0,y-10,0,H);q.addColorStop(0,'#2b2e36');q.addColorStop(.16,'#1b1d23');q.addColorStop(1,'#0f1014');g.fillStyle=q;g.beginPath();g.moveTo(-20,H+20);g.lineTo(-20,y+10);g.quadraticCurveTo(W/2,y-14,W+20,y+10);g.lineTo(W+20,H+20);g.fill();g.strokeStyle='rgba(255,255,255,.16)';g.lineWidth=1.5;g.stroke()}
@@ -848,14 +848,16 @@ function lens(dt){
   else if(go&&dt>0){const k=clamp((G.v-WASV)/dt/32,-1,1);CAMX=abs(G.x-CAMX)>6?G.x:CAMX+(G.x-CAMX)*min(1,dt*9);SURGE+=(k-SURGE)*min(1,dt*5);LEAN+=((Save.set.shake&&mode=='play'?clamp(G.steer,-1.2,1.2)*clamp(G.v/45,0,1)*(CAM.hood?.02:.014):0)-LEAN)*min(1,dt*4.5)}WASV=G.v;
   if(!CAM.hood)BACK=CAM.back*(1-LENS*.7+SURGE*.045);
 }
-const airHex=c=>'#'+mix(c,[255,255,255],.45).map(v=>round(v).toString(16).padStart(2,'0')).join('');
+const airHex=c=>'#'+mix(c,[255,255,255],.45).map(v=>round(v).toString(16).padStart(2,'0')).join(''),AIRS=[],DICE=Array.from({length:128},(_,i)=>hash(i));
+/* a see-through colour. The graphics chip takes the numbers as they are, only a canvas needs them written out */
+const sheer=(c,a)=>GPU.on?[c[0],c[1],c[2],a]:`rgba(${c[0]},${c[1]},${c[2]},${a})`;
 /* mist, grit and wind that stand still in the world, so they rush past you */
 function rushing(inside){
-  const k=FAST*.75+BURN*.6;if(k<.06||calm)return;const id=where(cz+20,EASE).id,c=airHex(WORLDS[id].mist),wet=1+wx.rain*.7+wx.fog*.6,dim=1-.45*S.night,n=ECO>2?8:ECO?20:44,smoke=Save.gear.smoke&&shimmer(Save.gear.smoke);
+  const k=FAST*.75+BURN*.6;if(k<.06||calm)return;const id=where(cz+20,EASE).id,c=AIRS[id]||(AIRS[id]=airHex(WORLDS[id].mist)),D=DICE,wet=1+wx.rain*.7+wx.fog*.6,dim=1-.45*S.night,n=ECO>2?8:ECO?20:44,smoke=Save.gear.smoke&&shimmer(Save.gear.smoke);
   /* streaks of grit on the tarmac */
-  g.lineCap='butt';for(let i=0,m=ECO>2?6:ECO?16:30;i<m;i++){const L=70,z=cz+2.4+(((hash(i+4)*L-cz)%L)+L)%L,x=(hash(i+60)-.5)*15.6,a=P(x,.02,z),b=P(x,.02,z+1.2+G.v*.035);if(a[1]>H+60)continue;g.strokeStyle=`rgba(255,255,255,${(.05+.2*hash(i+9))*k*dim})`;g.lineWidth=max(.6,.05*a[2]);g.beginPath();g.moveTo(a[0],a[1]);g.lineTo(b[0],b[1]);g.stroke()}
+  g.lineCap='butt';g.strokeStyle='#fff';for(let i=0,m=ECO>2?6:ECO?16:30;i<m;i++){const L=70,z=cz+2.4+(((D[i+4]*L-cz)%L)+L)%L,x=(D[i+60]-.5)*15.6,a=P(x,.02,z),b=P(x,.02,z+1.2+G.v*.035);if(a[1]>H+60)continue;g.globalAlpha=(.05+.2*D[i+9])*k*dim;g.lineWidth=max(.6,.05*a[2]);g.beginPath();g.moveTo(a[0],a[1]);g.lineTo(b[0],b[1]);g.stroke()}g.globalAlpha=1;
   if(!inside)for(let i=0;i<n;i++){
-    const L=120,z=cz+3+(((hash(i)*L-cz*1.12)%L)+L)%L,r=z-cz,m=hash(i+30)>.5?1:-1,x=m*(3.4+hash(i+20)*8.5),p=P(x,.25+hash(i+50)*1.5,z),fade=min(1,(r-2)/7)*min(1,(L-r)/50),w=(3.2+hash(i+70)*5);
+    const L=120,z=cz+3+(((D[i]*L-cz*1.12)%L)+L)%L,r=z-cz,m=D[i+30]>.5?1:-1,x=m*(3.4+D[i+20]*8.5),p=P(x,.25+D[i+50]*1.5,z),fade=min(1,(r-2)/7)*min(1,(L-r)/50),w=(3.2+D[i+70]*5);
     glowAt(p,w*p[2],c,min(.95,.9*k*fade*wet)*dim,w*.3*p[2])}
   /* spray thrown up behind the wheels */
   if(!CAM.hood&&!inside)for(const e of[-1,1])for(let j=0;j<6;j++){const u=(CLOCK*4+j/6+(e>0?.09:0))%1,z=G.z-.2-u*3.4;if(z<cz+1.6)continue;const p=P(G.x+e*(.72+u*.5),.18+u*.4,z);glowAt(p,(.5+u*1.5)*p[2],smoke||(BURN>.4&&j%3==0?FIT.fire:c),(smoke?min(1,1.5*k):.8*k*wet*dim)*(1-u),(.3+u*.75)*p[2])}
@@ -869,10 +871,11 @@ function smear(){
   for(let j=0;j<2;j++){const s=1+.02*(j+1)*k,x0=W/2-W/2*s,y0=HOR-HOR*s;g.save();g.beginPath();g.rect(-30,-30,W+60,H+60);g.ellipse(W/2,HOR+(H-HOR)*.34,W*(.3+.13*j),H*(.27+.08*j),0,0,7,true);g.clip('evenodd');g.globalAlpha=.42;g.drawImage(ECHO,x0,y0,W*s,H*s);g.restore()}
 }
 /* wind lines, and a tunnel of mist round the screen while the nitro burns */
+const PURE=[255,255,255];
 function windscreen(){
   const k=FAST*.5+BURN;if(calm||k<.12)return;const R=max(W,H)*.62,c=WORLDS[where(cz+20,EASE).id].mist,m=mix(c,[255,255,255],.5).map(v=>v|0);
-  if(ECO<2){const q=g.createRadialGradient(W/2,HOR+(H-HOR)*.25,R*.42,W/2,HOR+(H-HOR)*.25,R*1.12);q.addColorStop(0,`rgba(${m},0)`);q.addColorStop(.6,`rgba(${m},${.1*k*(1-.4*S.night)})`);q.addColorStop(1,`rgba(${m},${.46*k*(1-.4*S.night)})`);g.fillStyle=q;g.fillRect(-20,-20,W+40,H+40);}
-  for(let i=0,n=round((lite?7:16)*k);i<n;i++){const a=random()*PI*2,r=R*(.48+random()*.34),l=R*(.1+random()*.24)*k,w=.8+random()*2.4*k,x=cos(a),y=sin(a);g.fillStyle=BURN>.3&&i%3==0?FIT.fire+'99':`rgba(255,255,255,${.16+.3*random()*k})`;g.beginPath();g.moveTo(W/2+x*r,HOR+y*r);g.lineTo(W/2+x*(r+l)-y*w,HOR+y*(r+l)+x*w);g.lineTo(W/2+x*(r+l)+y*w,HOR+y*(r+l)-x*w);g.fill()}
+  if(ECO<2){const q=g.createRadialGradient(W/2,HOR+(H-HOR)*.25,R*.42,W/2,HOR+(H-HOR)*.25,R*1.12);q.addColorStop(0,sheer(m,0));q.addColorStop(.6,sheer(m,.1*k*(1-.4*S.night)));q.addColorStop(1,sheer(m,.46*k*(1-.4*S.night)));g.fillStyle=q;g.fillRect(-20,-20,W+40,H+40);}
+  for(let i=0,n=round((lite?7:16)*k);i<n;i++){const a=random()*PI*2,r=R*(.48+random()*.34),l=R*(.1+random()*.24)*k,w=.8+random()*2.4*k,x=cos(a),y=sin(a);g.fillStyle=BURN>.3&&i%3==0?FIT.fire+'99':sheer(PURE,.16+.3*random()*k);g.beginPath();g.moveTo(W/2+x*r,HOR+y*r);g.lineTo(W/2+x*(r+l)-y*w,HOR+y*(r+l)+x*w);g.lineTo(W/2+x*(r+l)+y*w,HOR+y*(r+l)-x*w);g.fill()}
 }
 function draw(dt){
   if(GPU.on)GPU.begin();

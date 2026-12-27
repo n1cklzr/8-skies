@@ -72,10 +72,16 @@ const Models=(()=>{
   /* where the white doors of a police car begin and end */
   const doors=(g,L)=>{const [a,b]=split(g,(x,y,z)=>L*.2-z),[c,d]=a?split(a,(x,y,z)=>z+L*.2):[null,null];return [b,c,d].filter(Boolean)};
   const same=(x,y,z)=>[x,y,z],mirror=(x,y,z)=>[-x,y,z];
-  /* the whole car, dressed the way its owner chose. The answer looks like that of Studio's older shapes */
+  /* the whole car, dressed the way its owner chose. The answer looks like that of Studio's older shapes. The last few are kept, because trying on
+     another colour or another set of wheels changes only a part of it: nobody may write in them */
+  const last=new Map(),again=(key,make)=>{let v=last.get(key);if(v)last.delete(key);else v=make();last.set(key,v);if(last.size>6)last.delete(last.keys().next().value);return v};
   function build(c,cfg,lev){
-    const src=c.body||c.id,M=head.cars[src].meta,body=Bag(),wheels=Bag(),W=cfg.wing&&cfg.wing!='stock'?cfg.wing:M.wing||'none',air=Math.max(M.aero||0,cfg.up?.aer||0),parts=new Set(['body','one','wing_'+W,'aero'+air]),st=cfg.stripe||'none',hL=M.L/2;
-    const two=(m,g)=>{if(m=='paint'&&cfg.seam)for(const q of doors(g,M.L)){body.add(m,q,same);body.add(m,q,mirror)}else{body.add(m,g,same);body.add(m,g,mirror)}};
+    const src=c.body||c.id,M=head.cars[src].meta,W=cfg.wing&&cfg.wing!='stock'?cfg.wing:M.wing||'none',air=Math.max(M.aero||0,cfg.up?.aer||0),st=cfg.stripe||'none',K=cfg.rim??M.rim,cop=c.cop?1:0;
+    return {bufs:again([src,lev,W,air,st,cop,cfg.seam?1:0].join(),()=>shell(M,src,lev,W,air,st,cop,cfg.seam)),wheels:again('w'+[src,lev,K].join(),()=>axles(M,lev,K)),info:{R:M.RR,RF:M.RF,zF:M.FY,zR:M.RY,wx:M.wx.r,tip:M.screen,ex:M.ex,real:1}};
+  }
+  function shell(M,src,lev,W,air,st,cop,seam){
+    const body=Bag(),parts=new Set(['body','one','wing_'+W,'aero'+air]),hL=M.L/2;
+    const two=(m,g)=>{if(m=='paint'&&seam)for(const q of doors(g,M.L)){body.add(m,q,same);body.add(m,q,mirror)}else{body.add(m,g,same);body.add(m,g,mirror)}};
     /* stripes are cut out of the paint itself, so they lie perfectly flat on every curve */
     const lane=st=='twin'?[.055,.215]:st=='center'?[-1,.16]:null,door=[-(M.FY+M.RY)/2-.08,M.side?M.side+.13:M.H*(M.chunky?.47:.37),Math.min(.25,M.H*.185)],lid=[M.screen?-(hL-(hL-(M.screen[1]*M.L-hL))*.32):0,.2];
     const disc=(g,x,y,r)=>both(g,...Array.from({length:20},(_,k)=>{const a=k/20*Math.PI*2,u=Math.cos(a),v=Math.sin(a);return (px,py,pz)=>r-(x(px,py,pz)*u+y(px,py,pz)*v)})),lift=g=>{for(let j=0;j<g.p.length;j++)g.p[j]+=g.n[j]*.0025;return g};
@@ -83,7 +89,7 @@ const Models=(()=>{
       if(!parts.has(part))continue;if(part=='one'){if(mat=='plate'){const [,,h,w,t]=[...M.plate];g.uv=(q,k)=>k[2]>.5?[q[0]/w+.5,(q[1]-M.plate[2])/t+.5]:[.02,.5]}body.add(mat,g,same);continue}
       if(mat!='paint'){two(mat,g);continue}
       /* a patrol car: white doors, and further down the lights on the roof */
-      if(c.cop){const [f,m,r]=[split(g,(x,y,z)=>M.L*.2-z)].flatMap(([a,b])=>{const [q,e]=a?split(a,(x,y,z)=>z+M.L*.2):[null,null];return [b,q,e]});for(const q of[f,r])if(q)two('paint',q);if(m)two('stripe',m);continue}
+      if(cop){const [f,m,r]=[split(g,(x,y,z)=>M.L*.2-z)].flatMap(([a,b])=>{const [q,e]=a?split(a,(x,y,z)=>z+M.L*.2):[null,null];return [b,q,e]});for(const q of[f,r])if(q)two('paint',q);if(m)two('stripe',m);continue}
       let rest=g;
       if(lane){
         const A=split(g,(x,y,z,a)=>x<.012&&Math.abs(a)>.85?-1:lane[1]-x);   /* a tail fin keeps the colour of the car */
@@ -96,29 +102,34 @@ const Models=(()=>{
         d=disc(both(g,(x,y,z,a,b)=>b-.4,(x,y,z)=>lid[0]+lid[1]*1.3-z),x=>x,(x,y,z)=>z-lid[0],lid[1]);if(d){lift(d);d.uv=q=>[.5-q[0]/lid[1]/2,.5+(q[2]-lid[0])/lid[1]/2];two('number',d)}}
       if(rest)two('paint',rest);
     }
-    if(c.cop){let top=.8;for(const k in body.set){const P=body.set[k].p;for(let j=0;j<P.length;j+=3)if(Math.abs(P[j])<.6&&Math.abs(P[j+2])<.4&&P[j+1]>top)top=P[j+1]}const cube=(m,x,y,z,w,h2,d)=>{const p=[],n=[],a=[],i=[];for(const [u,v,q] of[[0,1,2],[1,2,0],[2,0,1]])for(const s of[-1,1]){const k=p.length/3;for(const [e,f] of[[-1,-1],[1,-1],[1,1],[-1,1]]){const t=[0,0,0];t[u]=e;t[v]=f;t[q]=s;p.push(x+t[0]*w/2,y+t[1]*h2/2,z+t[2]*d/2);const o=[0,0,0];o[q]=s;n.push(...o);a.push(1)}s>0?i.push(k,k+1,k+2,k,k+2,k+3):i.push(k,k+2,k+1,k,k+3,k+2)}body.add(m,{p,n,a,i},same)};
+    if(cop){let top=.8;for(const k in body.set){const P=body.set[k].p;for(let j=0;j<P.length;j+=3)if(Math.abs(P[j])<.6&&Math.abs(P[j+2])<.4&&P[j+1]>top)top=P[j+1]}const cube=(m,x,y,z,w,h2,d)=>{const p=[],n=[],a=[],i=[];for(const [u,v,q] of[[0,1,2],[1,2,0],[2,0,1]])for(const s of[-1,1]){const k=p.length/3;for(const [e,f] of[[-1,-1],[1,-1],[1,1],[-1,1]]){const t=[0,0,0];t[u]=e;t[v]=f;t[q]=s;p.push(x+t[0]*w/2,y+t[1]*h2/2,z+t[2]*d/2);const o=[0,0,0];o[q]=s;n.push(...o);a.push(1)}s>0?i.push(k,k+1,k+2,k,k+2,k+3):i.push(k,k+2,k+1,k,k+3,k+2)}body.add(m,{p,n,a,i},same)};
       cube('black',0,top+.035,0,1.16,.07,.34);cube('tail',-.31,top+.135,0,.5,.13,.29);cube('blue',.31,top+.135,0,.5,.13,.29)}
-    const K=cfg.rim??M.rim,chunky=M.chunky?1:0,want=new Set(['rim'+K,'tyre'+chunky,'hub']);
+    return body.set;
+  }
+  function axles(M,lev,K){
+    const wheels=Bag(),chunky=M.chunky?1:0,want=new Set(['rim'+K,'tyre'+chunky,'hub']);
     if(!M.own)for(const {part,mat,g} of pieces('wheels',lev?1:0)){
       if(!want.has(part))continue;const tyre=part[0]=='t';
       for(const [z,R,x0] of[[-M.FY,M.RF,M.wx.f],[-M.RY,M.RR,M.wx.r]])for(const s of[1,-1]){const r=R*(chunky?.64:.775),X=x0-M.tw/2,kx=tyre?M.tw:r,k=tyre?R:r,off=tyre?0:M.tw/2-.004;
         wheels.add(mat,g,(x,y,q,at)=>at?[s*(X+off+x*kx),R+y*k,z+s*q*k]:[s*x,y,s*q])}
     }
-    return {bufs:body.set,wheels:wheels.set,info:{R:M.RR,RF:M.RF,zF:M.FY,zR:M.RY,wx:M.wx.r,tip:M.screen,ex:M.ex,real:1}};
+    return wheels.set;
   }
   /* traffic: triangles, each corner with its own brightness, up: how far lamps and thin lines are lifted out of the paint, seen from behind (0), from the front (180) or from the side (90) */
-  function low(id,turn=0,cop=false){
+  const low=(id,turn,cop)=>{const j=lowly(id,turn,cop);let q;do q=j.next();while(!q.done);return q.value};
+  /* the same, a little at a time */
+  function* lowly(id,turn=0,cop=false){
     const twin=CAR[id];if(twin?.body)id=twin.body;cop=!!(cop||twin?.cop);const key=id+turn+(cop?'c':'');if(lows.has(key))return lows.get(key);if(!ready)return null;
-    const M=head.cars[id].meta,L=M.L,deep=turn==90?M.W:L,sun=[-.45/.984,.8/.984,.35/.984],spin=turn==180?p=>[-p[0],p[1],-p[2]]:turn==90?p=>[p[2],p[1],-p[0]]:p=>p,faces=[],on={tail:.12,led:.12,bulb:.14,plate:.1,amber:.11,redglass:.06,gloss:.05,chrome:.07,steel:.04,glass:.075,dark:.045,mesh:.035,black:.03,accent:.05,white:.03,lit:.075,sign:.12},parts=['body','one','wing_'+(M.wing||'none')];
+    const M=head.cars[id].meta,L=M.L,deep=turn==90?M.W:L,sun=[-.45/.984,.8/.984,.35/.984],spin=turn==180?p=>[-p[0],p[1],-p[2]]:turn==90?p=>[p[2],p[1],-p[0]]:p=>p,faces=[],on={tail:.12,led:.12,bulb:.14,plate:.1,amber:.11,redglass:.06,gloss:.05,chrome:.07,steel:.04,glass:.075,dark:.045,mesh:.035,black:.03,accent:.05,white:.03,lit:.075,sign:.12},parts=['body','one','wing_'+(M.wing||'none')];let count=0;
     for(const {part,mat,g:whole} of pieces(id,2)){
       if(!parts.includes(part))continue;for(const g of cop&&mat=='paint'?doors(whole,L):[whole])
       for(const s of part=='one'?[1]:[1,-1])for(let t=0;t<g.i.length;t+=3){
-        const v=[],n=[],A=[];for(let e=0;e<3;e++){const j=g.i[t+(s<0?2-e:e)];v.push(spin([s*g.p[j*3],g.p[j*3+1],g.p[j*3+2]]));n.push(spin([s*g.n[j*3],g.n[j*3+1],g.n[j*3+2]]));A.push(g.a[j])}
+        if(++count%50==0)yield;const v=[],n=[],A=[];for(let e=0;e<3;e++){const j=g.i[t+(s<0?2-e:e)];v.push(spin([s*g.p[j*3],g.p[j*3+1],g.p[j*3+2]]));n.push(spin([s*g.n[j*3],g.n[j*3+1],g.n[j*3+2]]));A.push(g.a[j])}
         const f=cross(sub(v[1],v[0]),sub(v[2],v[0])),l=Math.hypot(...f);if(l<1e-6||f[2]/l<-.6||f[1]/l<-.6)continue;const m=[0,1,2].map(k=>(v[0][k]+v[1][k]+v[2][k])/3),along=turn==180?-m[2]:turn==90?m[0]:m[2];
         faces.push({mat,a:l/2,k:n.map((q,e)=>(.62+.5*Math.max(0,q[0]*sun[0]+q[1]*sun[1]+q[2]*sun[2]))*(.62+.38*A[e])),v:v.map(p=>[p[0],p[1],deep/2-p[2]]),d:deep/2-m[2],up:on[mat]||0,mid:Math.abs(along)<L*.2});
       }
     }
     faces.sort((p,q)=>p.d-q.d);const a=M.RY+L/2,b=M.FY+L/2,o={faces,wx:M.wx.r,xr:turn==180?M.wx.f:M.wx.r,xf:turn==180?M.wx.r:M.wx.f,L:deep,W:turn==90?L:M.W,H:M.H,tw:M.tw,turn,zr:turn==180?L-b:a,zf:turn==180?L-a:b,rr:turn==180?M.RF:M.RR,rf:turn==180?M.RR:M.RF,own:!!M.own};lows.set(key,o);kept.delete(id+2);return o;
   }
-  return {load,build,low,inflate,unzip,get ready(){return ready}};
+  return {load,build,low,lowly,inflate,unzip,get ready(){return ready}};
 })();

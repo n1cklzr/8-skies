@@ -50,7 +50,7 @@ let queue=[];
 const picture=(c,cfg,kind='side')=>{const i=h('img',{alt:''}),k={...cfg};delete k.has;delete k.up;if(cfg.up?.aer)k.up={aer:cfg.up.aer};if(Studio.hasThumb(c,k,kind))i.src=Studio.thumb(c,k,kind);else queue[kind=='top'?'unshift':'push']([c,k,i,kind]);return i};
 /* takes one picture; the ones you can see come first */
 function thumbNext(){
-  if(!Studio.ok)return false;queue=queue.filter(q=>q[2].isConnected);if(!queue.length)return false;
+  if(!Studio.ok||Studio.gone())return false;queue=queue.filter(q=>q[2].isConnected);if(!queue.length)return false;
   let i=queue.findIndex(q=>{const r=q[2].parentNode.getBoundingClientRect();return r.right>0&&r.left<innerWidth&&r.bottom>0&&r.top<innerHeight});if(i<0)i=0;
   const [c,cfg,img,kind]=queue.splice(i,1)[0];img.src=Studio.thumb(c,cfg,kind);return true;
 }
@@ -298,7 +298,7 @@ function radio(){
 const camPics={key:'',done:{}};
 function camPic(k){const c=h('canvas',{width:180,height:200});const im=camPics.done[k];if(im)c.getContext('2d').drawImage(im,0,0,180,200);c.dataset.cam=k;return c}
 function shootCams(){
-  if(U.view!='settings')return false;const key=Save.cur+JSON.stringify(myCfg().paint)+startWorld();if(camPics.key!=key){camPics.key=key;camPics.done={}}
+  if(U.view!='settings')return false;const key=Save.cur+JSON.stringify(myCfg())+startWorld();if(camPics.key!=key){camPics.key=key;camPics.done={}}
   const k=Object.keys(CAMS).find(k=>!camPics.done[k]);if(!k)return false;
   const im=filmPreview(k,270,300);camPics.done[k]=im;for(const c of document.querySelectorAll(`canvas[data-cam="${k}"]`))c.getContext('2d').drawImage(im,0,0,180,200);return true;
 }

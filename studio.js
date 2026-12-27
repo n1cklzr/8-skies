@@ -9,11 +9,14 @@ const Studio=(()=>{
   function sheet(w,h,paint){const c=document.createElement('canvas');c.width=w;c.height=h;paint(c.getContext('2d'),w,h);return c}
   function asTex(c,rep){const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;if(rep)t.wrapS=t.wrapT=T.RepeatWrapping;return t}
   const canvasTex=(w,h,paint,rep)=>asTex(sheet(w,h,paint),rep);
+  /* three.js makes the canvas anew each time it is told a size, even the same one. For small pictures that took longer than the picture */
+  function fit(w,h,d=1){if(ren.getPixelRatio()!=d||cv.width!=Math.floor(w*d)||cv.height!=Math.floor(h*d))ren.setDrawingBufferSize(w,h,d)}
 
   function init(canvas){
     if(!window.THREE)return false;T=window.THREE;cv=canvas;
-    try{ren=new T.WebGLRenderer({canvas,antialias:true,alpha:true,preserveDrawingBuffer:true})}catch{return false}
-    ren.toneMapping=T.LinearToneMapping;ren.toneMappingExposure=.95;
+    try{ren=new T.WebGLRenderer({canvas,antialias:true,alpha:true})}catch{return false}
+    ren.debug.checkShaderErrors=false;                    /* asking whether a shader came out right makes the phone wait until it is built */
+    ren.toneMapping=T.LinearToneMapping;ren.toneMappingExposure=.95;canvas.addEventListener('webglcontextrestored',again);
     scene=new T.Scene();cam=new T.PerspectiveCamera(24,1,.1,60);holder=new T.Group();scene.add(holder);pm=new T.PMREMGenerator(ren);
     key=new T.DirectionalLight(0xffffff,1);fill=new T.HemisphereLight(0xffffff,0x888888,1);rim=new T.DirectionalLight(0xffffff,1);scene.add(key,fill,rim);
     shadow=new T.Mesh(new T.PlaneGeometry(1,1),new T.MeshBasicMaterial({transparent:true,depthWrite:false,color:0x0a0a14}));shadow.rotation.x=-Math.PI/2;shadow.position.y=.004;holder.add(shadow);
@@ -29,6 +32,10 @@ const Studio=(()=>{
     tex.tube=canvasTex(8,64,(g,w,h)=>{const q=g.createLinearGradient(0,0,0,h);q.addColorStop(0,'#6d6d6d');q.addColorStop(.3,'#ffffff');q.addColorStop(.7,'#ffffff');q.addColorStop(1,'#6d6d6d');g.fillStyle=q;g.fillRect(0,0,w,h)});
     cabin();return ok=true;
   }
+  /* a phone may take the graphics memory away, mostly while the game is in the background. The reflections lived only there, so they are made again: without
+     them the car would stay dark. Nothing is photographed while it is gone */
+  const gone=()=>!ren||ren.getContext().isContextLost();
+  function again(){rooms.clear();plans.clear();shades.clear();shots.clear();flats.clear();pm=new T.PMREMGenerator(ren);size=[0,0,0];if(car){car.userData.shade=null;light(look||'studio');stand(car)}}
   /* what you glimpse through the glass: seats, a steering wheel and a dashboard */
   function cabin(){
     const back=(g,w,h,a,b)=>{const q=g.createLinearGradient(0,0,0,h);q.addColorStop(0,a);q.addColorStop(1,b);g.fillStyle=q;g.fillRect(0,0,w,h)},
@@ -53,10 +60,13 @@ const Studio=(()=>{
     6:{key:[-4,8,4,'#b5c8ff',.55],rim:[-5,6,-7,'#dfe6ff',1.2],sky:['#5a72b0','#2c3350',.5],env:1.1,tail:2.2,dark:1},
     7:{key:[-4,6,5,'#ffc4de',.6],rim:[5,5,-7,'#66d8ff',1.2],sky:['#8a80b8','#2a2234',.5],env:1.05,tail:2.3,dark:1}
   };
-  const rooms=new Map();
-  /* a small painted world wrapped round the car, used only for reflections */
-  function room(k){
-    if(rooms.has(k)){const v=rooms.get(k);rooms.delete(k);rooms.set(k,v);return v}
+  const rooms=new Map(),plans=new Map();
+  /* three.js throws a shader away as soon as nothing uses it any more, and these small worlds are gone right after their picture was taken.
+     So one material of each kind stays: then the next world does not have to build the same shaders again in the middle of a race */
+  const stay=new Map();
+  /* a small painted world wrapped round the car, used only for reflections. Setting it up and taking its picture are two jobs, so that neither makes the race stop */
+  function plan(k){
+    if(!stay.size){const m=new T.Mesh(new T.PlaneGeometry(1,1),new T.MeshBasicMaterial({side:1}));m.frustumCulled=false;m.scale.setScalar(0);stay.set('blank',m)}
     const R=new T.Scene(),bin=[],put=m=>{R.add(m);bin.push(m)},w=WORLDS[k],
       panel=(c,q,a,b,x,y,z,rx=0,ry=0)=>{const m=new T.Mesh(new T.PlaneGeometry(a,b),new T.MeshBasicMaterial({color:new T.Color(c).multiplyScalar(q),side:2}));m.position.set(x,y,z);m.rotation.set(rx,ry,0);put(m)},
       dome=t=>put(new T.Mesh(new T.SphereGeometry(20,32,20),new T.MeshBasicMaterial({map:t,side:1}))),rgb=c=>`rgb(${c.map(v=>v|0)})`;
@@ -80,7 +90,13 @@ const Studio=(()=>{
       if(k==DESERT){panel('#dfe8ff',9,1.6,1.6,-6,9,-10,1,.4);panel('#a9bcf0',1.1,2.4,18,-2,10,0,Math.PI/2);panel('#6f8fc8',.9,40,1.2,0,.8,-17);panel('#ff9ab0',1.8,3,.8,13,1.8,-6,0,Math.PI/2)}
       if(k==HARBOUR){for(const [m,c] of[[-1,'#45d0ff'],[1,'#ff5fa8']])for(let i=0;i<4;i++)panel(c,2.6,3,.7,m*12,1.8+i%2*2.4,-10+i*6,0,Math.PI/2);for(let i=0;i<4;i++)panel(NEON[i%3],4.4,.5,9,-4.5+i*3,8.6,-3,Math.PI/2);panel('#b06ae0',1.2,40,1.2,0,.8,-17)}
     }
-    const rt=pm.fromScene(R,k==='studio'?.02:.012);for(const m of bin){m.geometry.dispose();m.material.map?.dispose();m.material.dispose()}
+    R.add(stay.get('blank'));for(const m of bin)if(m.material.map)ren.initTexture(m.material.map);
+    return {R,bin};
+  }
+  function room(k){
+    if(rooms.has(k)){const v=rooms.get(k);rooms.delete(k);rooms.set(k,v);return v}
+    const {R,bin}=plans.get(k)||plan(k);plans.delete(k);const rt=pm.fromScene(R,k==='studio'?.02:.012);
+    for(const m of bin){const q=m.material,kind=q.side+(q.map?'m':'');m.geometry.dispose();q.map?.dispose();if(stay.has(kind))q.dispose();else stay.set(kind,q)}
     rooms.set(k,rt);if(rooms.size>4){const old=[...rooms.keys()].find(q=>q!==k&&q!=='studio');if(old!==undefined){rooms.get(old).dispose();rooms.delete(old)}}
     return rt;
   }
@@ -105,11 +121,11 @@ const Studio=(()=>{
     if(cfg.fin=='pearl'){paint.iridescence=1;paint.iridescenceIOR=1.7;paint.iridescenceThicknessRange=[180,420]}
     const tone=['#ffffff','#4a4f58','#d9944a','#4f94d6'][cfg.tint||0],pane=m=>S(tone,.12,.05,{map:m});
     const plate=canvasTex(256,64,(g,w,h)=>{g.fillStyle='#f6f7f4';g.fillRect(0,0,w,h);g.fillStyle='#0b56a6';g.fillRect(0,0,26,h);g.strokeStyle='#20242c';g.lineWidth=5;g.strokeRect(3,3,w-6,h-6);g.fillStyle='#14181f';g.font='900 42px Overpass,"Arial Black",sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(c.name.replace(/[^A-Za-z0-9]/g,'').toUpperCase().slice(0,9),w/2+12,h/2+3,w-50)});
-    const num=canvasTex(128,128,(g)=>{g.clearRect(0,0,128,128);g.fillStyle=cfg.stripeC||'#fff';g.beginPath();g.arc(64,64,62,0,7);g.fill();g.fillStyle=lum(cfg.stripeC||'#ffffff')>.5?'#14181f':'#fff';g.font='900 78px Overpass,"Arial Black",sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(String(cfg.no||27),64,70)});
+    const num=cfg.stripe!='number'?null:canvasTex(128,128,(g)=>{g.clearRect(0,0,128,128);g.fillStyle=cfg.stripeC||'#fff';g.beginPath();g.arc(64,64,62,0,7);g.fill();g.fillStyle=lum(cfg.stripeC||'#ffffff')>.5?'#14181f':'#fff';g.font='900 78px Overpass,"Arial Black",sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(String(cfg.no||27),64,70)});
     if(Pattern.has(cfg.pat))paintOver(paint,c,cfg);
     return {paint,glass:S(mixHex('#141b24',tone),.2,.05),glassF:pane(tex.windF),glassR:pane(tex.windR),glassS:pane(tex.windS),black:S('#0c0d10',.25,.16),dark:S('#17191d',.1,.72,{vertexColors:false}),trim:S('#0d0e11',.1,.5),gap:S('#050608',0,.9),hole:S('#020203',0,1),
       chrome:S('#e4e8ec',1,.1),pipe:S('#b9bdc3',1,.22),carbon:S('#ffffff',.35,.32,{map:tex.carbon}),mesh:S('#ffffff',.4,.5,{map:tex.mesh}),slat:S('#ffffff',.7,.3,{map:tex.slat}),cross:S('#ffffff',.6,.4,{map:tex.cross}),slot:S('#1e2126',.5,.4),
-      head:lit('#ffffff','#fff6e0',.75,tex.cells),beam:lit('#ffffff','#fff8ea',.75,tex.core),cover:new T.MeshStandardMaterial({color:'#000000',metalness:0,roughness:.02,envMapIntensity:.4,transparent:true,blending:T.AdditiveBlending,depthWrite:false,side:2}),lens:S('#262c35',.5,.08),drl:lit('#ffffff','#eaf4ff',1.5,tex.tube),tail:lit('#d01a14','#ff1c12',.8,tex.tube),red:S('#c8201c',.1,.4),amber:lit('#d97a12','#ff8a00',.3),seat:S('#8a3b2a',0,.7),
+      head:lit('#ffffff','#fff6e0',.75,tex.cells),beam:lit('#ffffff','#fff8ea',.75,tex.core),cover:new T.MeshStandardMaterial({color:'#000000',metalness:0,roughness:.02,envMapIntensity:.4,transparent:true,blending:T.AdditiveBlending,depthWrite:false,side:2,forceSinglePass:true}),lens:S('#262c35',.5,.08),drl:lit('#ffffff','#eaf4ff',1.5,tex.tube),tail:lit('#d01a14','#ff1c12',.8,tex.tube),red:S('#c8201c',.1,.4),amber:lit('#d97a12','#ff8a00',.3),seat:S('#8a3b2a',0,.7),
       tyre:S('#16171a',0,.88),wall:S('#24262a',0,.6),rim:S(cfg.rimC||'#c9ced5',.85,.24),disc:S('#8d9299',.9,.36),cal:S(cfg.cal||'#d8232a',.1,.35),nut:S('#3a3e45',.7,.4),stripe:new T.MeshPhysicalMaterial({color:cfg.stripeC||'#fff',roughness:.35,clearcoat:f[2],side:2}),
       plate:S('#ffffff',0,.5,{map:plate}),number:S('#ffffff',0,.5,{map:num,transparent:true,alphaTest:.4})};
   }
@@ -152,17 +168,19 @@ const Studio=(()=>{
     for(const m in wheels){const b=wheels[m],q=skin(b,m);
       if(m=='cal'){q.setIndex(b.i);G.add(new T.Mesh(q,M[m]||M.dark));continue}
       axles.forEach((x,a)=>{const l=[];for(let k=0;k<b.i.length;k+=3)if(b.p[b.i[k]*3+2]>mid==!!a)l.push(b.i[k],b.i[k+1],b.i[k+2]);if(!l.length)return;const e=a?skin(b,m):q;e.setIndex(l);const o=new T.Mesh(e,M[m]||M.dark);o.position.copy(x.g.position).negate();x.g.add(o)})}
-    body.position.y=-low;G.add(body);G.userData={M,L:c.L,W:c.W,H:c.H,info,c,real:info.real,axles};return G;
+    body.position.y=-low;G.add(body);G.userData={M,L:c.L,W:c.W,H:c.H,info,c,real:info.real,axles,outline:[c.id,info.real||0,cfg.wing,cfg.up?.aer,cfg.rim].join()};return G;
   }
-  function drop(G){G.userData.shade?.dispose();G.traverse(o=>{if(o.isMesh){o.geometry.dispose();o.material.map&&!Object.values(tex).includes(o.material.map)&&o.material.map.dispose();o.material.dispose()}})}
+  function drop(G){G.traverse(o=>{if(o.isMesh){o.geometry.dispose();o.material.map&&!Object.values(tex).includes(o.material.map)&&o.material.map.dispose();o.material.dispose()}})}
 
-  /* the car's own outline from above, softened: this is the shadow it stands on */
+  /* the car's own outline from above, softened: this is the shadow it stands on. The same for every colour, so the last ones are kept */
+  const shades=new Map();
   function shade(G){
-    if(G.userData.shade)return G.userData.shade;const w=96,h=192,L=G.userData.L,k=3.2,o=new T.OrthographicCamera(-L*.5*w/h*k/2.4,L*.5*w/h*k/2.4,L*.5*k/2.4,-L*.5*k/2.4,.1,20),bg=scene.environment,vis=[shadow.visible,glow.visible],keep=holder.rotation.y,px=holder.position.clone();
-    o.position.set(0,10,0);o.up.set(0,0,-1);o.lookAt(0,0,0);shadow.visible=glow.visible=false;holder.rotation.y=0;holder.position.set(0,0,0);ren.setPixelRatio(1);ren.setSize(w,h,false);size=[0,0,0];ren.render(scene,o);
-    const one=sheet(w,h,g=>{g.drawImage(cv,0,0,w,h);g.globalCompositeOperation='source-in';g.fillStyle='#fff';g.fillRect(0,0,w,h)});
+    const U=G.userData;if(U.shade)return U.shade;const had=shades.get(U.outline);if(had){shades.delete(U.outline);shades.set(U.outline,had);[U.shadeW,U.shadeL]=had.at;return U.shade=had.t}
+    const w=96,h=192,L=G.userData.L,k=3.2,o=new T.OrthographicCamera(-L*.5*w/h*k/2.4,L*.5*w/h*k/2.4,L*.5*k/2.4,-L*.5*k/2.4,.1,20),bg=scene.environment,vis=[shadow.visible,glow.visible],keep=holder.rotation.y,px=holder.position.clone();
+    o.position.set(0,10,0);o.up.set(0,0,-1);o.lookAt(0,0,0);shadow.visible=glow.visible=false;holder.rotation.y=0;holder.position.set(0,0,0);fit(w,h);size=[0,0,0];ren.render(scene,o);
+    const lost=gone(),one=sheet(w,h,g=>{g.drawImage(cv,0,0,w,h);g.globalCompositeOperation='source-in';g.fillStyle='#fff';g.fillRect(0,0,w,h)});
     const t=canvasTex(w,h,g=>{for(const [r,n,a] of[[2,8,.16],[5,14,.075],[9,18,.04],[14,20,.022]])for(let i=0;i<n;i++){const q=i/n*6.283;g.globalAlpha=a;g.drawImage(one,Math.cos(q)*r,Math.sin(q)*r)}});
-    holder.rotation.y=keep;holder.position.copy(px);[shadow.visible,glow.visible]=vis;G.userData.shadeW=L*w/h*k/2.4;G.userData.shadeL=L*k/2.4;return G.userData.shade=t;
+    holder.rotation.y=keep;holder.position.copy(px);[shadow.visible,glow.visible]=vis;U.shadeW=L*w/h*k/2.4;U.shadeL=L*k/2.4;if(lost)return t;shades.set(U.outline,{t,at:[U.shadeW,U.shadeL]});if(shades.size>32){const [n,o]=shades.entries().next().value;shades.delete(n);o.t.dispose()}return U.shade=t;
   }
   function stand(G){const t=shade(G);shadow.material.map=t;shadow.material.needsUpdate=true;shadow.scale.set(G.userData.shadeW,G.userData.shadeL,1)}
   function setCar(c,cfg){
@@ -185,7 +203,7 @@ const Studio=(()=>{
     for(const x of car.userData.axles)x.g.rotation.x=(x.g.rotation.x-(SET.v*dt+(roll-was)*7)/x.R)%6.283;
     if(lite&&!spin.drag&&++skip%2&&size[0])return;      /* half the pictures while it only turns by itself */
     const v=view;if(!v)return;const w=Math.max(1,v.W),h=Math.max(1,v.y1-v.y0),d=Math.min(devicePixelRatio||1,[2,2,1.5,1.5,1][ECO]);
-    if(size[0]!=w||size[1]!=h||size[2]!=d){ren.setPixelRatio(d);ren.setSize(w,h,false);size=[w,h,d];cv.style.width=w+'px';cv.style.height=h+'px';cv.style.top=v.y0+'px'}
+    if(size[0]!=w||size[1]!=h||size[2]!=d){fit(w,h,d);size=[w,h,d];cv.style.width=w+'px';cv.style.height=h+'px';cv.style.top=v.y0+'px'}
     if(look!==v.mood)light(v.mood);
     const near=.6,k=near/v.F,pc=stage;pc.projectionMatrix.makePerspective(-(v.cx??w/2)*k,(w-(v.cx??w/2))*k,(v.HOR-v.y0)*k,(v.HOR-v.y1)*k,near,60);pc.projectionMatrixInverse.copy(pc.projectionMatrix).invert();pc.position.set(0,v.y,v.back);pc.updateMatrixWorld();
     holder.rotation.y=-spin.a;const r=roll*7;holder.position.set(-Math.sin(-spin.a)*r,0,-Math.cos(-spin.a)*r);holder.updateMatrixWorld(true);
@@ -216,11 +234,11 @@ const Studio=(()=>{
     const k=Math.min(2.1/(b-a),1.98/(f-e)),m=new T.Matrix4().set(k,0,0,-k*(a+b)/2+.09,0,k,0,-k*(e+f)/2-.1,0,0,1,0,0,0,0,1);pc.projectionMatrix.premultiply(m);pc.projectionMatrixInverse.copy(pc.projectionMatrix).invert();return pc;
   }
   function thumb(c,cfg,kind='side',mood='studio'){
-    if(!ok)return '';const id=c.id+kind+mood+JSON.stringify(cfg);if(thumbs.has(id))return thumbs.get(id);
+    if(!ok)return '';const id=c.id+kind+mood+JSON.stringify(cfg);if(thumbs.has(id))return thumbs.get(id);if(gone())return '';
     const s=SHOTS[kind],old=car,was=look,vis=glow.visible,G=old&&carKey==c.id+JSON.stringify(cfg)?old:make(c,cfg),map=shadow.material.map,sc=shadow.scale.clone(),ry=holder.rotation.y,pos=holder.position.clone();
     if(G!==old){if(old)holder.remove(old);holder.add(G)}
     car=G;glow.visible=false;holder.rotation.y=0;holder.position.set(0,0,0);light(mood);stand(G);shadow.visible=!s.top;shadow.material.opacity=1;holder.updateMatrixWorld(true);
-    ren.setPixelRatio(1);ren.setSize(s.w,s.h,false);size=[0,0,0];ren.render(scene,shootAt(c,s));cam.updateProjectionMatrix();
+    fit(s.w,s.h);size=[0,0,0];ren.render(scene,shootAt(c,s));cam.updateProjectionMatrix();
     const url=sheet(s.w,s.h,g=>g.drawImage(cv,0,0,s.w,s.h)).toDataURL('image/png');if(thumbs.size>150)thumbs.delete(thumbs.keys().next().value);thumbs.set(id,url);
     if(G!==old){holder.remove(G);drop(G);car=old;if(old)holder.add(old)}
     shadow.visible=true;shadow.material.map=map;shadow.scale.copy(sc);glow.visible=vis;holder.rotation.y=ry;holder.position.copy(pos);if(car)light(was||'studio');return url;
@@ -236,13 +254,13 @@ const Studio=(()=>{
     film={...v,n,L:c.L};
   }
   function snap(n,m,pc,mood,turn){
-    ren.setPixelRatio(1);ren.setSize(n,m,false);size=[0,0,0];light(mood);const g=glow.visible;shadow.visible=false;glow.visible=false;holder.position.set(0,0,0);holder.rotation.y=turn;holder.updateMatrixWorld(true);
+    fit(n,m);size=[0,0,0];light(mood);const g=glow.visible;shadow.visible=false;glow.visible=false;holder.position.set(0,0,0);holder.rotation.y=turn;holder.updateMatrixWorld(true);
     pc.projectionMatrixInverse.copy(pc.projectionMatrix).invert();pc.updateMatrixWorld();ren.render(scene,pc);holder.rotation.y=0;shadow.visible=true;glow.visible=g;
     return sheet(n,m,q=>q.drawImage(cv,0,0));
   }
   const album=mood=>{if(!shots.has(mood))shots.set(mood,new Map());return shots.get(mood)};
   function shoot(i,mood){
-    const a=album(mood);if(a.has(i))return a.get(i);
+    const a=album(mood);if(a.has(i))return a.get(i);if(gone())return null;
     const o=film,n=o.n,m=Math.round(n*(BOX.hi-BOX.lo)/(BOX.w*2)),pc=new T.PerspectiveCamera(),near=.5,k=near/o.back;
     pc.projectionMatrix.makePerspective(-BOX.w*k,BOX.w*k,(BOX.hi-o.y)*k,(BOX.lo-o.y)*k,near,60);pc.position.set(0,o.y,o.back+o.L/2);
     const s=snap(n,m,pc,mood,-(i/STEPS)*RANGE);s.at=i/STEPS*RANGE;a.set(i,s);return s;
@@ -252,12 +270,12 @@ const Studio=(()=>{
   function live(o){
     if(!ok)return null;setCar(o.c,o.cfg);const B=o.box,n=Math.min(o.most,Math.ceil(B.w*2*o.scale/32)*32),m=Math.round(n*(B.hi-B.lo)/(B.w*2)),near=.4,k=near/o.back,pc=livePc();
     pc.projectionMatrix.makePerspective(-B.w*k,B.w*k,(B.hi-o.y)*k,(B.lo-o.y)*k,near,60);pc.projectionMatrixInverse.copy(pc.projectionMatrix).invert();pc.position.set(0,o.y,o.back+o.c.L/2);pc.updateMatrixWorld();
-    ren.setPixelRatio(1);if(cv.width!=n||cv.height!=m)ren.setSize(n,m,false);size=[0,0,0];light(o.mood);const g=glow.visible,s=shadow.visible;shadow.visible=glow.visible=false;holder.position.set(0,0,0);holder.rotation.set(0,-o.yaw,o.roll);holder.updateMatrixWorld(true);ren.render(scene,pc);holder.rotation.set(0,0,0);shadow.visible=s;glow.visible=g;
+    fit(n,m);size=[0,0,0];light(o.mood);const g=glow.visible,s=shadow.visible;shadow.visible=glow.visible=false;holder.position.set(0,0,0);holder.rotation.set(0,-o.yaw,o.roll);holder.updateMatrixWorld(true);ren.render(scene,pc);holder.rotation.set(0,0,0);shadow.visible=s;glow.visible=g;
     if(!liveCv)liveCv=document.createElement('canvas');if(liveCv.width!=n||liveCv.height!=m){liveCv.width=n;liveCv.height=m}const q=liveCv.getContext('2d');q.globalCompositeOperation='copy';q.drawImage(cv,0,0);return liveCv;
   }
   /* the view over your own bonnet, matching the road below the horizon */
   function hood(mood){
-    const o=film;if(!ok||!o||!o.hood)return null;const a=album(mood);if(a.has(0))return a.get(0);
+    const o=film;if(!ok||!o||!o.hood)return null;const a=album(mood);if(a.has(0))return a.get(0);if(gone())return null;
     const k=o.near/o.F,pc=new T.PerspectiveCamera();pc.projectionMatrix.makePerspective(-o.W/2*k,o.W/2*k,o.up*k,-o.down*k,o.near,40);pc.projectionMatrix.multiply(new T.Matrix4().set(1,0,0,0, 0,1,-o.tilt,-o.tilt*o.dist, 0,0,1,0, 0,0,0,1));pc.position.set(0,o.y,-(o.L/2-o.dist));
     const s=snap(Math.round(o.W*o.sharp),Math.round((o.up+o.down)*o.sharp),pc,mood,0);a.set(0,s);return s;
   }
@@ -265,15 +283,15 @@ const Studio=(()=>{
      The first mood is the one on screen; the others are only needed soon, so they are taken at a gentler pace */
   let beat=0;
   function bakeNext(moods){
-    if(!ok||!film)return false;beat++;for(const k of[...shots.keys()])if(!moods.includes(k))shots.delete(k);
+    if(!ok||!film||gone())return false;beat++;for(const k of[...shots.keys()])if(!moods.includes(k))shots.delete(k);
     for(const mood of moods){
       const a=album(mood),want=film.hood?[0]:ANGLES,miss=want.find(i=>!a.has(i));if(miss===undefined)continue;if(mood!==moods[0]&&beat%4)return false;
-      if(!rooms.has(mood)){room(mood);return true}film.hood?hood(mood):shoot(miss,mood);return true}
+      if(!rooms.has(mood)){plans.has(mood)?room(mood):plans.set(mood,plan(mood));return true}film.hood?hood(mood):shoot(miss,mood);return true}
     return false;
   }
   /* the car's bare outline, laid over a photograph to darken it under storm clouds */
   const flats=new Map();
-  function flat(angle){if(!ok||!film||film.hood)return null;const i=step(angle),mood=[...shots.keys()][0];if(mood===undefined)return null;if(flats.key!=shotKey){flats.clear();flats.key=shotKey}if(!flats.has(i)){const s=shoot(i,mood);const f=sheet(s.width,s.height,q=>{q.drawImage(s,0,0);q.globalCompositeOperation='source-in';q.fillStyle='#121a2e';q.fillRect(0,0,s.width,s.height)});f.at=s.at;flats.set(i,f)}return flats.get(i)}
+  function flat(angle){if(!ok||!film||film.hood)return null;const i=step(angle),mood=[...shots.keys()][0];if(mood===undefined)return null;if(flats.key!=shotKey){flats.clear();flats.key=shotKey}if(!flats.has(i)){const s=shoot(i,mood);if(!s)return null;const f=sheet(s.width,s.height,q=>{q.drawImage(s,0,0);q.globalCompositeOperation='source-in';q.fillStyle='#121a2e';q.fillRect(0,0,s.width,s.height)});f.at=s.at;flats.set(i,f)}return flats.get(i)}
   const step=a=>Math.round(lim(a/RANGE,-1,1)*STEPS),
     /* slower phones show the nearest photograph that is ready instead of stopping to take one */
     shot=(angle,mood)=>{if(!ok||!film||film.hood)return null;const i=step(angle),a=album(mood);if((lite||ECO)&&!a.has(i)&&a.size){let b=null;for(const k of a.keys())if(b===null||Math.abs(k-i)<Math.abs(b-i))b=k;return a.get(b)}return shoot(i,mood)};
@@ -283,5 +301,5 @@ const Studio=(()=>{
     node.addEventListener('pointermove',e=>{if(!spin.drag)return;const d=(e.clientX-x)*.011;spin.a-=d;spin.v=-d*22;x=e.clientX;y=e.clientY;spin.idle=0});
     for(const t of['pointerup','pointercancel'])node.addEventListener(t,()=>{spin.drag=false;spin.idle=0;spin.v=lim(spin.v,-3,3)});
   }
-  return {init,shape,setCar,tick:tick0,park,enter,thumb,hasThumb,prepare,shot,live,flat,hood,bakeNext,drag,spin,BOX,light,get ok(){return ok}};
+  return {init,shape,setCar,tick:tick0,park,enter,thumb,hasThumb,gone,prepare,shot,live,flat,hood,bakeNext,drag,spin,BOX,light,get ok(){return ok}};
 })();

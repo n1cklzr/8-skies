@@ -92,7 +92,7 @@ const Track=(()=>{
   function finish(b){const old=pieces.get(b.q);b.mesh=GPU.mesh(W1,old?.mesh);if(old)old.mesh=null;pieces.set(b.q,b)}
   function whole(q,near){const b=start(q,near);job=null;while(!step(b));finish(b);return b}
   function wipe(){for(const p of pieces.values())if(p.mesh)GPU.dropMesh(p.mesh);pieces.clear();job=null}
-  GPU.onReset.push(chip=>{if(chip){pieces.clear();job=null}else wipe();shapes.clear();coming1=''});
+  GPU.onReset.push(chip=>{if(chip){pieces.clear();job=null}else wipe();shapes.clear();coming1='';now=null});
   /* what the pieces depend on besides the place */
   const stateNow=()=>[ROUTE.join(),ROAD.two?1:0,CAM.show?1:0,GPU.gen,GPU.epoch,Holiday.id].join('/');
   /* builds a little of what is needed next: first a closer look at what is coming near, then what is about to appear on the horizon */
@@ -104,7 +104,7 @@ const Track=(()=>{
         const near=q0+ceil_(NEAR/(N*SEG)),far=q0+VIEW/N;
         for(let q=q0;q<=near&&!job;q++){const p=pieces.get(q);if(!p||!p.near)job=start(q,true)}
         for(let q=far;q<=far+1&&!job;q++)if(!pieces.has(q))job=start(q,false);
-        if(!job){if(++rest>12){rest=0;ahead()}return}
+        if(!job){ahead(end);return}
       }
       if(step(job)){finish(job);job=null}
     }while(performance.now()<end);
@@ -135,10 +135,14 @@ const Track=(()=>{
   const shapes=new Map();
   /* the soft shadow beneath: the same picture for all of them, lying on the road */
   function under(o,w,L){const s=GPU.shade,x0=-w/2-.36,x1=w/2+.56,z0=-.5,z1=L+.42,q=[[x0,z0,s.u0,s.v1],[x1,z0,s.u1,s.v1],[x1,z1,s.u1,s.v0],[x0,z1,s.u0,s.v0]];o.kind(128,0,0);o.colour([15,10,30,.62]);for(const i of[0,1,2,0,2,3,0,2,1,0,3,2]){const [x,z,u,v]=q[i];o.t=((v<<16)|u)>>>0;o.v(x,0,z)}o.t=GPU.white}
-  /* one model as seen from one side, by day or by night */
+  /* one model as seen from one side, by day (0), at dusk (1) or in the dark (2) */
+  const dim=()=>NITE>.4?2:NITE>.3?1:0,named=(id,turn,cop,taxi,far,night)=>id+turn+(cop?'c':taxi?'t':'')+night+(far?'f':'')+(Models.ready?'n':'');
   function model(id,turn,cop,taxi,far){
-    const night=NITE>.4?2:NITE>.3?1:0,key=id+turn+(cop?'c':taxi?'t':'')+night+(far?'f':'')+(Models.ready?'n':'');let s=shapes.get(key);if(s)return s;
-    const m=Models.low(id,turn,cop)||lowCar(id,turn),w=m.W,o=W2||(W2=GPU.writer(4000));o.clear();
+    const night=dim(),s=shapes.get(named(id,turn,cop,taxi,far,night));if(s)return s;const j=sculpt(W2||(W2=GPU.writer(4000)),id,turn,cop,taxi,far,night);let q;do q=j.next();while(!q.done);return q.value;
+  }
+  /* makes it, pausing now and then */
+  function* sculpt(o,id,turn,cop,taxi,far,night){
+    const m=(yield*Models.lowly(id,turn,cop))||lowCar(id,turn),w=m.W,key=named(id,turn,cop,taxi,far,night);let count=0;o.clear();
     const set=(c,k,paint,amb)=>{o.kind(min(255,round(k*127.5)),paint?1:0,amb?255:0);o.colour(paint?[255,255,255]:c)},both=(a,b,c,d)=>{o.quad(a,b,c,d);o.quad(a,d,c,b)};
     under(o,w,m.L);
     const grey=hex('#aab0b7'),tyre=hex('#141519');
@@ -147,7 +151,7 @@ const Track=(()=>{
       set(hex('#121317'),1);for(const e of[-1,1])both([e*(hw-.02),0,a-R*.8],[e*(hw-m.tw),0,a-R*.8],[e*(hw-m.tw),R*1.5,a-R*.6],[e*(hw-.02),R*1.5,a-R*.6]);
       if(!far)for(const e of[-1,1])for(const [k,cc] of[[1,0],[.66,1]]){cc?set(grey,.9,0,1):set(tyre,1);for(let i=1;i<11;i++){const p=t=>[e*(hw-.01+cc*.015),R+sin(t/12*2*PI)*R*k,a+cos(t/12*2*PI)*R*k],b=e>0?[0,i,i+1]:[0,i+1,i];for(const q of b)o.v(...p(q))}}}
     const inks={};for(const f of m.faces){
-      if(far&&f.a<(f.v.length<4?.0016:.02))continue;const v=f.v;
+      if(++count%60==0)yield;if(far&&f.a<(f.v.length<4?.0016:.02))continue;const v=f.v;
       if(v.length<4){                                     /* the Blender models: every corner has its own light */
         const n=f.mat+(f.mid&&cop?1:0),[body,glow,c]=inks[n]??=[f.mat=='paint',f.mat=='tail'||f.mat=='led'||f.mat=='sign'||((f.mat=='bulb'||f.mat=='lit')&&night),f.mat=='paint'?cop?hex(f.mid?'#f4f6f8':'#20252e'):[255,255,255]:f.mat=='tail'?hex(night>1?'#ff4336':LOWCOL.tail):f.mat=='led'||f.mat=='bulb'?[255,255,255]:f.mat=='lit'&&night?[255,223,160]:hex(LOWCOL[f.mat]||'#15171b')],coat=body&&!cop?1:0;
         o.colour(c);for(let e=0;e<3;e++){o.kind(glow?128:min(255,round((f.k[e]+(body?0:.1))*127.5)),coat,glow?0:255,round(f.up*1020));o.v(v[e][0],v[e][1],v[e][2])}continue}
@@ -158,8 +162,8 @@ const Track=(()=>{
     if(taxi){const c=hex('#fff3c4'),z=m.L*.45,q=(k,...p)=>{set(c,k,0,1);o.quad(...p)};q(.86,[-.4,1.42,z+.35],[-.4,1.42,z],[-.4,1.7,z],[-.4,1.7,z+.35]);q(.62,[.4,1.42,z],[.4,1.42,z+.35],[.4,1.7,z+.35],[.4,1.7,z]);q(1.12,[-.4,1.7,z],[.4,1.7,z],[.4,1.7,z+.35],[-.4,1.7,z+.35]);q(.8,[-.4,1.42,z],[.4,1.42,z],[.4,1.7,z],[-.4,1.7,z])}
     const mesh=GPU.mesh(o);mesh.deep=!!m.faces[0]?.v&&m.faces[0].v.length<4;return hold(key,mesh,m);
   }
-  let W2=null;
-  function hold(key,mesh,m){if(shapes.size>90){const [k,s]=shapes.entries().next().value;shapes.delete(k);GPU.dropMesh(s.mesh)}const s={mesh,m};shapes.set(key,s);return s}
+  let W2=null,W3=null;
+  function hold(key,mesh,m){const had=shapes.get(key);if(had){GPU.dropMesh(mesh);return had}if(shapes.size>220){const [k,s]=shapes.entries().next().value;shapes.delete(k);GPU.dropMesh(s.mesh)}const s={mesh,m};shapes.set(key,s);return s}
   /* vans, trucks and buses: watched once while world.js draws them, like the scenery */
   function lorry(c){
     const night=(NITE>.4?2:0)+(NITE>.6?1:0),key=c.t+c.c+(c.rig?'':night);let s=shapes.get(key);if(s)return s;const o=W2||(W2=GPU.writer(4000));o.clear();
@@ -169,12 +173,25 @@ const Track=(()=>{
   const placeAt=(x,z)=>[bend(z)-b0-b1*(z-cz)+x-cx,camY-(hill(z)-h0-h1*.7*(z-cz))];
   /* skew and hop: how far a car that was hit has been knocked round, and how high it is off the road */
   function car(mesh,x,z,L,al,paint,skew=0,hop=0){const k=skew*L*.5,[oa,ya]=placeAt(x-k,z),[ob,yb]=placeAt(x+k,z+L);GPU.car(mesh,oa,ob,ya-hop,yb-hop*.4,z-cz,L,al,AMB,paint)}
-  /* cars that may come by any moment: made one at a time in quiet moments (and in the menus), not when they appear. Again whenever it gets dark or light */
-  let coming=[],coming1='',rest=0;
-  function ahead(){
-    if(!GPU.on||GPU.lost||!Models.ready)return false;const k=[NITE>.4?2:NITE>.3?1:0,ROAD.two,GPU.gen].join();
-    if(k!==coming1){coming1=k;coming=[];for(const l of Object.values(LORRY))coming.push([l.id,0,false,false,false],[l.id,0,false,false,true]);for(const m of new Set(STREET))for(const t of ROAD.two?[180,0]:[0])coming.push([m,t,false,false,false],[m,t,false,false,true])}
-    const m=coming.pop();if(!m)return false;model(...m);return true;
+  /* everything that may come by any moment is made a little at a time in quiet moments, on the road and in the menus, and not when it appears: the
+     cars as they look in the light there is now, then the signs that take longest to paint, then the cars in the dark (every tunnel is dark), then the rest */
+  let coming=[],coming1='',now=null;
+  const KANJI='酒麺茶魚夜港歌灯市波';
+  function ahead(end=0){
+    if(!GPU.on||GPU.lost||!Models.ready)return false;const both=ROAD.two||U.view!='race',k=[dim(),both,GPU.gen,ROUTE.includes(HARBOUR)].join();
+    if(k!==coming1){
+      coming1=k;coming=[];const signs=()=>{for(const n in POWER)coming.push(()=>GPU.prime(n));if(ROUTE.includes(HARBOUR))for(const c of KANJI)coming.push(()=>GPU.prime('',c))};
+      [...new Set([dim(),2,0,1])].reverse().forEach((n,i,all)=>{
+        if(i==all.length-1)signs();
+        for(const q of[['fjell',90,true,false],['meister',90,true,false],['fjell',0,true,false],['meister',0,true,false],['meister',0,false,true]])coming.push([...q,false,n],[...q,true,n]);
+        for(const l of Object.values(LORRY))coming.push([l.id,0,false,false,false,n],[l.id,0,false,false,true,n]);
+        for(const m of new Set(STREET))for(const t of both?[180,0]:[0])coming.push([m,t,false,false,false,n],[m,t,false,false,true,n])});
+    }
+    do{
+      if(!now){let m;do m=coming.pop();while(m&&m.length&&shapes.has(named(...m)));if(!m)return false;if(!m.length)m();else now=sculpt(W3||(W3=GPU.writer(4000)),...m)}
+      else if(now.next().done)now=null;
+    }while(performance.now()<end);
+    return true;
   }
   return {lay,prepare,ahead,car,model,lorry,wipe,get pieces(){return pieces},get shapes(){return shapes}};
 })();

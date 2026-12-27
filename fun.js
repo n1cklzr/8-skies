@@ -82,7 +82,7 @@ const Fun=(()=>{
     T=W().T;tex={};const N=[11,9,7,5][ECO];signs=Array.from({length:N},()=>{const s=new T.Sprite(new T.SpriteMaterial({transparent:true,depthWrite:false}));s.visible=false;s.renderOrder=7;W().scene.add(s);return s});
     const band=k=>{const c=document.createElement('canvas');c.width=256;c.height=32;const q=c.getContext('2d');if(k){for(let i=0;i<32;i++)for(let j=0;j<4;j++){q.fillStyle=(i+j)%2?'#fbfaf6':'#17191d';q.fillRect(i*8,j*8,8,8)}}else{q.fillStyle='#ffcb05';q.fillRect(0,0,256,32);q.fillStyle='#17191d';for(let i=-1;i<17;i++){q.beginPath();q.moveTo(i*16,32);q.lineTo(i*16+8,32);q.lineTo(i*16+24,0);q.lineTo(i*16+16,0);q.fill()}}const t=new T.CanvasTexture(c);t.anisotropy=ECO<2?4:1;return t};
     const maps=[band(0),band(1)];strips=Array.from({length:4},()=>{const m=new T.Mesh(new T.PlaneGeometry(1,1),new T.MeshBasicMaterial({map:maps[0],transparent:true,opacity:.92,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-6}));m.visible=false;m.renderOrder=1;m.maps=maps;W().scene.add(m);return m});
-    const mm=new T.MeshBasicMaterial({color:0x38d37a,transparent:true,opacity:.5,side:2,depthWrite:false,blending:T.AdditiveBlending});ring=new T.Mesh(new T.CylinderGeometry(6,6,1.8,30,1,true),mm);ring.visible=false;W().scene.add(ring);
+    const mm=new T.MeshBasicMaterial({color:0x38d37a,transparent:true,opacity:.5,side:2,forceSinglePass:true,depthWrite:false,blending:T.AdditiveBlending});ring=new T.Mesh(new T.CylinderGeometry(6,6,1.8,30,1,true),mm);ring.visible=false;W().scene.add(ring);
   }
   /* once in a while: which signs and strips are close enough to be put up */
   function around(me){
@@ -206,6 +206,8 @@ const Fun=(()=>{
   /* ================= EVERY FRAME ================= */
   /* everything that runs at the moment stops, because something bigger begins */
   function quit(){if(zone){zone=null;bar(false)}stopEvent();if(heat){heat=null;Cops.clear();stars2()}picked=null;Ways.drop('fun')}
+  /* whoever lets the map carry them somewhere else gives up what they were doing: a job, a race, or the police behind them */
+  function free(){Jobs.stop(false);Dash.stop();quit()}
   function frame(dt,me){
     if(!on)return;beat++;freeze=max(0,freeze-dt);if(Island.busy){if(zone||ev||heat)quit();if(!calmT){calmT=1;for(const s of signs)s.visible=false;for(const s of strips)s.visible=false;ring.visible=false;$('fnext').hidden=true}return}calmT=0;
     const w=Land.region(me.x,me.z);if(beat%30==0&&!((Save.st.seen|0)>>w&1)){Save.st.seen=(Save.st.seen|0)|1<<w;keep(1)}
@@ -229,7 +231,7 @@ const Fun=(()=>{
   /* what lies under a finger on the map: nothing forgets the old choice */
   function pick(x,z,r){if(x==null){mapPick=null;return null}let b=null,d=r;for(const e of L){const q=hypot(e.x-x,e.z-z);if(q<d){d=q;b=e}}for(const h2 of HOMES)if(h2.pad){const q=hypot(h2.pad.x-x,h2.pad.z-z);if(q<d){d=q;b={k:'home',q:h2,name:h2.name,x:h2.pad.x,z:h2.pad.z}}}return mapPick=b||mapPick}
   const row=(n)=>h('span',{class:'stars3'},[0,1,2].map(m=>h('i',{class:n>m?'on':'',style:n>m?'--m:#ffcb05':''},picto('star'))));
-  function travel(e){Island.shut();quit();const p=e.k=='home'?Homes.spot(e.q):runUp(e);W().land(...p);news(KIND[e.k]?.ic||'house',e.name,KIND[e.k]?.how||WORLDS[e.q.w].name)}
+  function travel(e){Island.shut();free();const p=e.k=='home'?Homes.spot(e.q):runUp(e);W().land(...p);news(KIND[e.k]?.ic||'house',e.name,KIND[e.k]?.how||WORLDS[e.q.w].name)}
   function lead(e){picked=e.k=='home'?{k:'home',name:e.name,x:e.q.pad.door[0],z:e.q.pad.door[1]}:e;target=null;chipT=0;Island.shut();Island.note('Follow the blue line on the map')}
   /* one place: what it wants and how far you got */
   function card(e,back){
@@ -249,5 +251,5 @@ const Fun=(()=>{
       h('ul',{class:'deeds flines'},lines.map(([i,n,v,f,c])=>h('li',{},h('button',{style:`--c:${c}`,onclick:press(()=>show(f()))},h('i',{},picto(i)),word(n),count(v)))),...[['chest','#b98a2c','Treasures',Tricks.chests,50],['smash','#d9a400','Boards',Tricks.boards,48],['house','#1fa65a','Houses',Homes.count,8]].map(([i,c,n,v,m])=>h('li',{},h('div',{style:`--c:${c}`},h('i',{},picto(i)),word(n),count(`${v} of ${m}`))))));
   }
   const page=e=>card(e);
-  return {cast,plan,begin,end,frame,meet,hello,quit,jumped,drifted,did,wild,cop,draw,pick,card,list,page,mark,stamp,tense:()=>heat?clamp(Cops.siren(),.35,1):0,siren:()=>heat?Cops.siren():0,get busy(){return !!(ev?.live||heat||zone)},get frozen(){return freeze>0},get total(){return total()},get most(){return most()},test:{get L(){return L},get ev(){return ev},get heat(){return heat},get zone(){return zone},event:(k)=>{stopEvent();ev=EVENTS[k](W().me);return !!ev},STEPS,runUp,travel,alarm,stars,value,earn,get target(){return target},lead}};
+  return {cast,plan,begin,end,frame,meet,hello,quit,free,jumped,drifted,did,wild,cop,draw,pick,card,list,page,mark,stamp,tense:()=>heat?clamp(Cops.siren(),.35,1):0,siren:()=>heat?Cops.siren():0,get busy(){return !!(ev?.live||heat||zone)},get frozen(){return freeze>0},get total(){return total()},get most(){return most()},test:{get L(){return L},get ev(){return ev},get heat(){return heat},get zone(){return zone},event:(k)=>{stopEvent();ev=EVENTS[k](W().me);return !!ev},STEPS,runUp,travel,alarm,stars,value,earn,get target(){return target},lead}};
 })();

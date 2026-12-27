@@ -2,7 +2,7 @@
 'use strict';
 const el=id=>document.getElementById(id),$=el;
 const h=(tag,props={},...kids)=>{const e=document.createElement(tag);for(const k in props)k=='class'?e.className=props[k]:k=='style'?e.style.cssText=props[k]:k.startsWith('on')?e[k]=props[k]:props[k]!=null&&props[k]!==false&&e.setAttribute(k,props[k]===true?'':props[k]);e.append(...kids.flat(3).filter(x=>x!=null&&x!==false));return e};
-const num=n=>Math.floor(n).toLocaleString('en');
+const num=n=>{n=Math.floor(n);return n>-1000&&n<1000?String(n):n.toLocaleString('en')};
 const coin=()=>h('i',{class:'coin','aria-hidden':'true'});
 const oneOf=a=>a[Math.floor(Math.random()*a.length)];
 
@@ -107,8 +107,11 @@ const newCfg=c=>({paint:c.paint,fin:'gloss',rim:c.rims,rimC:c.cfg?.rimC||'#c9ced
 const Save={coins:0,best:0,pending:0,cur:'pip',own:{},gt:0,xp:null,eco:0,miss:[],dl:{last:'',n:0,done:'',day:'',best:0},riv:{},st:{},rec:{},tr:[],cams:{},wk:{id:'',best:0},ach:{},gear:{horn:'beep',smoke:'',trail:''},got:{},sea:{id:'',p:0,got:0},spin:{last:'',n:0},star:0,hol:'',pot:null,gf:'',nick:'',mode:'endless',from:0,look:0,
   set:{steer:'buttons',sens:1,sfx:.9,music:.7,gfx:'medium',cam:'far',radio:'road',unit:'km',shake:1,buzz:1,replay:1,holi:1}};
 const early=(best,cars,coins)=>Math.min(6000,Math.round(best/40+120*Math.max(0,cars-1)+Math.max(0,coins)/60));   /* driver level for people who played before levels existed */
+/* a value of the wrong kind is as good as none. A radio station is a name or a number */
+const kindOf=v=>Array.isArray(v)?'list':typeof v,sane=(d,v)=>{const o={...d};for(const k in v)if(d[k]==null||k=='radio'||kindOf(v[k])==kindOf(d[k]))o[k]=v[k];return o};
 {let old={};try{old=JSON.parse(localStorage.getItem('skiesSave3')||'{}');for(const k of['coastSave','coastBest','coastMute','skiesSave2'])localStorage.removeItem(k)}catch{}   /* everybody started again from nothing with this version; saves from before it are thrown away */
- for(const k in Save)if(old[k]!=null)Save[k]=k=='best'?Math.max(old[k],Save[k]):k=='set'||k=='dl'?{...Save[k],...old[k]}:old[k];}
+ if(!old||kindOf(old)!='object')old={};
+ for(const k in Save)if(old[k]!=null&&(Save[k]==null||kindOf(old[k])==kindOf(Save[k])))Save[k]=k=='best'?Math.max(old[k],Save[k]):k=='set'||k=='dl'?sane(Save[k],old[k]):old[k];}
 const WAS={pip:'#f2c230',dart:'#e4572e',nami:'#8fd3c8',yoru:'#5b4bb7',meister:'#2c5fa8',bison:'#1f7a4d',mesa:'#c7a777',konsul:'#2a2d33',arc:'#e9edf0',regent:'#0f4a3c',fjell:'#5d7f8f',brezza:'#d7263d',blitz:'#c9d1d6',tempesta:'#f0a020',stiletto:'#6336d6',halo:'#1fb7d6',jotunn:'#dfe4e6',lm1:'#e2362b',aphelion:'#15171c'};
 /* everybody starts with a name the game made up; it can be changed in the settings and before playing with friends */
 const madeUp=()=>/^Racer\d{4}$/.test(Save.nick);
@@ -116,10 +119,12 @@ function tidy(){
   if(!Save.st||typeof Save.st!='object'||Array.isArray(Save.st))Save.st={};if(!Save.rec||typeof Save.rec!='object'||Array.isArray(Save.rec))Save.rec={};
   /* the island was built anew: treasures, cameras and races lie in other places, so they begin again */
   if(Save.st.isle!=2){Save.st.isle=2;Save.tr=[];Save.cams={};for(const k of Object.keys(Save.rec))if(/^dm?\d+$/.test(k))delete Save.rec[k]}
-  if(!Array.isArray(Save.tr))Save.tr=[];Save.tr=[...new Set(Save.tr.filter(i=>Number.isInteger(i)&&i>=0&&i<50))];if(!Save.cams||typeof Save.cams!='object'||Array.isArray(Save.cams))Save.cams={};if(!Save.ach||typeof Save.ach!='object'||Array.isArray(Save.ach))Save.ach={};if(!Save.wk||typeof Save.wk!='object')Save.wk={id:'',best:0,got:0};
+  Save.miss=Save.miss.filter(m=>m&&typeof m=='object');if(!Array.isArray(Save.tr))Save.tr=[];Save.tr=[...new Set(Save.tr.filter(i=>Number.isInteger(i)&&i>=0&&i<50))];if(!Save.cams||typeof Save.cams!='object'||Array.isArray(Save.cams))Save.cams={};if(!Save.ach||typeof Save.ach!='object'||Array.isArray(Save.ach))Save.ach={};if(!Save.wk||typeof Save.wk!='object')Save.wk={id:'',best:0,got:0};
   const plain=(k,d)=>{if(!Save[k]||typeof Save[k]!='object'||Array.isArray(Save[k]))Save[k]={...d};else Save[k]={...d,...Save[k]}};plain('gear',{horn:'beep',smoke:'',trail:''});plain('got',{});plain('sea',{id:'',p:0,got:0});plain('spin',{last:'',n:0});Save.star=Math.max(0,Math.min(10,Save.star|0));
-  if(typeof Save.hol!='string')Save.hol='';if(!Save.own.pip)Save.own.pip=newCfg(CAR.pip);
-  for(const id in Save.own){if(!CAR[id]){delete Save.own[id];continue}Save.own[id]={...newCfg(CAR[id]),...Save.own[id]}}
+  if(typeof Save.hol!='string')Save.hol='';if(Save.from!=-1&&!ORDER.includes(Save.from))Save.from=0;if(!Save.own.pip)Save.own.pip=newCfg(CAR.pip);
+  for(const id in Save.own){if(!CAR[id]){delete Save.own[id];continue}const b=newCfg(CAR[id]),o=Save.own[id]=sane(b,Save.own[id]);
+    /* a choice that is not on offer is replaced by what the car came with */
+    for(const [k,l] of[['tint',TINTS],['drop',DROPS],['rim',RIMS]])if(!l[o[k]])o[k]=b[k];for(const k of['paint','rimC','cal','stripeC','patC','fire'])if(!/^#[0-9a-f]{6}$/i.test(o[k]))o[k]=b[k];if(o.glow&&!/^#[0-9a-f]{6}$/i.test(o.glow))o.glow=''}
   /* cars nobody repainted take the colours they were redesigned in */
   if(!Save.look){Save.look=1;for(const id in Save.own){const o=Save.own[id],n=newCfg(CAR[id]);if(o.paint==WAS[id])o.paint=n.paint;if(o.rimC=='#c9ced5')o.rimC=n.rimC}}
   if(typeof Save.nick!='string'||!Save.nick.trim())Save.nick='Racer'+Math.floor(1000+Math.random()*9000);
@@ -174,7 +179,7 @@ function newMission(skip=[]){
   const ev=oneOf(Object.keys(MISSIONS).filter(k=>!used.includes(k)&&!(k=='chest'&&Save.tr.length>44)&&!(l<2&&['escape','cop','block','head','trial'].includes(k))));
   return {ev,tier,n:MISSIONS[ev].n[tier],p:0};
 }
-function freshMissions(){const gone=Save.miss.filter(m=>m.done||!MISSIONS[m.ev]).map(m=>m.ev);Save.miss=Save.miss.filter(m=>!m.done&&MISSIONS[m.ev]);while(Save.miss.length<3)Save.miss.push(newMission(gone))}
+function freshMissions(){const ok=m=>!m.done&&MISSIONS[m.ev]&&MISSION_PAY[m.tier]&&m.n>0,gone=Save.miss.filter(m=>!ok(m)).map(m=>m.ev);Save.miss=Save.miss.filter(ok);while(Save.miss.length<3)Save.miss.push(newMission(gone))}
 let onMission=()=>{};
 function settle(m){m.done=1;const [c,x]=MISSION_PAY[m.tier];addCoins(c);addXp(x);m.c=c;m.x=x;Save.st.missions=(Save.st.missions||0)+1;onTally('missions',1);onMission(m)}
 /* tally counts things up over many runs; reach records the best value within a single run */
@@ -202,7 +207,22 @@ function addCoins(n){Save.coins+=n;Save.pending+=n}
 function spend(n){if(Save.coins<n)return false;addCoins(-n);return true}
 let cloud=null,cloudBusy=false,Me={id:null,db:null};
 const SHARED=['cur','own','xp','miss','dl','riv','st','rec','tr','cams','wk','ach','gear','got','sea','spin','star','hol','nick','mode','eco'];
-const store=()=>{try{localStorage.setItem('skiesSave3',JSON.stringify(Save))}catch{}};
+/* the game may be open in two windows at once. Whatever the other one has saved meanwhile is taken over before this one saves, so that neither throws away what was earned there */
+const store=(()=>{
+  const read=()=>{try{return localStorage.getItem('skiesSave3')}catch{return null}},plain=o=>!!o&&typeof o=='object'&&!Array.isArray(o);let text=read(),base=JSON.stringify(Save);
+  /* what did not change here since the last time is theirs. Coins and counters that changed on both sides are added up */
+  function blend(mine,was,now,name){
+    for(const k of new Set([...Object.keys(mine),...Object.keys(now)])){const a=mine[k],b=was[k],c=now[k];
+      if(plain(a)&&plain(c))blend(a,plain(b)?b:{},c,name||k);
+      else if(JSON.stringify(a)===JSON.stringify(b)){if(c!==undefined)mine[k]=c;else if(name=='own')delete mine[k]}
+      else if(typeof a=='number'&&typeof c=='number'){if(name=='st'||!name&&/^(coins|xp|pending)$/.test(k))mine[k]=c+a-(+b||0);else if(!name&&/^(best|gt)$/.test(k))mine[k]=Math.max(a,c)}}
+  }
+  function look(){const s=read();if(!s||s===text)return false;text=s;try{const now=JSON.parse(s);if(!plain(now))return false;blend(Save,JSON.parse(base),now,'');base=s;tidy();return true}catch{return false}}
+  /* back on screen: news from the other window, or a new day since the menu was painted (phones keep the game asleep for days) */
+  let day=today();const seen=()=>{if(document.hidden||typeof toMenu!='function'/* still loading */||!look()&&today()==day)return;day=today();for(const e of document.querySelectorAll('.wallet'))e.textContent=num(Math.max(0,Save.coins));if(U.view!='race'&&document.activeElement?.tagName!='INPUT')paint()};
+  addEventListener('storage',e=>{if(e.key=='skiesSave3')seen()});document.addEventListener('visibilitychange',seen);addEventListener('pageshow',e=>{if(e.persisted)seen()});
+  return ()=>{look();const s=JSON.stringify(Save);try{localStorage.setItem('skiesSave3',s);text=base=s}catch{}};
+})();
 function keep(touch){if(touch)Save.gt=Date.now();store();for(const e of document.querySelectorAll('.wallet'))e.textContent=num(Math.max(0,Save.coins));push()}
 async function push(){
   if(!cloud||cloudBusy)return;cloudBusy=true;

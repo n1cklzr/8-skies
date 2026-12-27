@@ -318,13 +318,14 @@ void main(){
   }
   function half(P,Q,T,v,s){const p=[],q=[],t=[];for(let i=0;i<P.length;i++){const j=(i+1)%P.length,a=(T[i]-v)*s,b=(T[j]-v)*s;if(a>=0){p.push(P[i]);q.push(Q[i]);t.push(T[i])}if(a>=0!=b>=0){const k=a/(a-b);p.push(P[i]+(P[j]-P[i])*k);q.push(Q[i]+(Q[j]-Q[i])*k);t.push(v)}}return [p,q,t]}
   /* a round gradient over a rectangle: rings round its centre */
+  const ringU=Array.from({length:41},(_,k)=>cos(k/40*2*PI)),ringV=Array.from({length:41},(_,k)=>sin(k/40*2*PI));
   function pool(s,x,y,w,h){
     const st=s.st,al=pen.globalAlpha,add=pen.globalCompositeOperation=='lighter',n=40,far=max(hypot(x-s.x0,y-s.y0),hypot(x+w-s.x0,y-s.y0),hypot(x-s.x0,y+h-s.y0),hypot(x+w-s.x0,y+h-s.y0));
     const R=[[0,st[0][1]],...st.map(([t,c])=>[s.r0+(s.r1-s.r0)*t,c])];if(st[st.length-1][1][3]>0&&far>s.r1)R.push([far*1.02,st[st.length-1][1]]);
     /* a canvas fades the colour and the strength apart; a few rings in between give the same look */
     for(let i=R.length-1;i>0;i--){const [r0,a]=R[i-1],[r1,b]=R[i];if(a[3]!=b[3]&&abs(a[0]-b[0])+abs(a[1]-b[1])+abs(a[2]-b[2])>60)R.splice(i,0,...[.25,.5,.75].map(u=>[r0+(r1-r0)*u,a.map((v,q)=>v+(b[q]-v)*u)]))}
     for(let i=1;i<R.length;i++){const [r0,c0]=R[i-1],[r1,c1]=R[i];if(r1<=r0)continue;const p=ink32(c0,al,add),q=ink32(c1,al,add);if(!p&&!q)continue;loose(sheet.tex,(n+1)*2,n*6);const b=vn;
-      for(let k=0;k<=n;k++){const u=cos(k/n*2*PI),v=sin(k/n*2*PI);for(const [r,c] of[[r0,p],[r1,q]]){const X0=s.x0+u*r,Y0=s.y0+v*r;vert(a11*X0+a21*Y0+dx,a12*X0+a22*Y0+dy,WHITE,c,0)}}
+      for(let k=0;k<=n;k++){const u=ringU[k],v=ringV[k];let X0=s.x0+u*r0,Y0=s.y0+v*r0;vert(a11*X0+a21*Y0+dx,a12*X0+a22*Y0+dy,WHITE,p,0);X0=s.x0+u*r1;Y0=s.y0+v*r1;vert(a11*X0+a21*Y0+dx,a12*X0+a22*Y0+dy,WHITE,q,0)}
       for(let k=0;k<n;k++){const o=b+k*2;si[inn++]=o;si[inn++]=o+1;si[inn++]=o+3;si[inn++]=o;si[inn++]=o+3;si[inn++]=o+2}}
   }
   /* a line with some width. Never thinner than a pixel, only fainter */
@@ -417,13 +418,15 @@ void main(){
     try{gl=c.getContext('webgl2',o)||c.getContext('webgl',o)}catch{gl=null}if(!gl)return c;cvs=c;
     try{build();if(!works())throw Error('wrong picture')}catch(e){console.warn('8 Skies paints without the graphics chip:',e.message);gl=null;const n=c.cloneNode();c.replaceWith(n);return n}
     on=true;
-    c.addEventListener('webglcontextlost',e=>{e.preventDefault();lostAt=performance.now();gen++;texs.clear();spare.length=0;smearTex=null;
+    c.addEventListener('webglcontextlost',e=>{e.preventDefault();pause();lostAt=performance.now();gen++;texs.clear();spare.length=0;smearTex=null;
       /* if the phone never gives the chip back, open again without it */
       setTimeout(()=>{if(gl.isContextLost()&&!document.hidden){try{sessionStorage.setItem('skiesGL','0')}catch{}location.reload()}},5000)});
     c.addEventListener('webglcontextrestored',()=>{gen++;texs.clear();spare.length=0;smearTex=null;bound=held=null;pFlat=null;try{build();for(const f of onReset)f(true)}catch{location.reload()}});
     return c;
   }
-  const api={init,pen,begin,run,chunk,car,echo,smearOut,writer,mesh,dropMesh,record,keep,forget,grab,free,warm,onReset,rec:null,shift,get shade(){return shadeSpot()},read,rgba,PATH,
+  /* paints a pictogram or a sign on the sheet before it is needed */
+  const prime=(name,t)=>{if(on)name?icon(name):word(t,'Overpass,"Trebuchet MS",sans-serif',true)};
+  const api={init,pen,begin,run,prime,chunk,car,echo,smearOut,writer,mesh,dropMesh,record,keep,forget,grab,free,warm,onReset,rec:null,shift,get shade(){return shadeSpot()},read,rgba,PATH,
     size(w,h,p){VW=w;VH=h;PR=p;const a=max(1,round(w*p)),b=max(1,round(h*p));if(cvs.width!=a)cvs.width=a;if(cvs.height!=b)cvs.height=b},
     look(v){view=v},get on(){return on},get gen(){return gen},get epoch(){return epoch},get gl(){return gl},get lost(){return on&&gl.isContextLost()},get white(){return WHITE},get stats(){return {verts:vn,index:inn,jobs:nj,texs:texs.size}}};
   return api;

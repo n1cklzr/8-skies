@@ -4,7 +4,7 @@
 const Guide=(()=>{
   let T=null,rings=[],spots=[],hud=null,on=false,text='';
   const W=()=>Island.inside;
-  function begin(b){T=W().T;on=true;rings=[];for(let i=0;i<6;i++){const g=new T.Group(),m=o=>new T.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:o,side:2,depthWrite:false,blending:T.AdditiveBlending}),a=new T.Mesh(new T.CylinderGeometry(1,1,2,30,1,true),m(.38)),c=new T.Mesh(new T.CylinderGeometry(.5,1.1,90,10,1,true),m(.2));a.position.y=.9;c.position.y=45;g.add(a,c);g.visible=false;W().scene.add(g);rings.push(g)}
+  function begin(b){T=W().T;on=true;rings=[];for(let i=0;i<6;i++){const g=new T.Group(),m=o=>new T.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:o,side:2,forceSinglePass:true,depthWrite:false,blending:T.AdditiveBlending}),a=new T.Mesh(new T.CylinderGeometry(1,1,2,30,1,true),m(.38)),c=new T.Mesh(new T.CylinderGeometry(.5,1.1,90,10,1,true),m(.2));a.position.y=.9;c.position.y=45;g.add(a,c);g.visible=false;W().scene.add(g);rings.push(g)}
     hud=h('div',{id:'ijob',hidden:true},h('div',{class:'ij1'},h('i',{},picto('up')),h('span',{})),h('div',{class:'ij2'},h('b',{id:'ijt'}),h('span',{id:'ijs'})));b.insertBefore(hud,$('imenu'))}
   function end(){if(!on)return;on=false;for(const g of rings){g.removeFromParent();for(const m of g.children){m.geometry.dispose();m.material.dispose()}}rings=[];spots=[];hud=null;Ways.drop('job')}
   /* l: [{x,z,r,c,main}] , t: what stands beside the arrow */
@@ -93,7 +93,7 @@ const Jobs=(()=>{
     if(kind=='away'){job.p=[...places().filter(p=>p.town)].sort((a,b)=>dist(a,me)-dist(b,me))[dist(me,{x:0,z:0})<560?3:0];job.p.look=2;job.p.c='#22262e';Guide.set([{x:job.p.x,z:job.p.z,r:6,c:'#ff5a3c',main:1}],'The bank')}
     Sound.good();
   }
-  function guest(from){const p=between(from,140,560,[last]),wild=Math.random()<.42;job.step='go';job.p={...p,look:Math.random()*40,c:one(['#e2574c','#2f7d8f','#f0a51e','#5a3d86','#4a8fd0','#3a8a52','#d86fa0'])};job.wild=wild;last=p;job.k=0;Guide.set([{x:p.x,z:p.z,r:6,main:1}],'Pick up')}
+  function guest(from){const p=between(from,140,560,[last]),wild=Math.random()<.42;job.step='go';job.p={...p,look:Math.random()*40,c:one(['#e2574c','#2f7d8f','#f0a51e','#5a3d86','#4a8fd0','#3a8a52','#d86fa0'])};job.wild=wild;last=p;job.k=0;job.clock=undefined;Guide.set([{x:p.x,z:p.z,r:6,main:1}],'Pick up')}
   function marks(){const me=W().me,l=job.list.filter(q=>!q.done).map(q=>({x:q.p.x,z:q.p.z,r:7,c:'#ff9d3c',q})).sort((a,b)=>dist(a,me)-dist(b,me));if(l[0])l[0].main=1;Guide.set(l,'')}
   function pay(n){n=Math.max(1,Math.round(n));addCoins(n);addXp(n*.5);const e=$('icoins');if(e)e.textContent=num(Save.coins);job.total+=n;return n}
   /* what happened to the car on the way. Every heavy bump costs something */
