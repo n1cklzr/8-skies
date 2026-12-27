@@ -7,7 +7,7 @@ const Net=(()=>{
   let peer=null,on=false,host=false,code='',me=0,ver=0,say='',busy=false,links=new Map(),up=null,timer=0,tries=0,beat=0,mine=null,rtt=0,leaving=false,seq=0,relay=null,far=false,fin=null;
   let players=new Map(),game={kind:'lobby',n:0},plan=Plan.fresh();const banned=new Set;
   /* who keeps the rules of the game that is being played */
-  const rules=k=>k=='cops'?Chase:k=='dash'?Dash:k=='flag'?Flag:k=='derby'||k=='ball'?Party:null;
+  const rules=k=>k=='cops'?Chase:k=='dash'?Dash:k=='flag'?Flag:k=='derby'?Party:null;
   const now=()=>performance.now(),fine=n=>typeof n=='number'&&Number.isFinite(n),text=(t,n)=>String(t??'').replace(/[\u0000-\u001f\u007f]/g,'').trim().slice(0,n);
   const tell=(t='')=>{say=t;if(U.view=='room')paint()};
   /* nothing another phone sends is trusted: every car is rebuilt from known parts */
@@ -20,7 +20,7 @@ const Net=(()=>{
   /* keeps what is known about somebody's movements when their details change */
   const put=p=>{const was=players.get(p.id);if(was){p.last=was.last;p.off=was.off;p.seen=was.seen}players.set(p.id,p)};
   /* small things that happen between two phones: a message, a hit, a kick. Numbers only, and only sensible ones */
-  const event=m=>{const tri=v=>Array.isArray(v)&&v.length==3&&v.every(x=>fine(x)&&Math.abs(x)<200);if(m.k=='say')return Number.isInteger(m.i)&&m.i>=0&&m.i<8?{k:'say',i:m.i}:null;if(m.k=='bump')return Number.isInteger(m.to)&&fine(m.x)&&fine(m.z)&&fine(m.s)?{k:'bump',to:m.to,x:m.x,z:m.z,s:m.s}:null;if(m.k=='gad')return Number.isInteger(m.g)&&m.g>=0&&m.g<4&&Number.isInteger(m.i)&&fine(m.x)&&fine(m.z)&&fine(m.w)?{k:'gad',g:m.g,i:m.i,x:m.x,z:m.z,w:m.w}:null;if(m.k=='pop')return Number.isInteger(m.o)&&Number.isInteger(m.i)?{k:'pop',o:m.o,i:m.i}:null;if(m.k=='kick')return tri(m.p)&&tri(m.v)?{k:'kick',p:m.p,v:m.v}:null;return null};
+  const event=m=>{if(m.k=='say')return Number.isInteger(m.i)&&m.i>=0&&m.i<8?{k:'say',i:m.i}:null;if(m.k=='bump')return Number.isInteger(m.to)&&fine(m.x)&&fine(m.z)&&fine(m.s)?{k:'bump',to:m.to,x:m.x,z:m.z,s:m.s}:null;if(m.k=='gad')return Number.isInteger(m.g)&&m.g>=0&&m.g<4&&Number.isInteger(m.i)&&fine(m.x)&&fine(m.z)&&fine(m.w)?{k:'gad',g:m.g,i:m.i,x:m.x,z:m.z,w:m.w}:null;if(m.k=='pop')return Number.isInteger(m.o)&&Number.isInteger(m.i)?{k:'pop',o:m.o,i:m.i}:null;return null};
   const send=(c,m)=>{try{if(c&&c.open)c.send(m)}catch{}};
   const all=m=>{for(const l of links.values())send(l.c,m)};
   const roster=()=>[...players.values()].map(({id,name,car,cfg,lvl,star,gear,crew,fin,rtt,can})=>({id,name,car,cfg,lvl,star,gear,crew,fin,rtt,can}));
@@ -69,7 +69,7 @@ const Net=(()=>{
       else if(m.t=='fin'&&m.n===game.n&&game.kind=='race'&&fine(m.ms)&&m.ms>0){const p=players.get(id);if(p&&!p.fin){p.fin=m.ms;spread()}}
       else if(m.t=='honk'){Room.honk(id);for(const [k,o] of links)if(k!=id)send(o.c,{t:'honk',id})}
       else if(m.t=='claim'&&m.n===game.n)m.k=='team'||m.k=='bet'?Plan.claim(id,m):rules(game.kind)?.claim(id,m);
-      else if(m.t=='ev'&&l){const e=event(m),s=Math.floor(now()/1000);if(l.sec!=s){l.sec=s;l.said=0}if(e&&l.said++<30){Room.event(id,e);if(e.k!='kick')for(const [k,o] of links)if(k!=id&&(e.k!='bump'||e.to==k))send(o.c,{t:'ev',id,...e})}}
+      else if(m.t=='ev'&&l){const e=event(m),s=Math.floor(now()/1000);if(l.sec!=s){l.sec=s;l.said=0}if(e&&l.said++<30){Room.event(id,e);for(const [k,o] of links)if(k!=id&&(e.k!='bump'||e.to==k))send(o.c,{t:'ev',id,...e})}}
       else if(m.t=='again')send(c,{t:'room',v:ver,you:id,players:roster(),game:pack(),plan:packPlan()});
       else if(m.t=='bye'){gone();try{c.close()}catch{}}
     });
@@ -104,7 +104,7 @@ const Net=(()=>{
           game.team??=Plan.side(g.team);game.pot=Bet.clean(g.pot);
           if(first&&!on){on=true;say='';/* a race that is already under way is not joined halfway */if(game.kind=='race')shownGame=game.n;else shownGame=-1;run()}else say='';changed();
         }
-        else if(m.t=='w'&&Array.isArray(m.p)){for(const q of m.p)if(q&&q.i!==me&&players.has(q.i))heard(q.i,q);if(m.b)Party.ballNews(m.b)}
+        else if(m.t=='w'&&Array.isArray(m.p)){for(const q of m.p)if(q&&q.i!==me&&players.has(q.i))heard(q.i,q)}
         /* a message can get lost: whoever is behind asks for the state of the room again */
         else if(m.t=='pong'){if(fine(m.a))rtt=rtt?rtt*.8+(now()-m.a)*.2:now()-m.a;if(on&&fine(m.v)&&m.v>ver)send(up?.c,{t:'again'})}
         else if(m.t=='honk')Room.honk(m.id);
@@ -134,7 +134,7 @@ const Net=(()=>{
     if(host){
       const fresh=k=>{const l=[...players.values()].filter(p=>p.id&&p[k]&&p.last).map(p=>({i:p.id,q:p.last.q,a:p.last.a,n:p.last.n,d:p.last.d}));if(mine)l.push(mine);for(const p of players.values())p[k]=false;return l};
       /* the long way round gets half as many messages */
-      const l=fresh('moved'),s=beat%2?[]:fresh('stir'),b=Party.ballNow();for(const [id,k] of links){const o=(k.c.slow?s:l).filter(q=>q.i!=id);if(o.length||b&&!(k.c.slow&&beat%2))send(k.c,b?{t:'w',p:o,b}:{t:'w',p:o})}
+      const l=fresh('moved'),s=beat%2?[]:fresh('stir');for(const [id,k] of links){const o=(k.c.slow?s:l).filter(q=>q.i!=id);if(o.length)send(k.c,{t:'w',p:o})}
       if(beat%15==0){for(const [id,k] of links)if(t-k.seen>SILENT){const n=players.get(id)?.name;links.delete(id);players.delete(id);Plan.out(id);try{k.c.close()}catch{}Room.note(`${n} left`);spread()}Room.judge()}
       if(beat%5==0)rules(game.kind)?.judge()
       if(beat%30==0)all({t:'pong',a:null,v:ver});
@@ -160,11 +160,11 @@ const Net=(()=>{
 /* ================= THE ROOM: its page in the menus, and what the game does when the host decides something ================= */
 const Room=(()=>{
   const LONG=[[2400,'Short, 2.4 km'],[4800,'Long, 4.8 km']];
-  const ISLE=['world','cops','derby','ball','flag','dash'];
+  const ISLE=['world','cops','derby','flag','dash'];
   let world=COAST,dist=2400,round=120,firstAt=0,typed='',alone=0,course=0,tab='play';
   /* everything friends can play together: icon, name, what it is about */
-  const GAMES={cops:['cop','Cops and robbers','One of you is the police, the others rob the city. Everybody gets a turn, and all cars are equally fast.'],zombie:['zombie','Infection','One of you is infected. Everybody they touch is infected too. The last one left wins.'],flag:['flag','Capture the flag','Two teams in the city. Fetch the other team\u2019s flag and bring it home, and stop whoever has yours. First to 3.'],derby:['derby','Crash derby','A platform high above the sea. Push the others off! The more damage a car has, the further it flies.'],ball:['ball','Car football','Two teams, one giant ball. First to 5 goals, or the best after 3 minutes.'],dash:['goal','Island race','From light to light across the island, with traffic on the roads. First one home wins.'],race:['rival','Road race','Everybody in their own car, against each other.'],world:['globe','Drive the island','One huge island with all eight skies. Taxi jobs, races, houses, treasures, and no finish line.']};
-  const begin=k=>{const team=Plan.inTeams(k)?Plan.sides():null;if(k=='cops'||k=='zombie')Chase.start(round,k,team);else if(k=='flag')Flag.start();else if(k=='derby'||k=='ball')Party.start(k);else if(k=='dash')Dash.start(course,team);else if(k=='race'){firstAt=0;Net.set({kind:'race',team,world,dist,seed:Math.random().toString(36).slice(2,10),grid:Net.list.map(p=>p.id).sort(()=>Math.random()-.5)})}else Net.set({kind:'world'})};
+  const GAMES={cops:['cop','Cops and robbers','One of you is the police, the others rob the city. Everybody gets a turn, and all cars are equally fast.'],zombie:['zombie','Infection','One of you is infected. Everybody they touch is infected too. The last one left wins.'],flag:['flag','Capture the flag','Two teams in the city. Fetch the other team\u2019s flag and bring it home, and stop whoever has yours. First to 3.'],derby:['derby','Crash derby','A platform high above the sea. Push the others off! The more damage a car has, the further it flies.'],dash:['goal','Island race','From light to light across the island, with traffic on the roads. First one home wins.'],race:['rival','Road race','Everybody in their own car, against each other.'],world:['globe','Drive the island','One huge island with all eight skies. Taxi jobs, races, houses, treasures, and no finish line.']};
+  const begin=k=>{const team=Plan.inTeams(k)?Plan.sides():null;if(k=='cops'||k=='zombie')Chase.start(round,k,team);else if(k=='flag')Flag.start();else if(k=='derby')Party.start();else if(k=='dash')Dash.start(course,team);else if(k=='race'){firstAt=0;Net.set({kind:'race',team,world,dist,seed:Math.random().toString(36).slice(2,10),grid:Net.list.map(p=>p.id).sort(()=>Math.random()-.5)})}else Net.set({kind:'world'})};
   const link=()=>location.origin+location.pathname+'?room='+Net.code;
   function named(){const v=(el('nick')?.value||Save.nick||'').trim().slice(0,14);if(!v){Net.tell('Choose a name first, so your friends know who you are.');el('nick')?.focus();return false}if(v!=Save.nick){Save.nick=v;keep(1)}return true}
   const plate=(tag,...kids)=>h('div',{class:'plate-no'},h('i',{},tag),...kids);
@@ -209,7 +209,7 @@ const Room=(()=>{
   function play(g){
     stopPreview();
     if(g.kind=='race'){if(!g.grid.includes(Net.me)){backToRoom();return}Island.leave();start({mode:'friends',world:g.world,dist:g.dist,seed:g.seed})}
-    else if(ISLE.includes(g.kind)){if(g.kind!='cops')Chase.end();if(!['derby','ball'].includes(g.kind))Party.end();if(g.kind!='dash')Dash.end();if(g.kind!='flag')Flag.end();if(U.view=='race')quitRace();if(!Island.on)Island.enter();else if(Island.ready){if(g.kind=='cops')Chase.begin();else if(g.kind=='dash')Dash.begin();else if(g.kind=='flag')Flag.begin();else if(g.kind!='world')Party.begin()}}
+    else if(ISLE.includes(g.kind)){if(g.kind!='cops')Chase.end();if(g.kind!='derby')Party.end();if(g.kind!='dash')Dash.end();if(g.kind!='flag')Flag.end();if(U.view=='race')quitRace();if(!Island.on)Island.enter();else if(Island.ready){if(g.kind=='cops')Chase.begin();else if(g.kind=='dash')Dash.begin();else if(g.kind=='flag')Flag.begin();else if(g.kind!='world')Party.begin()}}
     else if(U.view=='race'||U.view=='open')backToRoom();
   }
   const quitRace=()=>{if(G)bank();show('idle');$('feed').textContent='';Sound.drive(null)};

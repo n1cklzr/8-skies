@@ -3,7 +3,7 @@
 'use strict';
 const SIDES=[['Blue','#3d8bff',[42,116,235]],['Orange','#ff8a1f',[246,122,22]]];
 const Plan=(()=>{
-  const KINDS=['cops','zombie','derby','ball','flag','dash','race','world'],ALWAYS=['ball','flag'],MAY=['cops','dash','race'],SUMS=[0,500,2000,10000],POINTS=[10,8,6,5,4,3,2,1];
+  const KINDS=['cops','zombie','derby','flag','dash','race','world'],ALWAYS=['flag'],MAY=['cops','dash','race'],SUMS=[0,500,2000,10000],POINTS=[10,8,6,5,4,3,2,1];
   const int=(v,a,b)=>Number.isInteger(v)?Math.max(a,Math.min(b,v)):a,ids=v=>[...new Set((Array.isArray(v)?v:[]).slice(0,8).filter(i=>Number.isInteger(i)&&i>=0&&i<8))];
   const fresh=()=>({game:'cops',teams:false,team:[0,1,0,1,0,1,0,1],bet:0,ins:[],open:false,at:0});
   /* the plan as it arrives from the host: only what makes sense is kept */
@@ -59,7 +59,7 @@ const Bet=(()=>{
 
 /* ================= PLAYING WITH ANYBODY: rooms that are open to everybody who is online ================= */
 const Open=(()=>{
-  let busy=false,last=0,on=0;const wait=ms=>new Promise(r=>setTimeout(r,ms)),FIRST=['cops','derby','ball','flag','dash'];
+  let busy=false,last=0,on=0;const wait=ms=>new Promise(r=>setTimeout(r,ms)),FIRST=['cops','derby','flag','dash'];
   /* joins the fullest open room; if there is none, opens one */
   async function find(){
     if(busy||Net.on||Net.busy)return;busy=true;Net.tell('Looking for somebody to play with…');

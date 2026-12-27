@@ -138,7 +138,7 @@ if(k==6.){b=mix(b,patC*a.z,texture2D(patM,onCar(q,normalize(qn),patS)).r*patK);k
   /* ================= DRIVING ================= */
   let me=null,pals=new Map(),input={},view=0,shakeT=0,clock=0,CD=null,honkT=0,earned=0,menuOpen=false,place=-1,beatN=0;
   /* what is under a wheel: the highest floor that is not above the car */
-  const floorAt=(x,z,y=1e9)=>Party.here?{y:Party.floor(x,z)??-30,road:true,f:null}:Land.under(x,z,y);
+  const floorAt=(x,z,y=1e9)=>Party.here?{y:Party.floor(x,z,y)??-30,road:true,f:null}:Land.under(x,z,y);
   /* how fast a car is and how well it holds on grass, sand, rock, snow and ice, and on a dirt road. Big wheels mind it less */
   const SOIL=[[.76,4.4],[.66,3.7],[.78,4.8],[.72,2.9],[.88,1.05]],DIRT=[.92,5.1],ROUGH={mesa:.75,fjell:.55,jotunn:.5,monster:1,regent:.2};
   function place1(x,z,yaw,y=1e9){me.x=x;me.z=z;me.yaw=yaw;me.vx=me.vz=me.vy=0;me.y=floorAt(x,z,y).y;me.air=false;me.cy=null;me.gy=null;me.drift=me.wall=null;look.k=1;Tricks.land(me,false)}
@@ -197,7 +197,7 @@ if(k==6.){b=mix(b,patC*a.z,texture2D(patM,onCar(q,normalize(qn),patS)).r*patK);k
     /* the railings of a bridge, but not where another road leaves it */
     if(n.over!=null&&!Party.here){const F=n.f,r=F.r,w=r.w/2-1.1;if(F.d>w){const i=F.i,j=(i+1)%r.x.length,px=lerp(r.x[i],r.x[j],F.t),pz=lerp(r.z[i],r.z[j],F.t),d=F.d;if(!roadsNear(nx,nz).some(q=>q.r!==r&&q.d<q.r.w/2+1)){const dx=(nx-px)/d,dz=(nz-pz)/d;nx=px+dx*w;nz=pz+dz*w;hit([-dx,-dz],.3)}}}
     me.x=nx;me.z=nz;const y=n.y,was=me.gy??y;me.gy=y;if(Party.here&&!me.air&&was-y>3){me.air=true;me.drift=null;me.vy=0;Tricks.land(me,false)}
-    if(me.air){me.vy-=21*dt;me.y+=me.vy*dt;if(me.y<=y){if(me.vy<-7){shakeT=.35;Sound.thud()}me.y=y;me.air=false;me.vy=0;Tricks.land(me)}}
+    if(me.air){if(Party.here)Party.drop(me,dt);me.vy-=21*dt;me.y+=me.vy*dt;if(me.y<=y){if(me.vy<-7){shakeT=.35;Sound.thud()}me.y=y;me.air=false;me.vy=0;Tricks.land(me)}}
     else{const rise=(y-was)/max(dt,.001);if(rise<me.vy-13*dt-1.2&&me.v>15&&me.vy>1.5||me.y-y>1.15&&abs(me.v)>3&&!Party.here){me.air=true;me.drift=null;Tricks.takeOff(me);me.y+=me.vy*dt}else if(n.deck?.ramp&&y>=me.y-.2){/* on a ramp the car follows it exactly, so that a jump is as far as it was fast and not a matter of luck */me.vy=lerp(me.vy,clamp(rise,-30,30),1-Math.exp(-dt*32));me.y=y}else{me.vy=lerp(me.vy,clamp(rise,-30,30),min(1,dt*12));me.y+=(y-me.y)*min(1,dt*24)}}
     if(Party.here){if(me.y<SEA-1.1)Party.splash()}
     else if(me.y<max(SEA,lake)-1.15&&n.over==null){Sound.whoosh?.();Tricks.land(me,false);Tricks.splash?.(me);note('Splash! Back to the road');toRoad();shakeT=.3}
@@ -226,14 +226,14 @@ if(k==6.){b=mix(b,patC*a.z,texture2D(patM,onCar(q,normalize(qn),patS)).r*patK);k
       if(!p.car){if(ready&&crowd.made==beatN)continue;crowd.made=beatN;p.car=carMesh(o.car,o.cfg,!ready&&ECO<2&&pals.size<4?1:0);dress(p.car,worn(p.id));p.tag=null}tagUp(p,o);
       const [x,z,yaw,vx,vz,f,st]=n.d,a=n.age,tx=x+vx*a,tz=z+vz*a,d=Math.hypot(tx-p.x,tz-p.z),k=min(1,dt*7);p.x+=vx*dt;p.z+=vz*dt;
       if(p.fresh||d>35){p.fresh=false;p.x=tx;p.z=tz;p.yaw=yaw;p.y=floorAt(tx,tz,(n.d[7]??1e9)+1.4).y}else{p.x+=(tx-p.x)*k;p.z+=(tz-p.z)*k;let q=yaw-p.yaw;q=Math.atan2(sin(q),cos(q));p.yaw+=q*min(1,dt*10)}
-      p.vx=vx;p.vz=vz;p.v=vx*-sin(p.yaw)+vz*-cos(p.yaw);p.steer=st;p.flags=f;p.vy=0;p.air=!!(f&4)&&n.d.length>7;const y=p.air?n.d[7]:floorAt(p.x,p.z,p.y+1.6).y;p.y+=(y-p.y)*min(1,dt*14);p.far=Math.hypot(p.x-me.x,p.z-me.z);
+      p.vx=vx;p.vz=vz;p.v=vx*-sin(p.yaw)+vz*-cos(p.yaw);p.steer=st;p.flags=f;p.vy=0;p.air=!!(f&4)&&n.d.length>7;let y=p.air?n.d[7]:floorAt(p.x,p.z,p.y+1.6).y;if(y<p.y-6&&!p.air)y=p.y;p.y+=(y-p.y)*min(1,dt*14);p.far=Math.hypot(p.x-me.x,p.z-me.z);
       p.car.group.visible=p.far<Air.U.far.value;pose(p.car,p,dt);p.car.fire.visible=!!(f&1);p.car.m.uniforms.stop.value=f&2?1:0;const s=clamp(1.2-p.far/900,.55,1)*.12*(cam.aspect<1?1.15:.8);p.tag.scale.set(s*2.6*(p.honk>clock?1.35:1),s*.65*(p.honk>clock?1.35:1),1);p.tag.visible=p.far<700&&!act().hides(p);if(p.say&&p.say.t<clock){p.car.group.remove(p.say.s);p.say.s.material.map.dispose();p.say.s.material.dispose();p.say=null}if(p.say)p.say.s.scale.set(s*3.6,s*.9,1);
     }
   }
   /* stands a car on the ground: nose up on a climb, leaning in a bend */
   function pose(o,p,dt){
-    const L=o.c.wb/2,sn=-sin(p.yaw),cs=-cos(p.yaw),air=p.air,H=p.y+(air?0:1),a=floorAt(p.x+sn*L,p.z+cs*L,H).y,b=floorAt(p.x-sn*L,p.z-cs*L,H).y,w=o.c.W/2,l=floorAt(p.x+cs*w,p.z-sn*w,H).y,r=floorAt(p.x-cs*w,p.z+sn*w,H).y,k=min(1,dt*(air?1.5:13));
-    o.pitch+=((air?clamp(p.vy*.02,-.25,.25):clamp(Math.atan2(a-b,2*L),-.6,.6))-o.pitch)*k;o.roll+=((air?0:clamp(Math.atan2(r-l,2*w),-.5,.5))-o.roll)*k;
+    const L=o.c.wb/2,sn=-sin(p.yaw),cs=-cos(p.yaw),air=p.air,H=p.y+(air?0:1),a=floorAt(p.x+sn*L,p.z+cs*L,H).y,b=floorAt(p.x-sn*L,p.z-cs*L,H).y,w=o.c.W/2,l=floorAt(p.x+cs*w,p.z-sn*w,H).y,r=floorAt(p.x-cs*w,p.z+sn*w,H).y,k=min(1,dt*(air?1.5:13)),tip=air&&Party.here?Party.tip(p):null;
+    if(tip){const e=min(1,dt*6);o.pitch-=(tip[0]*1.1+o.pitch)*e;o.roll-=(tip[1]*1.1+o.roll)*e}else o.pitch+=((air?clamp(p.vy*.02,-.25,.25):clamp(Math.atan2(a-b,2*L),-.6,.6))-o.pitch)*k;if(!tip)o.roll+=((air?0:clamp(Math.atan2(r-l,2*w),-.5,.5))-o.roll)*k;
     o.group.position.set(p.x,p.y+(air?0:max(0,((a+b)/2-p.y)*.6)),p.z);o.group.rotation.set(0,p.yaw,0);o.tilt.rotation.set(o.pitch,0,o.roll+(o.c.bike?-p.steer*min(1,abs(p.v)/18)*.55:0),'YXZ');const wheel=p.wheel??p.steer;
     /* the body rides on springs: the nose lifts when you pull away and dives when you brake, it leans out of a bend and sinks in after a jump. The wheels stay on the ground */
     if(dt>0&&!o.c.bike){
@@ -250,14 +250,14 @@ if(k==6.){b=mix(b,patC*a.z,texture2D(patM,onCar(q,normalize(qn),patS)).r*patK);k
   let posed=null;                                        /* set while a photo is being taken: {turn,h,back} */
   function film(dt){
     if(posed){const a=me.yaw+posed.turn,x=me.x+sin(a)*posed.back,z=me.z+cos(a)*posed.back;cam.position.set(x,max(me.y+posed.h,floorAt(x,z,me.y+3).y+.35),z);cam.lookAt(me.x,me.y+.65,me.z);if(cam.fov!=50){cam.fov=50;cam.updateProjectionMatrix()}return}
-    const [b,u,t]=VIEWS[view],v=abs(me.v),back=me.v<-2&&input.brake;let q=me.yaw+(me.drift?me.drift.dir*me.drift.beta*.6:0)+(view==2||calm?0:Tricks.swing*.85+Party.gaze())-look.yaw;q=Math.atan2(sin(q),cos(q));look.yaw+=q*min(1,dt*(view==2?30:5.5));
+    const [b,u,t]=VIEWS[view],v=abs(me.v),back=me.v<-2&&input.brake;let q=me.yaw+(me.drift?me.drift.dir*me.drift.beta*.6:0)+(view==2||calm?0:Tricks.swing*.85)-look.yaw;q=Math.atan2(sin(q),cos(q));look.yaw+=q*min(1,dt*(view==2?30:5.5));
     const tall=cam.aspect<1,sn=-sin(look.yaw),cs=-cos(look.yaw);let far=b*(tall?1.12:1)+v*.028+look.s*.5;
     me.cy=me.cy==null?me.y:me.cy+(me.y-me.cy)*min(1,dt*9);const soft=calm||!Save.set.shake?0:1;look.s+=(clamp((me.car?.ac||0)/15,-1,1)*soft-look.s)*min(1,dt*3.5);look.r+=(clamp(q*.16,-.035,.035)*soft-look.r)*min(1,dt*4);
     if(view==2){const h=me.c.H+.12;cam.position.set(me.x+sn*.2,me.y+h,me.z+cs*.2);cam.lookAt(me.x+sn*20,me.y+h-.8+me.pitch0*18,me.z+cs*20)}
     else{
       /* never inside a house: the camera comes closer at once and goes back slowly */
       const free=Party.here?1:Land.free(me.x,me.z,me.cy+u*.7,me.x-sn*far,me.z-cs*far);look.k=free<look.k?max(.2,free):min(free,look.k+dt*.9);far*=look.k;
-      const x=me.x-sn*far,z=me.z-cs*far,y=max(me.cy+u*(.55+.45*look.k),floorAt(x,z,me.y+3).y+1.3,Party.here?2.5:-99);cam.position.set(x,y,z);cam.lookAt(me.x+sn*5,me.cy+t+(tall?.7:.3),me.z+cs*5);cam.rotateZ(look.r)}
+      const x=me.x-sn*far,z=me.z-cs*far,y=max(me.cy+u*(.55+.45*look.k),floorAt(x,z,Party.here?1e9:me.y+3).y+1.3,Party.here?2.5:-99);cam.position.set(x,y,z);cam.lookAt(me.x+sn*5,me.cy+t+(tall?.7:.3),me.z+cs*5);cam.rotateZ(look.r)}
     if(shakeT>0&&Save.set.shake&&!calm){shakeT=max(0,shakeT-dt);cam.position.x+=(random()-.5)*shakeT;cam.position.y+=(random()-.5)*shakeT}
     const fov=(tall?72:52)+min(14,v*.12)+(me.burn?5:0);if(abs(cam.fov-fov)>.05){cam.fov+=(fov-cam.fov)*min(1,dt*4);cam.updateProjectionMatrix()}
   }
