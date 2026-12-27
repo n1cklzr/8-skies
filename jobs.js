@@ -9,7 +9,7 @@ const Guide=(()=>{
   function end(){if(!on)return;on=false;for(const g of rings){g.removeFromParent();for(const m of g.children){m.geometry.dispose();m.material.dispose()}}rings=[];spots=[];hud=null;Ways.drop('job')}
   /* l: [{x,z,r,c,main}] , t: what stands beside the arrow */
   function set(l,t=''){spots=l||[];text=t;for(const s of spots)s.y=null;route();if(hud){hud.hidden=!spots.length&&!t;W().box.classList.toggle('working',!hud.hidden)}}
-  const route=()=>{const m=spots.find(s=>s.main)||spots[0];m&&!m.near2?Ways.to('job',m.x,m.z):Ways.drop('job')};
+  const route=()=>{const m=spots.find(s=>s.main)||spots[0];m?Ways.to('job',m.x,m.z,m.way,m.car):Ways.drop('job')};
   const say=(t,s)=>{const a=$('ijt'),b=$('ijs');if(!a)return;if(a&&a.textContent!==t)a.textContent=t;if(b&&b.textContent!==s)b.textContent=s;a.hidden=!t;b.hidden=!s};
   function frame(me,late){
     if(!on)return;const t=W().clock;rings.forEach((g,i)=>{const s=spots[i];g.visible=!!s;if(!s)return;const d=Math.hypot(s.x-me.x,s.z-me.z);if(s.y==null||d<260&&!s.near){s.y=W().floorAt(s.x,s.z).y;s.near=d<260}g.position.set(s.x,s.y,s.z);const k=1+.05*Math.sin(t*4);g.children[0].scale.set(s.r*k,1,s.r*k);{const w=.3+d*.0024;g.children[1].scale.set(w,1,w)};for(const m of g.children)m.material.color.set(s.c||'#ffcb05')});
@@ -26,7 +26,8 @@ const Cops=(()=>{
   const CARS1=['meister','brezza','fjell'];let list=[],old=[],trail=[],next=0,near=1e9;const W=()=>Island.inside,dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
   /* the way behind you begins a bit back, so that they do not appear next to you */
   function start(me,wait=2.5){trail=[];const x=me.x+Math.sin(me.yaw)*90,z=me.z+Math.cos(me.yaw)*90;for(let i=0;i<=20;i++)trail.push({x:x+(me.x-x)*i/20,z:z+(me.z-z)*i/20,y:me.y});next=W().clock+wait}
-  function add(me,q){const id=CARS1[list.length%3],o=W().carMesh(id,newCfg(CAR[id]),0);W().dress(o,true);const at=q?trail.length-1:Math.max(0,trail.length-20-list.length*4),p=q||trail[at];list.push({o,at,x:p.x,z:p.z,y:W().floorAt(p.x,p.z,(p.y??me.y)+2).y,yaw:q?q.yaw:me.yaw,v:q?q.now||0:me.v*.8,steer:0,vy:0,side:list.length%2?1:-1,cool:0})}
+  const cast=()=>CARS1.map(id=>[id,newCfg(CAR[id]),true]);
+  function add(me,q){const id=CARS1[list.length%3],o=W().hire(id,newCfg(CAR[id]),true);const at=q?trail.length-1:Math.max(0,trail.length-20-list.length*4),p=q||trail[at];list.push({o,at,x:p.x,z:p.z,y:W().floorAt(p.x,p.z,(p.y??me.y)+2).y,yaw:q?q.yaw:me.yaw,v:q?q.now||0:me.v*.8,steer:0,vy:0,side:list.length%2?1:-1,cool:0})}
   /* want: how many there should be. push: how hard they try, 1 is normal */
   function frame(dt,me,want,push=1){
     const t=W().clock,v=Math.abs(me.v);near=1e9;const e=trail[trail.length-1];if(!e||Math.hypot(e.x-me.x,e.z-me.z)>4){trail.push({x:me.x,z:me.z,y:me.y});if(trail.length>600){trail.shift();for(const c of list)c.at=Math.max(0,c.at-1)}}
@@ -50,7 +51,7 @@ const Cops=(()=>{
   function block(me){
     const q=Ways.roadAt(me.x,me.z);if(!q||wall.length)return false;const r=q.r,i=q.i;if(Math.hypot(r.x[i]-me.x,r.z[i]-me.z)>12||r.w<9||r.kind=='runway'||Math.abs(me.v)<16)return false;const d=r.tx[i]*-Math.sin(me.yaw)+r.tz[i]*-Math.cos(me.yaw)>0?1:-1,s=r.s[i]+d*Math.max(190,Math.abs(me.v)*4.4);
     if(!r.closed&&(s<30||s>r.L-30))return false;const p=Traffic.along(r,r.L,s,0),y=W().floorAt(p.x,p.z,p.y+2).y,e=Math.random()<.5?1:-1,n=r.w>12.5&&ECO<3?2:1;
-    for(let k=0;k<n;k++){const id=CARS1[k%3],o=W().carMesh(id,newCfg(CAR[id]),0),a=e*(r.w/2-2.7-k*5.3),x=p.x-p.tz*a,z=p.z+p.tx*a,yaw=Math.atan2(-p.tx,-p.tz)+Math.PI/2+(k?-.28:.22);W().dress(o,true);const c={o,x,z,y,yaw,v:0,steer:0,vy:0,side:k?1:-1};wall.push(c);W().pose(o,c,.02)}
+    for(let k=0;k<n;k++){const id=CARS1[k%3],o=W().hire(id,newCfg(CAR[id]),true),a=e*(r.w/2-2.7-k*5.3),x=p.x-p.tz*a,z=p.z+p.tx*a,yaw=Math.atan2(-p.tx,-p.tz)+Math.PI/2+(k?-.28:.22);const c={o,x,z,y,yaw,v:0,steer:0,vy:0,side:k?1:-1};wall.push(c);W().pose(o,c,.02)}
     return true}
   function walls(me,t){for(let i=wall.length;i--;){const c=wall[i],d=dist(c,me);lights(c,t);const past=(c.x-me.x)*-Math.sin(me.yaw)+(c.z-me.z)*-Math.cos(me.yaw)<-30;if(d>560||past&&d>90){W().dropCar(c.o);wall.splice(i,1)}}}
   /* your car against them: each is felt as two circles */
@@ -58,7 +59,7 @@ const Cops=(()=>{
   /* those who gave up roll out and are gone when nobody looks */
   function go(dt,t){for(let i=old.length-1;i>=0;i--){const c=old[i];c.v=Math.max(0,c.v-9*dt);c.steer=0;c.x+=-Math.sin(c.yaw)*c.v*dt;c.z+=-Math.cos(c.yaw)*c.v*dt;show(c,dt,t);if((c.t+=dt)>6||dist(c,W().me)>120){W().dropCar(c.o);old.splice(i,1)}}}
   function clear(soft){near=1e9;trail=[];if(!soft){for(const c of wall)W().dropCar(c.o);wall=[]}if(soft)for(const c of list){c.t=0;old.push(c)}else{for(const c of[...list,...old])W().dropCar(c.o);old=[]}list=[]}
-  return {start,add,frame,block,meet,clear,rest(dt){const t=W().clock;if(old.length)go(dt,t);if(wall.length)walls(W().me,t)},get list(){return list},get wall(){return wall},get near(){return near},siren:()=>list.length?clamp(1-near/300,.12,.9):0};
+  return {cast,start,add,frame,block,meet,clear,rest(dt){const t=W().clock;if(old.length)go(dt,t);if(wall.length)walls(W().me,t)},get list(){return list},get wall(){return wall},get near(){return near},siren:()=>list.length?clamp(1-near/300,.12,.9):0};
 })();
 
 const Jobs=(()=>{

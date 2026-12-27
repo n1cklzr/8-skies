@@ -25,13 +25,13 @@ const Ways=(()=>{
   /* the points of a road from i to j, the way d leads. Both ends belong to it */
   function part(r,i,j,d,out){const n=r.x.length;for(let k=i,c=0;c<=n;c++){out.push([r.x[k],r.z[k],r.y[k],r.w,r.kind,r]);if(k==j)break;k=(k+d+n)%n}return out}
   /* the shortest way over roads. yaw: which way you are looking, because nobody likes to turn round at once */
-  function route(x0,z0,x1,z1,yaw){
+  function route(x0,z0,x1,z1,yaw,ahead){const back=ahead?1e7:150;
     build();const A=roadAt(x0,z0,'runway'),B=roadAt(x1,z1);if(!A||!B)return null;const n=nodes.length,cost=new Float64Array(n+2).fill(1e18),from=Array(n+2).fill(null),done=new Uint8Array(n+2),S=n,G=n+1;
     const len=(r,i,j,d)=>{let l=(r.s[j]-r.s[i])*d;if(r.closed)l=(l+r.L)%r.L;return l},gates=(P,out)=>{const l=cuts.get(P.r),m=l.length,o=[];if(!m)return o;let a=-1,b=-1;for(let k=0;k<m;k++){if(l[k].i<=P.i)a=k;if(l[k].i>=P.i&&b<0)b=k}if(P.r.closed){if(a<0)a=m-1;if(b<0)b=0}
-      const turn=d=>yaw==null||!out?0:(-Math.sin(yaw)*P.r.tx[P.i]-Math.cos(yaw)*P.r.tz[P.i])*d<-.3?150:0;if(b>=0)o.push({n:l[b].n,i:l[b].i,d:1,c:len(P.r,P.i,l[b].i,1)*(LIKE[P.r.kind]||1)+turn(1)});if(a>=0)o.push({n:l[a].n,i:l[a].i,d:-1,c:len(P.r,P.i,l[a].i,-1)*(LIKE[P.r.kind]||1)+turn(-1)});return o};
+      const turn=d=>yaw==null||!out?0:(-Math.sin(yaw)*P.r.tx[P.i]-Math.cos(yaw)*P.r.tz[P.i])*d<-.3?back:0;if(b>=0)o.push({n:l[b].n,i:l[b].i,d:1,c:len(P.r,P.i,l[b].i,1)*(LIKE[P.r.kind]||1)+turn(1)});if(a>=0)o.push({n:l[a].n,i:l[a].i,d:-1,c:len(P.r,P.i,l[a].i,-1)*(LIKE[P.r.kind]||1)+turn(-1)});return o};
     const ends=new Map();for(const g of gates(B)){const w=ends.get(g.n);if(!w||w.c>g.c)ends.set(g.n,g)}
     cost[S]=0;const step=(a,b,c,how)=>{if(c<cost[b]){cost[b]=c;from[b]={a,how}}};
-    if(A.r===B.r){for(const d of[1,-1]){const l=len(A.r,A.i,B.i,d);if(l>=0&&(A.r.closed||(B.i-A.i)*d>=0)){const back=yaw!=null&&(-Math.sin(yaw)*A.r.tx[A.i]-Math.cos(yaw)*A.r.tz[A.i])*d<-.3?150:0;step(S,G,l*(LIKE[A.r.kind]||1)+back,{r:A.r,i:A.i,j:B.i,d})}}}
+    if(A.r===B.r){for(const d of[1,-1]){const l=len(A.r,A.i,B.i,d);if(l>=0&&(A.r.closed||(B.i-A.i)*d>=0)){const turn=yaw!=null&&(-Math.sin(yaw)*A.r.tx[A.i]-Math.cos(yaw)*A.r.tz[A.i])*d<-.3?back:0;step(S,G,l*(LIKE[A.r.kind]||1)+turn,{r:A.r,i:A.i,j:B.i,d})}}}
     for(const g of gates(A,1))step(S,g.n,g.c,{r:A.r,i:A.i,j:g.i,d:g.d});
     for(;;){let a=-1,c=1e18;for(let k=0;k<n+2;k++)if(!done[k]&&cost[k]<c){c=cost[k];a=k}if(a<0||a==G)break;done[a]=1;if(a==S)continue;for(const e of nodes[a].to)step(a,e.n,c+e.c,e.r?e:null);const g=ends.get(a);if(g)step(a,G,c+g.c,{r:B.r,i:g.i,j:B.i,d:-g.d})}
     if(!from[G])return null;const legs=[];for(let k=G;k!=S;k=from[k].a)if(from[k].how)legs.unshift(from[k].how);return weave(legs);
@@ -74,18 +74,23 @@ const Ways=(()=>{
   /* ================= THE BLUE LINE ================= */
   /* one place at a time: a job or a race comes before the place you picked on the map */
   const wants={};let shown=null,goal=null,wait=0;const ORDER=['race','job','fun'];
-  function to(who,x,z){const w=wants[who];if(w&&w.x==x&&w.z==z)return;wants[who]={x,z};wait=0}
+  /* way: a line that is given, for example the one a rival drives. car: a goal that moves along it */
+  function to(who,x,z,way,car){const w=wants[who];if(w&&w.way===way&&w.car===car&&(car||w.x==x&&w.z==z))return;wants[who]={x,z,way,car,thin:way&&thin(way,3)};wait=0}
+  const thin=(l,k)=>{const n=floor((l.n-1)/k)+1,p=a=>Array.from({length:n},(_,i)=>a[i*k]),o={n,d:l.d*k,L:(n-1)*l.d*k,closed:false,at:0};for(const a of['x','z','y','w','tx','tz','b','r'])o[a]=p(l[a]);return o};
   function drop(who){if(wants[who]){delete wants[who];wait=0}}
   function clear(){for(const k in wants)delete wants[k];shown=goal=null}
   function frame(dt,me){
     if((wait-=dt)>0)return;wait=.8;const w=ORDER.map(k=>wants[k]).find(Boolean);if(!w){shown=goal=null;return}
-    if(shown&&goal===w){const f=find(shown,me.x,me.z);if(f.d<26||hypot(me.x-w.x,me.z-w.z)<60){shown.at=f.i;return}}
+    if(w.car){w.x=w.car.x;w.z=w.car.z}
+    if(w.thin){const l=w.thin;let f=find(l,me.x,me.z,l.at,12);if(f.d>26)f=find(l,me.x,me.z);if(f.d<26){goal=w;shown=l;l.at=f.i;return}wait=2}
+    if(shown&&goal===w&&!w.way){const f=find(shown,me.x,me.z);if(f.d<26||hypot(me.x-w.x,me.z-w.z)<60){shown.at=f.i;return}}
     goal=w;const p=route(me.x,me.z,w.x,w.z,me.yaw);shown=p&&p.length>1?line(p,{step:12}):null;if(shown)shown.at=0;
   }
   /* how far it still is, over the roads */
-  const far=me=>!goal?0:shown?(shown.n-1-shown.at)*shown.d+hypot(goal.x-shown.x[shown.n-1],goal.z-shown.z[shown.n-1]):hypot(goal.x-me.x,goal.z-me.z);
+  const last=()=>goal.car&&shown===goal.thin?clamp(floor(goal.car.s/shown.d),shown.at,shown.n-1):shown.n-1;
+  const far=me=>!goal?0:shown?(last()-shown.at)*shown.d+hypot(goal.x-shown.x[last()],goal.z-shown.z[last()]):hypot(goal.x-me.x,goal.z-me.z);
   function draw(q,at,k,big){
-    if(!shown||!goal)return;q.save();q.lineJoin=q.lineCap='round';const me=Island.inside.me;for(const [c,w] of[['#0b2d5c',big?11:13],['#3fb2ff',big?6:7.5]]){q.strokeStyle=c;q.lineWidth=w;q.beginPath();q.moveTo(...at(me.x,me.z));for(let i=min(shown.n-1,shown.at+1);i<shown.n;i++)q.lineTo(...at(shown.x[i],shown.z[i]));q.lineTo(...at(goal.x,goal.z));q.stroke()}q.restore();
+    if(!shown||!goal)return;q.save();q.lineJoin=q.lineCap='round';const me=Island.inside.me;for(const [c,w] of[['#0b2d5c',big?11:13],['#3fb2ff',big?6:7.5]]){q.strokeStyle=c;q.lineWidth=w;q.beginPath();q.moveTo(...at(me.x,me.z));for(let i=shown.at+1,e=last();i<=e;i++)q.lineTo(...at(shown.x[i],shown.z[i]));const g=goal.car||goal;q.lineTo(...at(g.x,g.z));q.stroke()}q.restore();
   }
   return {build,route,along,line,on,find,speeds,roadAt,to,drop,clear,frame,draw,far,get goal(){return goal},test:{get nodes(){return nodes},cuts}};
 })();

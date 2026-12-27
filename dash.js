@@ -5,7 +5,7 @@
 const Racer=(()=>{
   const W=()=>Island.inside;
   /* o: s where on the line, side metres right of its middle, top, hold (how well it corners), acc */
-  function make(id,cfg,line,o){const q={o:W().carMesh(id,cfg,0),c:typeof id=='object'?id:CAR[id],line,s:0,side:0,want:0,v:0,vy:0,steer:0,yaw:0,top:60,hold:19,acc:16,fresh:true,cool:0,...o};q.want=q.side;q.lim=Ways.speeds(line,q.top,q.hold,20);place(q,0);return q}
+  function make(id,cfg,line,o){const q={o:(o.keep?W().hire:W().carMesh)(id,cfg,0),c:typeof id=='object'?id:CAR[id],line,s:0,side:0,want:0,v:0,vy:0,steer:0,yaw:0,top:60,hold:19,acc:16,fresh:true,cool:0,...o};q.want=q.side;q.lim=Ways.speeds(line,q.top,q.hold,20);place(q,0);return q}
   const at={};
   /* fac: how fast compared with what it can do. all: the others it has to share the road with */
   function drive(q,dt,fac,me,all){

@@ -34,7 +34,7 @@ const Homes=(()=>{
     if(!on)return;beat++;const busy=Island.busy||Jobs.on||Dash.on||Fun.busy;let near=null,d=1e9;for(const p of pads){const q=Math.hypot(p.x-me.x,p.z-me.z);signs[p.q.i].visible=q<420&&!busy;if(q<d){d=q;near=p}}
     ring.visible=d<260&&!busy;if(ring.visible){const [x,z]=near.door;ring.position.set(x,near.y+.8,z);ring.children[0].material.opacity=.4+.15*Math.sin(W().clock*3)}
     /* your own cars stand outside, one built at a time */
-    if(beat%12==0){if(d<230&&own(near.q)&&ECO<3){if(parked.at!==near)clearCars();parked.at=near;const l=others().slice(0,[4,3,2][ECO]);if(parked.length<l.length){const id=l[parked.length],o=W().carMesh(id,Save.own[id],0),[x,z]=at(near,SLOTS[[1,2,0,3][parked.length]],-near.front-5);W().pose(o,{x,z,y:near.y+.06,yaw:near.yaw,v:0,steer:0,vy:0},1);o.group.position.y=near.y+.06;parked.push(o)}}else if(parked.length&&d>300)clearCars()}
+    if(beat%12==0){if(d<230&&own(near.q)&&ECO<3){if(parked.at!==near)clearCars();parked.at=near;const l=others().slice(0,[4,3,2][ECO]);if(parked.length<l.length){const id=l[parked.length],o=W().hire(id,Save.own[id]),[x,z]=at(near,SLOTS[[1,2,0,3][parked.length]],-near.front-5);W().pose(o,{x,z,y:near.y+.06,yaw:near.yaw,v:0,steer:0,vy:0},1);o.group.position.y=near.y+.06;parked.push(o)}}else if(parked.length&&d>300)clearCars()}
     /* stop at the door */
     const [x,z]=near.door,here=d<60&&!busy&&Math.hypot(me.x-x,me.z-z)<5.5;if(!here)inside=false;else if(!inside&&Math.abs(me.v)<2.5){inside=true;Island.sheet('homes',near.q)}
   }
