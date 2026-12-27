@@ -601,4 +601,4 @@ function frame(t){
 }
 $('sl').append(picto('buttonL'));$('sr').append(picto('buttonR'));$('nos').insertBefore(picto('nos'),$('nlabel'));$('camera').append(picto('camera'));$('chat').append(picto('chat'));$('pause').append(picto('parked'));
 document.fonts?.load?.('900 20px Overpass').then(()=>{SET.label='';if(U.view!='race')paint()}).catch(()=>{});
-setGraphics();Title.begin();paint();keep();onStore=Account.changed;Account.start();if(window.THREE)on3D();requestAnimationFrame(frame);
+setGraphics();Title.begin();paint();keep();onStore=Account.changed;if(!Account.active&&!Save.nick){Save.nick='Racer'+(1000+Math.floor(Math.random()*9000));keep(1)}Account.start();if(window.THREE)on3D();requestAnimationFrame(frame);

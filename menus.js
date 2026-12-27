@@ -152,7 +152,7 @@ function modesPage(){
   const map=eightLogo({locked:shut,key:'#f5f4ef'});{const p=eightSpot(startWorld());map.insertAdjacentHTML('beforeend',`<circle cx="${p[0]}" cy="${p[1]}" r="6.4" fill="#14171c" stroke="#fff" stroke-width="2.6"/>`)}
   const kind=k=>{const m=MODES[k],on=Save.mode==k;return h('button',{class:'kind'+(on?' on':''),'aria-pressed':String(on),onclick:press(()=>{Save.mode=k;keep(1);paint()})},picto(m.icon),h('b',{},m.name),h('small',{class:'num'},rec[k]?`Best ${rec[k]}`:k=='relax'?'Just drive':'No record yet'))};
   return [h('div',{class:'body'},h('section',{},h('div',{class:'kinds'},['endless','trial','twoway','relax'].map(kind)),h('p',{class:'kindtext'},MODES[Save.mode].text),
-      h('button',{class:'linkrow',onclick:press(()=>go('ghosts'))},picto('ghost'),h('span',{},h('b',{},'Ghost races'),h('small',{},'Beat your friends\' best drives')),h('em',{class:'num'},`${Ghosts.count} of 24`),picto('go'))),
+      h('button',{class:'linkrow',onclick:press(()=>go('ghosts'))},picto('ghost'),h('span',{},h('b',{},'Ghost races'),h('small',{},'Beat the pace cars and your times')),h('em',{class:'num'},`${Ghosts.count} of 24`),picto('go'))),
     h('section',{},h('h3',{},'Start in'),h('div',{class:'map'},map,h('div',{class:'places one'},h('p',{class:'dim'},'One lap of the road is one day. The dot is your start.'),place(-1,'Match my clock',clockText(new Date().getHours()+new Date().getMinutes()/60),'time'))),
       h('div',{class:'places'},EIGHT.map(([w])=>place(w,WORLDS[w].name,worldOpen(w)?clockText(HOUR[w]):`Level ${WORLD_LEVEL[w]}`,'w'+w,worldOpen(w)))))),
     h('div',{class:'foot'},h('button',{class:'cta',onclick:press(()=>start())},`Drive: ${MODES[Save.mode].name}`))];
@@ -250,7 +250,14 @@ function rivalsPage(){
 }
 
 /* ---------- leaderboard ---------- */
+/* guest build has no sign-in, so the Leaderboard shows your own best drives, kept on this device */
+function myRecords(){
+  const r=Save.rec||{},t=Save.dl.day==today()?Save.dl.best:0,none='None yet';
+  const rows=[['endless','Best run',Save.best?num(Save.best):none],['twoway','Two-way',r.twoway?num(r.twoway):none],['trial','Time trial',r.trial?(r.trial/1000).toFixed(2)+' km':none],['drift','Best drift',r.drift?num(r.drift):none],['jump','Longest jump',r.jump?(r.jump/10).toFixed(1)+' m':none],['daily','Today',t?num(t):none],['licence','Level',String(level())]];
+  return [h('div',{class:'body'},h('p',{class:'dim',style:'margin-bottom:16px'},'Your best drives, saved on this device.'),h('ul',{class:'deeds'},rows.map(([ic,label,v])=>h('li',{},picto(ic),h('span',{},label),h('b',{},v)))))];
+}
 function boardPage(){
+  if(!Account.active)return myRecords();
   if(window.APP)return APP.board();
   const tab=U.board,rows=Board.rows.map(r=>({...r,v:tab=='s'?r.s:tab=='t'?r.t:r.d==today()?r.ds:0})).filter(r=>r.v>0).sort((a,b)=>b.v-a.v).slice(0,50),fmt=v=>tab=='t'?(v/1000).toFixed(2)+' km':num(v);
   const plate=(n,t)=>h('div',{class:'plate-no'},h('i',{},n),t);
@@ -304,9 +311,14 @@ function shootCams(){
   const k=Object.keys(CAMS).find(k=>!camPics.done[k]);if(!k)return false;
   const im=filmPreview(k,270,300);camPics.done[k]=im;for(const c of document.querySelectorAll(`canvas[data-cam="${k}"]`))c.getContext('2d').drawImage(im,0,0,180,200);return true;
 }
+/* guest build: let a player set the name shown on their licence and to people they race with */
+function nameBox(){
+  return h('section',{},h('h3',{},'Your name'),h('div',{class:'plate-no',style:'max-width:280px'},h('i',{},'8'),h('input',{id:'myname',maxlength:14,value:Save.nick||'',placeholder:'Your name',autocomplete:'off','aria-label':'Your name',oninput:e=>{Save.nick=e.target.value.slice(0,14)},onchange:e=>{Save.nick=e.target.value.trim().slice(0,14);keep(1);paint()}})),h('p',{class:'dim note'},'Shown on your licence and to people you race with.'));
+}
 function settingsPage(){
   const s=Save.set,pct=v=>v?Math.round(v*100)+'%':'Off';
   return [h('div',{class:'body'},h('div',{class:'cols'},
+    !Account.active?nameBox():null,
     KeyHelp.on?h('section',{},h('h3',{},'Keys'),KeyHelp.list(true)):h('section',{},h('h3',{},'Steering'),trio([['buttons','Buttons'],['swipe','Swipe'],['tilt','Tilt']],s.steer,setSteer,steerPic),h('p',{class:'dim note',role:'status'},tiltNote||{buttons:'Hold the arrows on either side.',swipe:'Slide a finger left or right anywhere on the road.',tilt:'Tilt the phone like a steering wheel.'}[s.steer])),
     slider('sens','settings','Steering sensitivity','sens',.6,1.5,.05,v=>v.toFixed(2)+'×'),
     h('section',{},h('h3',{},'Camera'),trio(Object.entries(CAMS).map(([k,c])=>[k,c.name]),s.cam,v=>{s.cam=v;store();paint()},camPic)),

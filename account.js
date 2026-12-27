@@ -5,7 +5,9 @@
 'use strict';
 const CLOUD={url:'https://wiatrjiihouqcrlekacm.supabase.co',key:'sb_publishable_YlicsxrE25YEfEdaC_avWw_7ALRy33b'};
 const Account=(()=>{
-  const active=!!(CLOUD.url&&CLOUD.key)&&!(location.hostname=='localhost'&&new URLSearchParams(location.search).get('cloud')=='off');
+  /* GUEST build (for CrazyGames): no login page, play starts at once, progress is kept on the device. Add ?account=1 to the address to show the old login again, for testing or a future version with accounts. */
+  const GUEST=new URLSearchParams(location.search).get('account')!='1';
+  const active=!GUEST&&!!(CLOUD.url&&CLOUD.key)&&!(location.hostname=='localhost'&&new URLSearchParams(location.search).get('cloud')=='off');
   /* me: name, token, rev (which save is on this phone), dirty (something here is newer), got (gift coins already added here), mark (a save on its way) */
   let me=null,live=false,busy=false,turn=0,timer=0,lastPush=0,gate=null;
   try{me=JSON.parse(localStorage.getItem('skiesAccount')||'null');if(!me?.name||!me.token)me=null}catch{}
