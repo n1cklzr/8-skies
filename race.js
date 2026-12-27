@@ -7,7 +7,7 @@ const PAY={
   close:['Close pass',2],razor:['Razor pass',4],truck:['Truck squeeze',3],needle:['Split two cars',12],gap:['Through the gap',5],head:['Head-on pass',8],
   dodge:['Last second dodge',6],sling:['Slingshot',5],shoulder:['Shoulder pass',3],weave:['Weaver',6],triple:['Triple overtake',3],shred:['Traffic shredder',8],
   fast:['Flat out',4],line:['Perfect coin line',4],clean:['Clean kilometre',8],zone:['New world',10],cam:['Speed camera',0],wild:['Wild weather survived',18],draft:['Slipstream',1],wrong:['Wrong side of the road',1],
-  coin:['Coins picked up',1],cop:['Police car wrecked',10],block:['Roadblock beaten',14],spikes:['Spikes dodged',8],escape:['Escaped the police',0],check:['Checkpoint',8],goal:['Daily challenge',0],mission:['Missions',0],lesson:['First lesson',0],round:['Full circles',0]
+  coin:['Coins picked up',1],cop:['Police car wrecked',10],block:['Roadblock beaten',14],spikes:['Spikes dodged',8],escape:['Escaped the police',0],check:['Checkpoint',8],goal:['Daily challenge',0],mission:['Missions',0],lesson:['First lesson',0],round:['Lap prizes',0]
 };
 const PAINT=['#f2f0ea','#2e7fb8','#f0b429','#3b4048','#6fae9e','#d8794a','#a9b4bd','#8e2f3c','#4a6b8a','#e9e4d6'];
 const STREET=['pip','pip','dart','nami','nami','yoru','meister','meister','konsul','bison','arc','mesa','fjell'];
@@ -103,6 +103,7 @@ const jolt=v=>{shake=calm||!Save.set.shake?0:max(shake,v)},buzz=ms=>{if(Save.set
 /* while the police are after you, coins go into a pot that you only keep if you get away */
 function earn(k,c,points){const l=G.log[k]??={n:0,c:0};l.n++;l.c+=c;if(G.star)G.hot+=c;else G.coins+=c;G.score+=points??c*10}
 /* once round all eight skies in one run: a prize that grows with every circle, and one of your cars back */
+const lapsCount=()=>['endless','twoway','relax'].includes(RUN.mode);
 const roundPay=n=>round((500+250*(n-1))*min(1,rules().pay)/10)*10;
 function fullCircle(){
   const n=++G.rounds,c=roundPay(n),back=rules().lives>1&&G.lives<rules().lives,top=n>(Save.st.rounds||0),l=G.log.round??={n:0,c:0};l.n++;l.c+=c;G.coins+=c;G.score+=c*10;G.nos=1;if(back)G.lives++;if(top)Save.st.rounds=n;bank();
@@ -307,7 +308,7 @@ function update(raw){
     if(k>=190){stunt('cam','Speed camera',round((k-130)/14));heatUp(.3)}else feed('Speed camera: too slow to count',0,0,0,'cam');
   }
   if(far()>30){const id=worldAt(G.z-140);if(G.world!==id){const first=G.world==null;G.world=id;G.worlds.add(id);reach('worlds',G.worlds.size);tally('w'+id);if(first)feed(WORLDS[id].name,0,1,0,'w'+id,1);else stunt('zone',WORLDS[id].name)}}
-  if(ROUTE.length==8&&['endless','twoway','relax'].includes(RUN.mode)&&far()>=LAP*(G.rounds+1))fullCircle();
+  if(lapsCount()&&ROUTE.length==8&&far()>=LAP*(G.rounds+1))fullCircle();
   if(floor(far()/1000)>floor((z0-G.z0)/1000)){if(!G.hitKm)stunt('clean');G.hitKm=false}
   if((G.odo+=G.z-z0)>=100){G.odo-=100;tally('km',.1);if(wx.pay>.1&&!tun)tally('wet',.1);reach('runkm',floor(far()/100)/10);reach('runcoins',G.coins)}
   /* changing weather */
@@ -402,6 +403,12 @@ function friendsResult(){
     h('div',{class:'stack'},h('button',{class:'cta',id:'again',onclick:press(()=>Room.back())},picto('friends'),'Back to the room')));
 }
 const NOT_SHOWN={round:'star',lesson:'check',coin:'coin',draft:'draft',check:'check_',mission:'mission',goal:'daily'};
+/* the laps of this run on the report: how many, how far the next one got, and the most ever */
+function lapReport(){
+  if(!lapsCount())return '';if(ROUTE.length<8)return h('div',{class:'laps'},h('b',{},picto('endless'),'Laps finished'),h('span',{},`Count from level ${max(...Object.values(WORLD_LEVEL))}, with all 8 skies`));
+  const n=G.rounds,p=clamp(floor((far()/LAP-n)*100),0,99),best=Save.st.rounds||0;
+  return h('div',{class:'laps num'},h('b',{},picto('endless'),'Laps finished',h('strong',{},String(n))),h('i',{},h('u',{style:`width:${p}%`})),h('span',{},`${p}% of lap ${n+1}`),h('em',{},n&&n==best?'Your best!':`Best: ${best}`));
+}
 function results({title,line,lost,prize,got,why,then}){
   show('done');const fine=title=='Busted',item=(ic,t,n,v,cls)=>h('li',{class:cls||''},h('span',{},picto(ic),t),n?h('span',{},'×'+n):null,h('u'),h('b',{},v));
   const rows=Object.entries(G.log).filter(([,v])=>v.c).sort((a,b)=>b[1].c-a[1].c),top=rows.slice(0,prize?4:5).map(([k,v])=>item(NOT_SHOWN[k]||k,PAY[k][0],v.n,num(v.c))),rest=rows.slice(prize?4:5).reduce((n,[,v])=>n+v.c,0);
@@ -411,7 +418,7 @@ function results({title,line,lost,prize,got,why,then}){
   for(const [n,news,gift] of G.levels){if(n)extra.push(h('p',{class:'win up'},`Level ${n}!`,gift?h('b',{},coin(),' '+num(gift)):''));for(const t of news)extra.push(h('p',{class:'win up'},t))}
   const next=CARS.find(c=>!Save.own[c.id]&&!c.prize&&!carLocked(c)&&c.price>Save.coins),can=CARS.filter(c=>!Save.own[c.id]&&!c.prize&&!carLocked(c)&&c.price<=Save.coins).pop(),shop=can&&why!='lost',d=new Date();
   $('card').replaceChildren(h('div',{class:'slip'+(fine?' fine':'')},h('div',{class:'head'},fine?picto('bust'):eightLogo({key:'#1c1f24'}),h('div',{},h('h2',{id:'ttl'},title),h('small',{},`${rules().name}, ${d.toLocaleDateString('en',{day:'numeric',month:'short'})} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`))),
-      h('p',{class:'txt'},line),h('ul',{},top),h('div',{class:'sum'},h('span',{},'Coins earned'),h('b',{class:'num'},coin(),num(G.coins))),extra,h('div',{class:'code','aria-hidden':'true'})),
+      h('p',{class:'txt'},line),lapReport(),h('ul',{},top),h('div',{class:'sum'},h('span',{},'Coins earned'),h('b',{class:'num'},coin(),num(G.coins))),extra,h('div',{class:'code','aria-hidden':'true'})),
     h('div',{class:'stack'},can||next?h('p',{id:'hint',class:'dim'},can?`You can afford the ${can.brand} ${can.name}.`:`${num(next.price-Save.coins)} more coins for the ${next.brand} ${next.name}.`):'',
       then?h('button',{class:'cta',id:'again',onclick:press(()=>toMenu('rivals'))},picto(RUN.mode=='boss'?'cop':RUN.mode=='truck'?'tyr':'rival'),then):h('button',{class:'cta',id:'again',onclick:press(()=>RUN.ch!=null?Story.again():RUN.mode=='ghost'?Ghosts.again():start(RUN.mode=='boss'||RUN.mode=='truck'?{mode:RUN.mode,boss:RUN.boss,world:RUN.world}:RUN.mode=='daily'||RUN.mode=='rival'?{mode:RUN.mode,rival:RUN.rival}:{mode:RUN.mode}))},picto(G.taleWon?'book':'again'),RUN.ch!=null?G.taleWon?'Go on':'Try again':RUN.mode=='rival'||RUN.mode=='ghost'?'Race again':RUN.mode=='boss'?'Chase again':'Drive again'),
       h('div',{class:'pair'},RUN.ch!=null?h('button',{class:'cta quiet',onclick:press(()=>toMenu('story'))},picto('book'),'Chapters'):RUN.mode=='ghost'?h('button',{class:'cta quiet',onclick:press(()=>toMenu('ghosts'))},picto('ghost'),'Ghosts'):shop?h('button',{class:'cta quiet',onclick:press(()=>{U.look=can.id;toMenu('market')})},picto('market'),'Car market'):h('button',{class:'cta quiet',id:'tune',onclick:press(()=>toMenu('garage'))},picto('garage'),'Garage'),h('button',{class:'cta quiet',id:'quit',onclick:press(()=>toMenu())},picto('exit'),'Main menu'))));
