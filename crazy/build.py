@@ -5,6 +5,13 @@ when a name is given, the zip that is uploaded in the CrazyGames Developer Porta
 import os,re,sys,zipfile
 R=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..');rd=lambda n:open(os.path.join(R,n),encoding='utf8').read()
 s=rd('index.html')
+# our own site can be closed with a password (see THE LOCK in index.html). The version for CrazyGames is always open
+KEY=re.search(r"KEY='([0-9a-f]+)'",s)
+if KEY:
+    s=s.replace(' class="locked"','',1)
+    for p in(r'<style>\n/\* THE LOCK.*?</style>\n',r'<main id="closed">.*?</main>\n',r'<!-- THE LOCK\..*?-->\n',r'<script>\n\(\(\)=>\{\n  const SALT=.*?</script>\n'):
+        s,k=re.subn(p,'',s,flags=re.S);assert k==1,p
+    s=s.replace('<script type="game" src="vendor/three','<script async src="vendor/three').replace('<script type="game"','<script')
 def cut(p,new='',n=1):
     global s
     s,k=re.subn(p,lambda m:new,s,flags=re.S)
@@ -16,6 +23,8 @@ s=re.sub(r'<script (?:async )?src="','<script type="game" src="',s)
 cut('</head>','<script id="cgsdk" async src="https://sdk.crazygames.com/crazygames-sdk-v3.js"></script>\n'+''.join(f'<link rel="preload" as="script" href="{f}">\n' for f in scripts)+'<link rel="preload" as="fetch" href="cars.bin" crossorigin>\n</head>')
 cut('</body>','<script src="crazy.js"></script>\n</body>')
 trial=s.replace('<head>\n','<head>\n<script>if(!/useLocalSdk/.test(location.search))location.replace(location.pathname+"?useLocalSdk=true"+location.search.replace("?","&"))</script>\n<meta name="robots" content="noindex">\n',1)
+# and the page to try it opens only for whoever has typed the password on the main page
+if KEY:trial=trial.replace('<head>\n','<head>\n<script>{let k="";try{k=localStorage.skiesTester}catch{}if(k!="'+KEY.group(1)+'")location.replace("./")}</script>\n',1)
 open(os.path.join(R,'crazy.html'),'w',encoding='utf8').write(trial)
 if len(sys.argv)>1:
     files=eval(re.search(r'FILES=(\[.*?\]);',rd('sw.js'),re.S).group(1))
