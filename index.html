@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" class="locked">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -15,21 +15,8 @@
 <meta name="apple-mobile-web-app-title" content="8 Skies">
 <link rel="stylesheet" href="vendor/fonts.css">
 <link rel="stylesheet" href="style.css">
-<style>
-/* THE LOCK: only while the game is being tested. See the script at the end of this page */
-html.locked,html.locked body{height:100%;background:#2a2d32}html.locked body>:not(#closed){display:none!important}html:not(.locked) #closed{display:none}
-#closed{position:fixed;inset:0;box-sizing:border-box;overflow:auto;display:flex;flex-direction:column;align-items:center;justify-content:safe center;gap:14px;padding:24px;text-align:center;color:#fbfaf6;font-family:Overpass,system-ui,sans-serif}
-#closed img{width:112px;height:112px;border-radius:26px}#closed h1{margin:8px 0 0;font-size:30px;font-weight:900;color:inherit}#closed p{margin:0;max-width:300px;font-size:18px;line-height:1.4;color:#c9ccd2}
-#closed form{display:flex;flex-direction:column;gap:12px;width:100%;max-width:300px;margin-top:14px}#closed label{font-size:16px;font-weight:700;text-align:left}
-#closed input,#closed button{box-sizing:border-box;width:100%;height:52px;border-radius:9px;font:700 18px Overpass,system-ui,sans-serif}
-#closed input{margin-top:6px;padding:3px 14px 0;border:3px solid #fbfaf6;background:#fbfaf6;color:#14171c}#closed input:focus-visible{outline:3px solid #ffcc08;outline-offset:2px}
-#closed button{border:0;background:#ffcc08;color:#14171c;font-weight:900;cursor:pointer}#closed button:focus-visible{outline:3px solid #fbfaf6;outline-offset:2px}#closed button:disabled{opacity:.6}
-#closed #no{min-height:22px;font-size:16px;color:#ff9d92}
-</style>
 </head>
 <body>
-<main id="closed"><img src="icons/icon-192.png" alt=""><h1>8 Skies is closed for now</h1><p>We are making it better. Come back soon!</p>
-<form id="unlock"><label>Test password<input id="pass" name="code" type="text" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="go" maxlength="60"></label><button>Unlock</button><p id="no" role="alert"></p></form></main>
 <!-- the road itself: behind the menus and in the race -->
 <!-- the game is played sideways only: this covers it while a phone is held upright -->
 <div id="turn" role="dialog" aria-label="Turn your phone sideways"><svg viewBox="0 0 120 120" aria-hidden="true"><g class="ph"><rect x="35" y="12" width="50" height="96" rx="11" fill="#14171c" stroke="#fbfaf6" stroke-width="5"/><path d="M60 22.5v75" stroke="#ffcb05" stroke-width="5" stroke-dasharray="12 9"/></g></svg><b>Turn your phone</b><p>8 Skies is played sideways.</p><p id="turnhow"></p></div>
@@ -65,73 +52,52 @@ html.locked,html.locked body{height:100%;background:#2a2d32}html.locked body>:no
 </div>
 <div id="panel" hidden><div id="card"></div></div>
 
-<script type="game" src="icons.js"></script>
-<script type="game" src="title.js"></script>
-<script type="game" src="cars.js"></script>
-<script type="game" src="models.js"></script>
-<script type="game" src="studio.js"></script>
-<script type="game" src="progress.js"></script>
-<script type="game" src="sound.js"></script>
-<script type="game" src="gl.js"></script>
-<script type="game" src="world.js"></script>
-<script type="game" src="lite.js"></script>
-<script type="game" src="roadmesh.js"></script>
-<script type="game" src="sky.js"></script>
-<script type="game" src="menus.js"></script>
-<script type="game" src="relay.js"></script>
-<script type="game" src="teams.js"></script>
-<script type="game" src="net.js"></script>
-<script type="game" src="tricks.js"></script>
-<script type="game" src="traffic.js"></script>
-<script type="game" src="homes.js"></script>
-<script type="game" src="jobs.js"></script>
-<script type="game" src="dash.js"></script>
-<script type="game" src="air.js"></script>
-<script type="game" src="props.js"></script>
-<script type="game" src="land.js"></script>
-<script type="game" src="ways.js"></script>
-<script type="game" src="fun.js"></script>
-<script type="game" src="island.js"></script>
-<script type="game" src="chase.js"></script>
-<script type="game" src="games.js"></script>
-<script type="game" src="flag.js"></script>
-<script type="game" src="account.js"></script>
-<script type="game" src="friends.js"></script>
-<script type="game" src="crews.js"></script>
-<script type="game" src="swaps.js"></script>
-<script type="game" src="app.js"></script>
-<script type="game" src="lesson.js"></script>
-<script type="game" src="bosses.js"></script>
-<script type="game" src="goals.js"></script>
-<script type="game" src="looks.js"></script>
-<script type="game" src="holiday.js"></script>
-<script type="game" src="feel.js"></script>
-<script type="game" src="wild.js"></script>
-<script type="game" src="ghosts.js"></script>
-<script type="game" src="trucks.js"></script>
-<script type="game" src="story.js"></script>
-<script type="game" src="race.js"></script>
-<script type="game" src="vendor/three.min.js" onload="on3D()" onerror="no3D()"></script>
-<!-- THE LOCK. The game's scripts wait as type="game" until the password is right. To open the game for everybody: take out this script,
-     the style block, <main id="closed"> and class="locked", turn type="game" back into plain scripts (three.min.js async), and raise VERSION in sw.js. -->
-<script>
-(()=>{
-  const SALT='0d584cc41649c366ffef2fef0cb1f8b6',KEY='fc3a71bd199394c4cd052aa4ee11a0c4d921ddc4bca40ac37082bda31e26f266',TURNS=300000,$=id=>document.getElementById(id),sw=navigator.serviceWorker,had=!!sw?.controller,fresh=()=>{if(had&&!$('pass').value)location.reload()};
-  const open=()=>{
-    sw?.removeEventListener('controllerchange',fresh);document.documentElement.classList.remove('locked');$('closed').remove();
-    for(const s of document.querySelectorAll('script[type=game]')){const n=document.createElement('script');n.async=false;for(const a of['onload','onerror'])if(s.hasAttribute(a))n.setAttribute(a,s.getAttribute(a));n.src=s.getAttribute('src');s.replaceWith(n)}
-  };
-  let seen='';try{seen=localStorage.getItem('skiesTester')}catch{}
-  if(seen==KEY)return open();
-  $('unlock').onsubmit=async e=>{
-    e.preventDefault();const b=e.target.querySelector('button'),t=$('pass').value.toLowerCase().replace(/[^a-z0-9]/g,'');if(!t){$('no').textContent='Type the password first.';return}
-    b.disabled=true;$('no').textContent='';let h='';
-    try{const k=await crypto.subtle.importKey('raw',new TextEncoder().encode(t),'PBKDF2',false,['deriveBits']);h=[...new Uint8Array(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:Uint8Array.from(SALT.match(/../g),v=>parseInt(v,16)),iterations:TURNS},k,256))].map(v=>v.toString(16).padStart(2,'0')).join('')}catch{$('no').textContent='This browser cannot check the password. Try a newer one.';b.disabled=false;return}
-    b.disabled=false;if(h!=KEY){$('no').textContent='Wrong password. Try again.';$('pass').select();return}
-    try{localStorage.setItem('skiesTester',KEY)}catch{}$('pass').blur();open();
-  };
-  if(sw){sw.register('sw.js').then(r=>document.addEventListener('visibilitychange',()=>{if(!document.hidden)r.update().catch(()=>{})})).catch(()=>{});sw.addEventListener('controllerchange',fresh)}
-})();
-</script>
+<script src="icons.js"></script>
+<script src="title.js"></script>
+<script src="cars.js"></script>
+<script src="models.js"></script>
+<script src="studio.js"></script>
+<script src="progress.js"></script>
+<script src="sound.js"></script>
+<script src="gl.js"></script>
+<script src="world.js"></script>
+<script src="lite.js"></script>
+<script src="roadmesh.js"></script>
+<script src="sky.js"></script>
+<script src="menus.js"></script>
+<script src="relay.js"></script>
+<script src="teams.js"></script>
+<script src="net.js"></script>
+<script src="tricks.js"></script>
+<script src="traffic.js"></script>
+<script src="homes.js"></script>
+<script src="jobs.js"></script>
+<script src="dash.js"></script>
+<script src="air.js"></script>
+<script src="props.js"></script>
+<script src="land.js"></script>
+<script src="ways.js"></script>
+<script src="fun.js"></script>
+<script src="island.js"></script>
+<script src="chase.js"></script>
+<script src="games.js"></script>
+<script src="flag.js"></script>
+<script src="account.js"></script>
+<script src="friends.js"></script>
+<script src="crews.js"></script>
+<script src="swaps.js"></script>
+<script src="app.js"></script>
+<script src="lesson.js"></script>
+<script src="bosses.js"></script>
+<script src="goals.js"></script>
+<script src="looks.js"></script>
+<script src="holiday.js"></script>
+<script src="feel.js"></script>
+<script src="wild.js"></script>
+<script src="ghosts.js"></script>
+<script src="trucks.js"></script>
+<script src="story.js"></script>
+<script src="race.js"></script>
+<script async src="vendor/three.min.js" onload="on3D()" onerror="no3D()"></script>
 </body>
 </html>

@@ -1,7 +1,7 @@
 /* SOUND: engine notes, effects and an original soundtrack for every world. Everything is made in code; there are no recordings. */
 'use strict';
 const Sound=(()=>{
-  let ac=null,out,sfx,mus,tune,echo,noise,eng=null,lastSet=0;
+  let ac=null,top,muted=false,out,sfx,mus,tune,echo,noise,eng=null,lastSet=0;
   const gain=(v,to)=>{const n=ac.createGain();n.gain.value=v;n.connect(to);return n};
   const osc=(type,f,to)=>{const o=ac.createOscillator();o.type=type;o.frequency.value=f;o.connect(to);o.start();return o};
   const filt=(type,f,q,to)=>{const b=ac.createBiquadFilter();b.type=type;b.frequency.value=f;b.Q.value=q;b.connect(to);return b};
@@ -13,7 +13,7 @@ const Sound=(()=>{
     try{
       if(!ac){
         ac=new (window.AudioContext||window.webkitAudioContext)();
-        out=ac.createDynamicsCompressor();out.threshold.value=-14;out.ratio.value=5;out.connect(ac.destination);
+        out=ac.createDynamicsCompressor();out.threshold.value=-14;out.ratio.value=5;top=ac.createGain();top.gain.value=muted?0:1;top.connect(ac.destination);out.connect(top);
         sfx=gain(Save.set.sfx,out);mus=gain(Save.set.music,out);const air=filt('peaking',1700,.6,mus);air.gain.value=5;tune=air;
         noise=ac.createBuffer(1,ac.sampleRate*2,ac.sampleRate);{const d=noise.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}
         const wet=gain(.32,tune),d=ac.createDelay(1),f=gain(.36,d);d.delayTime.value=.31;d.connect(f);d.connect(wet);echo=gain(1,filt('highpass',500,.5,d));
@@ -23,6 +23,8 @@ const Sound=(()=>{
     }catch{ac=null}
   }
   function levels(){if(!ac)return;sfx.gain.setTargetAtTime(Save.set.sfx,ac.currentTime,.05);mus.gain.setTargetAtTime(Save.set.music,ac.currentTime,.05)}
+  /* everything silent, whatever the settings say: during an advert */
+  function mute(v){muted=v;if(ac)top.gain.setTargetAtTime(v?0:1,ac.currentTime,.02)}
   document.addEventListener('visibilitychange',()=>{if(ac)(document.hidden?ac.suspend():ac.resume()).catch(()=>{})});
 
   /* ================= ENGINE: each car has its own pitch range, gears, roughness and brightness ================= */
@@ -192,6 +194,6 @@ const Sound=(()=>{
     if(T.lead&&(bar>=8||T.soon))for(const [k,n,l] of (bar>>2)%2&&T.lead2||T.lead)if(k==(bar%4)*16+s)LEAD[T.lt](hz(n),t,l*six);
     if(heat>0){hiss(bus,t,.02,.045,'highpass',9000);if(s%2==0)tone(bus,hz((c[0]>47?c[0]-12:c[0])+(s%8<4?12:13)),t,six*1.5,.07*heat,'square',{lp:900,lpTo:250,q:2})}
   }
-  return {wake,levels,drive,play,tense,...fx,get ac(){return ac}};
+  return {wake,levels,mute,drive,play,tense,...fx,get ac(){return ac}};
 })();
 for(const t of['pointerdown','pointerup','touchend','click','keydown'])addEventListener(t,()=>Sound.wake(),true);   /* iPhones only accept some of these */

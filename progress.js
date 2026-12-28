@@ -109,7 +109,9 @@ const Save={coins:0,best:0,pending:0,cur:'pip',own:{},gt:0,xp:null,eco:0,miss:[]
 const early=(best,cars,coins)=>Math.min(6000,Math.round(best/40+120*Math.max(0,cars-1)+Math.max(0,coins)/60));   /* driver level for people who played before levels existed */
 /* a value of the wrong kind is as good as none. A radio station is a name or a number */
 const kindOf=v=>Array.isArray(v)?'list':typeof v,sane=(d,v)=>{const o={...d};for(const k in v)if(d[k]==null||k=='radio'||kindOf(v[k])==kindOf(d[k]))o[k]=v[k];return o};
-{let old={};try{old=JSON.parse(localStorage.getItem('skiesSave3')||'{}');for(const k of['coastSave','coastBest','coastMute','skiesSave2'])localStorage.removeItem(k)}catch{}   /* everybody started again from nothing with this version; saves from before it are thrown away */
+/* where progress is kept: on the device, or by CrazyGames in the version made for them (crazy.js) */
+const disk=()=>window.CG?.store||localStorage;
+{let old={};try{old=JSON.parse(disk().getItem('skiesSave3')||'{}');for(const k of['coastSave','coastBest','coastMute','skiesSave2'])disk().removeItem(k)}catch{}   /* everybody started again from nothing with this version; saves from before it are thrown away */
  if(!old||kindOf(old)!='object')old={};
  for(const k in Save)if(old[k]!=null&&(Save[k]==null||kindOf(old[k])==kindOf(Save[k])))Save[k]=k=='best'?Math.max(old[k],Save[k]):k=='set'||k=='dl'?sane(Save[k],old[k]):old[k];}
 const WAS={pip:'#f2c230',dart:'#e4572e',nami:'#8fd3c8',yoru:'#5b4bb7',meister:'#2c5fa8',bison:'#1f7a4d',mesa:'#c7a777',konsul:'#2a2d33',arc:'#e9edf0',regent:'#0f4a3c',fjell:'#5d7f8f',brezza:'#d7263d',blitz:'#c9d1d6',tempesta:'#f0a020',stiletto:'#6336d6',halo:'#1fb7d6',jotunn:'#dfe4e6',lm1:'#e2362b',aphelion:'#15171c'};
@@ -130,7 +132,7 @@ function tidy(){
   if(typeof Save.nick!='string'||!Save.nick.trim())Save.nick='Racer'+Math.floor(1000+Math.random()*9000);
   if(!Save.own[Save.cur])Save.cur='pip';if(!MODES[Save.mode]||['daily','rival','friends','lesson','boss','ghost','truck','story'].includes(Save.mode))Save.mode='endless';
 }
-tidy();if(Save.xp==null)Save.xp=early(Save.best,Object.keys(Save.own).length,Save.coins);
+if(window.CG?.name)Save.nick=CG.name;tidy();if(Save.xp==null)Save.xp=early(Save.best,Object.keys(Save.own).length,Save.coins);
 
 /* ---- driver level ---- */
 const needFor=l=>900+600*(l-1)+220*(l-1)**2;               /* XP from level l to the next: a few minutes at first, an evening or two near level 20 */
@@ -209,7 +211,7 @@ let cloud=null,cloudBusy=false,Me={id:null,db:null};
 const SHARED=['cur','own','xp','miss','dl','riv','st','rec','tr','cams','wk','ach','gear','got','sea','spin','star','hol','nick','mode','eco'];
 /* the game may be open in two windows at once. Whatever the other one has saved meanwhile is taken over before this one saves, so that neither throws away what was earned there */
 const store=(()=>{
-  const read=()=>{try{return localStorage.getItem('skiesSave3')}catch{return null}},plain=o=>!!o&&typeof o=='object'&&!Array.isArray(o);let text=read(),base=JSON.stringify(Save);
+  const read=()=>{try{return disk().getItem('skiesSave3')}catch{return null}},plain=o=>!!o&&typeof o=='object'&&!Array.isArray(o);let text=read(),base=JSON.stringify(Save);
   /* what did not change here since the last time is theirs. Coins and counters that changed on both sides are added up */
   function blend(mine,was,now,name){
     for(const k of new Set([...Object.keys(mine),...Object.keys(now)])){const a=mine[k],b=was[k],c=now[k];
@@ -221,7 +223,7 @@ const store=(()=>{
   /* back on screen: news from the other window, or a new day since the menu was painted (phones keep the game asleep for days) */
   let day=today();const seen=()=>{if(document.hidden||typeof toMenu!='function'/* still loading */||!look()&&today()==day)return;day=today();for(const e of document.querySelectorAll('.wallet'))e.textContent=num(Math.max(0,Save.coins));if(U.view!='race'&&document.activeElement?.tagName!='INPUT')paint()};
   addEventListener('storage',e=>{if(e.key=='skiesSave3')seen()});document.addEventListener('visibilitychange',seen);addEventListener('pageshow',e=>{if(e.persisted)seen()});
-  return ()=>{look();const s=JSON.stringify(Save);try{localStorage.setItem('skiesSave3',s);text=base=s}catch{}};
+  return ()=>{look();const s=JSON.stringify(Save);try{disk().setItem('skiesSave3',s);text=base=s}catch{}};
 })();
 function keep(touch){if(touch)Save.gt=Date.now();store();for(const e of document.querySelectorAll('.wallet'))e.textContent=num(Math.max(0,Save.coins));push()}
 async function push(){

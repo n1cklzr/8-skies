@@ -14,9 +14,12 @@ The game is hosted on GitHub Pages at https://n1cklzr.github.io/8-skies/.
 
 ## Accounts
 
-Players choose a name and password the first time they open the game. Progress is saved in a free Supabase database;
-`supabase/accounts.sql` is everything in it, with the owner's commands (give coins, new password, everybody from zero) at the end.
-A free database goes to sleep after about a week in which nobody plays, and is woken up from the Supabase site.
+There are none: everybody plays as a guest, and progress stays on the device.
+
+## CrazyGames version
+
+`python3 crazy/build.py out.zip` makes the zip to upload in the CrazyGames Developer Portal, and `crazy.html`, the page to try that version at
+https://n1cklzr.github.io/8-skies/crazy.html (their toolkit shows pretend adverts there). What it does differently is all in `crazy.js`.
 
 ## Android app
 

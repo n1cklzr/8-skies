@@ -22,7 +22,7 @@ const Title=(()=>{
   /* the tap counts from the moment everything is ready */
   function done(what){
     if(!on)return;if(what=='car'&&waits.has('car'))Studio.enter(-.42);waits.delete(what);if(waits.has('game'))return;hello();
-    if(waits.size)return;box.classList.add('ready');part('.tap').textContent=matchMedia('(pointer:fine)').matches?'Click to start':'Tap to start';
+    if(waits.size)return;if(window.CG)return void setTimeout(CG.ready);box.classList.add('ready');part('.tap').textContent=matchMedia('(pointer:fine)').matches?'Click to start':'Tap to start';
   }
   function hello(){
     const n=madeUp()?'':Save.nick,back=(Save.st.runs||0)>0;part('.hello').textContent=n?`Welcome${back?' back':''}, ${n}`:back?'Welcome back':'Welcome to 8 Skies';

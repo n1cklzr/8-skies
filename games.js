@@ -167,9 +167,9 @@ const Talk=(()=>{
   const SAYS=['Behind you!','Haha!','Follow me!','Nice one!','Oops, sorry!','Wait for me','Good game','Again?'];let box=null,lastAt=-1e9,shut=0;
   const host=()=>U.view=='open'?document.getElementById('isle'):document.body;
   function close(){box?.remove();box=null;clearTimeout(shut)}
-  function open(){if(box)return close();if(!Net.on)return;box=h('div',{id:'talk',class:'tapok',role:'menu','aria-label':'Quick messages'},SAYS.map((t,i)=>h('button',{role:'menuitem',onclick:press(()=>{send(i);close()})},t)));host().append(box);shut=setTimeout(close,6000)}
-  function show(id,i){const t=SAYS[i],who=id==Net.me?'You':Net.who(id)?.name;if(!t||!who)return;const s=`${who}: ${t}`;if(U.view=='open'){Island.note(s);Island.speech(id,t)}else if(U.view=='race'&&RUN.mode=='friends')feed(s,0,0,0,'chat');else return;if(id!=Net.me)Sound.tap()}
-  function send(i){const t=performance.now();if(!Net.on||t-lastAt<700)return;lastAt=t;Net.ev({k:'say',i});show(Net.me,i)}
+  function open(){if(window.CG?.noChat)return;if(box)return close();if(!Net.on)return;box=h('div',{id:'talk',class:'tapok',role:'menu','aria-label':'Quick messages'},SAYS.map((t,i)=>h('button',{role:'menuitem',onclick:press(()=>{send(i);close()})},t)));host().append(box);shut=setTimeout(close,6000)}
+  function show(id,i){if(window.CG?.noChat)return;const t=SAYS[i],who=id==Net.me?'You':Net.who(id)?.name;if(!t||!who)return;const s=`${who}: ${t}`;if(U.view=='open'){Island.note(s);Island.speech(id,t)}else if(U.view=='race'&&RUN.mode=='friends')feed(s,0,0,0,'chat');else return;if(id!=Net.me)Sound.tap()}
+  function send(i){const t=performance.now();if(window.CG?.noChat||!Net.on||t-lastAt<700)return;lastAt=t;Net.ev({k:'say',i});show(Net.me,i)}
   addEventListener('keydown',e=>{if(e.repeat||!Net.on||!/^Digit[1-8]$/.test(e.code)||/INPUT|SELECT/.test(e.target.tagName||''))return;if(U.view=='open'||U.view=='race'&&RUN.mode=='friends')send(+e.code[5]-1)});
   return {open,close,show,send,SAYS};
 })();

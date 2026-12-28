@@ -395,7 +395,7 @@ kbd{display:inline-grid;place-items:center;min-width:32px;height:31px;padding:3p
 /* ---------- the first drive ---------- */
 #teach{position:fixed;z-index:4;left:12px;right:12px;top:calc(118px + var(--safe-t));max-width:400px;margin:0 auto;display:grid;grid-template-columns:62px 1fr;align-items:center;gap:12px;padding:12px 14px 10px;--c:var(--blue);--k:#fff;text-align:left;pointer-events:none}#teach .diamond{width:58px;height:58px}#teach b{display:block;font-size:20px;line-height:1.1}#teach span{display:block;font-size:15px;font-weight:700;line-height:1.2;margin-top:2px;opacity:.92}
 #teach .dots{display:flex;gap:6px;margin-top:8px}#teach .dots i{flex:1;height:8px;border-radius:4px;background:#0005;overflow:hidden}#teach .dots u{display:block;height:100%;background:var(--yellow);transform:scaleX(0);transform-origin:left;transition:transform .15s}
-body.teach :is(#mini,#hour){visibility:hidden}#teach button{position:absolute;right:0;top:calc(100% + 8px);padding:9px 16px 6px;border-radius:8px;background:#1b1e23d0;color:#fff;font-size:15px;font-weight:800;pointer-events:auto}#teach.in{animation:drop .35s cubic-bezier(.2,1.2,.4,1) both}
+body.teach :is(#mini,#hour){visibility:hidden}#panel:not([hidden])~#teach{display:none}#teach button{position:absolute;right:0;top:calc(100% + 8px);padding:9px 16px 6px;border-radius:8px;background:#1b1e23d0;color:#fff;font-size:15px;font-weight:800;pointer-events:auto}#teach.in{animation:drop .35s cubic-bezier(.2,1.2,.4,1) both}
 @media(max-height:480px){#teach{top:10px;left:150px;right:150px;grid-template-columns:1fr;padding:8px 14px 7px}#teach .diamond{display:none}#teach b{font-size:17px}}
 
 /* ---------- tricks on the island ---------- */
@@ -537,4 +537,10 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 @media(max-height:480px){#card:has(>.slip){grid-template-columns:minmax(0,1fr) 292px}}
 @media(max-height:480px) and (max-width:900px){#card:has(>.slip){grid-template-columns:minmax(0,1fr) 200px;gap:16px}#card>.slip~.stack .pair{grid-template-columns:1fr;gap:8px}#card>.slip~.stack #hint{white-space:normal;text-align:center}}
 @media(max-height:480px) and (max-width:700px){.slip{padding-inline:14px}.slip ul{font-size:14px;gap:4px 14px}.laps{padding-inline:9px;gap:3px 8px;font-size:13px}.laps b{font-size:15px}}
-@media(min-width:1000px) and (min-height:481px) and (max-height:860px){#card:has(>.slip){width:min(100%,800px);display:grid;grid-template-columns:minmax(0,1fr) 292px;gap:22px;align-items:start}#card>.slip~.stack{top:0;bottom:auto}.tall .slip~.stack:before{display:none}}
+@media(min-width:760px) and (min-height:481px) and (max-height:860px){#card:has(>.slip){width:min(100%,800px);display:grid;grid-template-columns:minmax(0,1fr) 292px;gap:22px;align-items:start}#card>.slip~.stack{top:0;bottom:auto}.tall .slip~.stack:before{display:none}}
+
+/* ---------- only on CrazyGames: waiting for an advert, and what one can bring ---------- */
+#adwait{position:fixed;inset:0;z-index:60;display:grid;place-content:center;justify-items:center;gap:16px;background:#14171ce6;color:#fff;font-size:20px;animation:adwait .3s .35s both}@keyframes adwait{from{opacity:0}}#adwait i{width:46px;height:46px;border:6px solid #ffffff40;border-top-color:var(--yellow);border-radius:50%;animation:adturn .9s linear infinite}@keyframes adturn{to{transform:rotate(1turn)}}
+.film{display:inline-grid;place-items:center;width:32px;height:24px;border-radius:6px;background:var(--ink);flex:none}.film i{width:0;height:0;border:6px solid transparent;border-left:10px solid #fff;border-right:0;margin-left:2px}
+.twiced{margin:0;text-align:center}.sign.twiced{display:flex;align-items:center;justify-content:center;gap:8px;padding:12px;font-size:19px}.chance~.stack .note{margin:0;text-align:center}.chance~.stack .note:empty{display:none}
+.oncg #turn{display:none!important}

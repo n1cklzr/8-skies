@@ -106,7 +106,7 @@ function earn(k,c,points){const l=G.log[k]??={n:0,c:0};l.n++;l.c+=c;if(G.star)G.
 const lapsCount=()=>['endless','twoway','relax'].includes(RUN.mode);
 const roundPay=n=>round((500+250*(n-1))*min(1,rules().pay)/10)*10;
 function fullCircle(){
-  const n=++G.rounds,c=roundPay(n),back=rules().lives>1&&G.lives<rules().lives,top=n>(Save.st.rounds||0),l=G.log.round??={n:0,c:0};l.n++;l.c+=c;G.coins+=c;G.score+=c*10;G.nos=1;if(back)G.lives++;if(top)Save.st.rounds=n;bank();
+  const n=++G.rounds,c=roundPay(n),back=rules().lives>1&&G.lives<rules().lives,top=n>(Save.st.rounds||0),l=G.log.round??={n:0,c:0};l.n++;l.c+=c;G.coins+=c;G.score+=c*10;G.nos=1;if(back)G.lives++;if(top)Save.st.rounds=n;bank();window.CG?.happy();
   const e=$('round'),d=h('div',{},h('b',{},n>1?`${n} full circles!`:'Full circle!'),h('p',{},'You drove through all 8 skies'),h('strong',{},'+'+num(c),coin()),h('small',{},(back?'One car back. ':'')+`Next circle: ${num(roundPay(n+1))}`));e.replaceChildren(d);setTimeout(()=>d.remove(),4200);Sound.cash();buzz(90);
 }
 function stunt(k,label,base){
@@ -352,7 +352,7 @@ function crash(c){
   if(G.pow.shield>0){G.pow.shield=0;G.safe=1.3;G.push=d*4;G.v*=.85;Sound.thud();burst(G.x,1,G.z+3,18,'#78cdff');jolt(.5);feed('Shield saved you',0,1,0,'shield');return}
   G.safe=1.8;G.chain=0;G.hitKm=true;G.smash=(G.smash||0)+1;jolt(1);G.v=c.on?5:max(8,max(0,c.now-9)*.6);G.x=clamp(G.x+d*.7,-7,7);swipe.to=G.x;
   burst((G.x+c.x)/2,.7,G.z+3,24);Smash.hit(c,d,v0);Sound.crash();buzz(120);
-  if(M.lives){G.lives--;if(G.lives<=0){G.wreck={c,d,v:v0,after:G.v,now:c.now||0};G.spin=Smash.whirl(d,v0);finish('wrecked')}else feed(G.lives==1?'Crash! Last car':'Crash!',0,1,1,'crash')}else feed('Crash!',0,1,1,'crash');
+  if(M.lives){G.lives--;if(G.lives<=0){G.wreck={c,d,v:v0,after:G.v,now:c.now||0};const end=()=>{G.spin=Smash.whirl(d,v0);finish('wrecked')};if(!window.CG?.second(end))end()}else feed(G.lives==1?'Crash! Last car':'Crash!',0,1,1,'crash')}else feed('Crash!',0,1,1,'crash');
 }
 
 /* ================= THE END OF A RUN ================= */
@@ -380,7 +380,7 @@ function finish(why){$('round').replaceChildren();
       else if(first&&beatenIn(f.lg)==inLeague(f.lg).length){const n=LEAGUES[f.lg+1],what=n==LEAGUES[4]?BOSS.name:`The ${n.name} league`;G.levels.push([0,[`${L.name} league won! ${what} ${level()<n.lvl?`waits for you at level ${n.lvl}`:'is next'}.`],0])}
     }G.coins+=prize}
   if(why=='lost'&&RUN.ch==null)line=`Beaten by ${metres(G.riv.z+G.riv.l-G.z-D.l)}. ${RUN.row?`Back to 0 of ${RUN.foe.wins} in a row.`:'Tune your car and try again.'}`;
-  if(why=='won'||why=='ghost'&&record||(why=='time'||why=='quit'||RUN.ch!=null)&&record)Sound.good();else if(why!='quit')Sound.bad();Goals.check();
+  if(why=='won'||why=='ghost'&&record||(why=='time'||why=='quit'||RUN.ch!=null)&&record){Sound.good();if(record&&out=='endless'||then)window.CG?.happy()}else if(why!='quit')Sound.bad();Goals.check();
   Save.st.runs=(Save.st.runs||0)+1;Save.st.top=max(Save.st.top||0,round(G.v*KMH));const got=addXp(xp);bank();
   Smash.end(why,()=>results({title,line,lost,prize,got,why,then}));
 }
@@ -402,6 +402,8 @@ function friendsResult(){
       G.prize?h('div',{class:'sum'},h('span',{},'Prize money'),h('b',{class:'num'},coin(),num(G.prize))):h('p',{class:'txt'},over?'':'Waiting for the others to finish.')),...[Bet.line(),Net.plan.at?Room.waiting():null].filter(Boolean),
     h('div',{class:'stack'},h('button',{class:'cta',id:'again',onclick:press(()=>Room.back())},picto('friends'),'Back to the room')));
 }
+/* from one race to the next. On CrazyGames an advert may come in between */
+const nextRun=go=>window.CG?CG.between(go):go();
 const NOT_SHOWN={round:'star',lesson:'check',coin:'coin',draft:'draft',check:'check_',mission:'mission',goal:'daily'};
 /* the laps of this run on the report: how many, how far the next one got, and the most ever */
 function lapReport(){
@@ -419,8 +421,8 @@ function results({title,line,lost,prize,got,why,then}){
   const next=CARS.find(c=>!Save.own[c.id]&&!c.prize&&!carLocked(c)&&c.price>Save.coins),can=CARS.filter(c=>!Save.own[c.id]&&!c.prize&&!carLocked(c)&&c.price<=Save.coins).pop(),shop=can&&why!='lost',d=new Date();
   $('card').replaceChildren(h('div',{class:'slip'+(fine?' fine':'')},h('div',{class:'head'},fine?picto('bust'):eightLogo({key:'#1c1f24'}),h('div',{},h('h2',{id:'ttl'},title),h('small',{},`${rules().name}, ${d.toLocaleDateString('en',{day:'numeric',month:'short'})} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`))),
       h('p',{class:'txt'},line),lapReport(),h('ul',{},top),h('div',{class:'sum'},h('span',{},'Coins earned'),h('b',{class:'num'},coin(),num(G.coins))),extra,h('div',{class:'code','aria-hidden':'true'})),
-    h('div',{class:'stack'},can||next?h('p',{id:'hint',class:'dim'},can?`You can afford the ${can.brand} ${can.name}.`:`${num(next.price-Save.coins)} more coins for the ${next.brand} ${next.name}.`):'',
-      then?h('button',{class:'cta',id:'again',onclick:press(()=>toMenu('rivals'))},picto(RUN.mode=='boss'?'cop':RUN.mode=='truck'?'tyr':'rival'),then):h('button',{class:'cta',id:'again',onclick:press(()=>RUN.ch!=null?Story.again():RUN.mode=='ghost'?Ghosts.again():start(RUN.mode=='boss'||RUN.mode=='truck'?{mode:RUN.mode,boss:RUN.boss,world:RUN.world}:RUN.mode=='daily'||RUN.mode=='rival'?{mode:RUN.mode,rival:RUN.rival}:{mode:RUN.mode}))},picto(G.taleWon?'book':'again'),RUN.ch!=null?G.taleWon?'Go on':'Try again':RUN.mode=='rival'||RUN.mode=='ghost'?'Race again':RUN.mode=='boss'?'Chase again':'Drive again'),
+    h('div',{class:'stack'},can||next?h('p',{id:'hint',class:'dim'},can?`You can afford the ${can.brand} ${can.name}.`:`${num(next.price-Save.coins)} more coins for the ${next.brand} ${next.name}.`):'',window.CG?.twice()||'',
+      then?h('button',{class:'cta',id:'again',onclick:press(()=>toMenu('rivals'))},picto(RUN.mode=='boss'?'cop':RUN.mode=='truck'?'tyr':'rival'),then):h('button',{class:'cta',id:'again',onclick:press(()=>nextRun(()=>RUN.ch!=null?Story.again():RUN.mode=='ghost'?Ghosts.again():start(RUN.mode=='boss'||RUN.mode=='truck'?{mode:RUN.mode,boss:RUN.boss,world:RUN.world}:RUN.mode=='daily'||RUN.mode=='rival'?{mode:RUN.mode,rival:RUN.rival}:{mode:RUN.mode})))},picto(G.taleWon?'book':'again'),RUN.ch!=null?G.taleWon?'Go on':'Try again':RUN.mode=='rival'||RUN.mode=='ghost'?'Race again':RUN.mode=='boss'?'Chase again':'Drive again'),
       h('div',{class:'pair'},RUN.ch!=null?h('button',{class:'cta quiet',onclick:press(()=>toMenu('story'))},picto('book'),'Chapters'):RUN.mode=='ghost'?h('button',{class:'cta quiet',onclick:press(()=>toMenu('ghosts'))},picto('ghost'),'Ghosts'):shop?h('button',{class:'cta quiet',onclick:press(()=>{U.look=can.id;toMenu('market')})},picto('market'),'Car market'):h('button',{class:'cta quiet',id:'tune',onclick:press(()=>toMenu('garage'))},picto('garage'),'Garage'),h('button',{class:'cta quiet',id:'quit',onclick:press(()=>toMenu())},picto('exit'),'Main menu'))));
   $('panel').scrollTop=0;
 }
@@ -434,7 +436,7 @@ function start(run){wholeScreen();
   stopPreview();U.view='race';$('shell').hidden=true;$('feed').textContent='';$('round').replaceChildren();warned=-1e9;clearTimeout(feedLater);begin(run);show('play');setView(Save.set.cam);if(!calm)fade=1;last=performance.now();
   $('nlabel').textContent=D.ev?'Boost':'Nitro';$('nos').replaceChild(picto(D.ev?'bat':'nos'),$('nos').children[1]);$('unit').textContent=paceUnit();$('pad').dataset.steer=Save.set.steer;layStrip();
   if(Save.set.steer=='tilt'&&!tilt.on)askTilt().then(ok=>{if(!ok&&Save.set.steer=='tilt'){Save.set.steer='swipe';$('pad').dataset.steer='swipe';store();feed('No tilt here: slide a finger to steer',0,0,0,'swipe')}});
-  const hint=RUN.mode=='story'?[TALES[RUN.ch].goal,TALES[RUN.ch].ic]:RUN.mode=='ghost'?[`Beat ${Ghosts.called(G.ghost)}`,'ghost']:RUN.mode=='boss'?['Drive into the Shocks to hit back','bolt']:RUN.mode=='truck'?['Ram the tyres while they glow','tyr']:RUN.mode=='friends'?['First to the finish wins','friends']:RUN.mode=='rival'?[RUN.foe.wins&&!Save.riv[RUN.foe.id]?`Win ${RUN.row+1} of ${RUN.foe.wins} in a row`:`Beat ${RUN.foe.name} to the finish`,'rival']:RUN.mode=='daily'?[RUN.daily.text,'daily']:RUN.mode=='trial'?['Reach the checkpoint in time','trial']:RUN.mode=='twoway'?['Left lane is oncoming','twoway']:!Save.best?[Save.set.steer=='swipe'?'Slide your finger to steer':Save.set.steer=='tilt'?'Tilt to steer':'Hold the arrows to steer',Save.set.steer]:null;
+  const hint=RUN.mode=='story'?[TALES[RUN.ch].goal,TALES[RUN.ch].ic]:RUN.mode=='ghost'?[`Beat ${Ghosts.called(G.ghost)}`,'ghost']:RUN.mode=='boss'?['Drive into the Shocks to hit back','bolt']:RUN.mode=='truck'?['Ram the tyres while they glow','tyr']:RUN.mode=='friends'?['First to the finish wins','friends']:RUN.mode=='rival'?[RUN.foe.wins&&!Save.riv[RUN.foe.id]?`Win ${RUN.row+1} of ${RUN.foe.wins} in a row`:`Beat ${RUN.foe.name} to the finish`,'rival']:RUN.mode=='daily'?[RUN.daily.text,'daily']:RUN.mode=='trial'?['Reach the checkpoint in time','trial']:RUN.mode=='twoway'?['Left lane is oncoming','twoway']:!Save.best&&!Lesson.on?[KeyHelp.on?'Steer with ← and →':Save.set.steer=='swipe'?'Slide your finger to steer':Save.set.steer=='tilt'?'Tilt to steer':'Hold the arrows to steer',Save.set.steer]:null;
   if(hint)setTimeout(()=>mode=='play'&&feed(hint[0],0,1,0,hint[1]),500);
 }
 function toMenu(view){Lesson.stop();if(G&&mode=='pause'){if(RUN.mode=='lesson')Save.st.lesson=1;G.hot=0;bank()}show('idle');$('feed').textContent='';Sound.drive(null);freshMissions();go(view||'home')}
@@ -541,12 +543,12 @@ const KeyHelp=(()=>{
   let on=matchMedia('(hover:hover) and (pointer:fine)').matches;const mark=v=>{on=v;document.body.classList.toggle('keys',v)};mark(on);
   addEventListener('pointerdown',e=>{if(on&&e.pointerType=='touch')mark(false)},true);
   addEventListener('keydown',e=>{if(!on&&/^(Arrow|Key[WASD]$|Space)/.test(e.code)&&(U.view=='race'||U.view=='open'))mark(true)},true);
-  const ROAD=[[['←','→'],'Steer'],[['↓'],'Brake'],[['Space'],'Nitro'],[['C'],'Camera'],[['Esc'],'Pause']],ISLE=[[['↑'],'Drive, on the island'],[['H'],'Horn, on the island']],DRIVE=[[['↑'],'Drive'],[['↓'],'Brake'],[['←','→'],'Steer'],[['Space'],'Nitro'],[['H'],'Horn'],[['C'],'Camera'],[['R'],'Back to the road'],[['Esc'],'Map']],rows=l=>h('ul',{class:'keylist'},l.map(([k,t])=>h('li',{},...k.map(c=>h('kbd',{},c)),h('span',{},t))));
+  const ROAD=[[['←','→'],'Steer'],[['↓'],'Brake'],[['Space'],'Nitro'],[['C'],'Camera'],[[window.CG?'P':'Esc'],'Pause']],ISLE=[[['↑'],'Drive, on the island'],[['H'],'Horn, on the island']],DRIVE=[[['↑'],'Drive'],[['↓'],'Brake'],[['←','→'],'Steer'],[['Space'],'Nitro'],[['H'],'Horn'],[['C'],'Camera'],[['R'],'Back to the road'],[['Esc'],'Map']],rows=l=>h('ul',{class:'keylist'},l.map(([k,t])=>h('li',{},...k.map(c=>h('kbd',{},c)),h('span',{},t))));
   return {get on(){return on},list:all=>rows([...ROAD,...(all?ISLE:[])]),isle:()=>rows(DRIVE)};
 })();
 const KEY={ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',ArrowDown:'brake',KeyS:'brake',Space:'nos',ArrowUp:'nos',KeyW:'nos'};
 addEventListener('keydown',e=>{
-  if((e.code=='KeyP'||e.code=='Escape')&&!e.repeat){if(mode=='pause'&&U.view=='race')resume();else if(mode=='play')pause();return}
+  if((e.code=='KeyP'||e.code=='Escape')&&!e.repeat){if(mode=='pause'&&U.view=='race'&&!window.CG?.offering)resume();else if(mode=='play')pause();return}
   if(e.code=='KeyC'&&mode=='play'&&!e.repeat){nextView();return}
   if(KEY[e.code]&&mode=='play'){keys[KEY[e.code]]=true;e.preventDefault()}
 });
@@ -561,7 +563,7 @@ const upright=matchMedia('(orientation:portrait) and (pointer:coarse)');
 /* Android can hold the page sideways, once it has the whole screen. On an iPhone the player has to turn it */
 function holdWide(){try{screen.orientation?.lock?.('landscape').catch(()=>{})}catch{}}
 function wholeScreen(){
-  if(!matchMedia('(pointer:coarse)').matches)return;const e=document.documentElement;if(!e.requestFullscreen||document.fullscreenElement){holdWide();return}
+  if(window.CG||!matchMedia('(pointer:coarse)').matches)return;const e=document.documentElement;if(!e.requestFullscreen||document.fullscreenElement){holdWide();return}
   wholeAt=performance.now();try{e.requestFullscreen({navigationUI:'hide'})?.then(holdWide,holdWide)}catch{}
 }
 {const can=!!document.documentElement.requestFullscreen&&!!screen.orientation?.lock;$('turnhow').textContent=can?'Tap here and it turns by itself.':'Nothing happens? Swipe down from the top right corner and switch off the lock with the arrow around it.';if(can)$('turn').onclick=wholeScreen}

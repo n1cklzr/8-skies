@@ -66,7 +66,7 @@ function homePage(){
   const stop=(v,ic,t,tag)=>h('button',{'aria-label':tag?`${t}: ${tag}`:t,onclick:press(()=>{if(v=='market')U.look=Save.cur;go(v)})},h('i',{'data-tag':tag||null},picto(ic)),h('span',{},t));
   return [h('div',{class:'launch'},
       h('button',{class:'route','aria-label':`${m.name}, ${WORLDS[w].name}. Change mode or place`,onclick:press(()=>go('modes'))},picto(m.icon),h('span',{},h('b',{},m.name),h('small',{},WORLDS[w].name,h('span',{},`, ${clockText(HOUR[w])}`))),h('em',{},'Change')),
-      h('button',{id:'play',onclick:press(()=>start(Lesson.wanted()?{mode:'lesson'}:undefined))},h('span',{},h('b',{},'Drive'),best?h('small',{class:'num'},`Best ${best}`):null),h('i',{class:'chevs','aria-hidden':'true'},h('u'),h('u'),h('u')))),
+      h('button',{id:'play',onclick:press(()=>{const go=()=>start(Lesson.wanted()?{mode:'lesson'}:undefined);G?nextRun(go):go()})},h('span',{},h('b',{},'Drive'),best?h('small',{class:'num'},`Best ${best}`):null),h('i',{class:'chevs','aria-hidden':'true'},h('u'),h('u'),h('u')))),
     h('div',{class:'tiles'},
       tile('globe','n','Island',Save.st.stars?`${Save.st.stars} stars`:'Drive free',()=>Room.solo()),
       tile('book','b','Story',Story.done()>=TALES.length?`${Story.stars} stars`:`Chapter ${Story.done()+1}`,()=>go('story')),
@@ -304,6 +304,7 @@ function shootCams(){
 }
 /* the name on your licence, which is also what people you play with see. Left empty, it stays what it was */
 function nameBox(){
+  if(window.CG)return null;
   const box=h('input',{id:'myname',maxlength:14,autocomplete:'off',spellcheck:'false',enterkeyhint:'done',placeholder:'Your name',value:Save.nick,'aria-label':'Your name',onchange:()=>{const v=box.value.trim().slice(0,14);if(v&&v!=Save.nick){Save.nick=v;keep(1)}box.value=Save.nick}});
   return h('section',{class:'myname'},h('h3',{},'Your name'),h('form',{onsubmit:e=>{e.preventDefault();box.blur()}},h('div',{class:'plate-no'},h('i',{},'8'),box)),h('p',{class:'dim note'},'On your licence, and what the people you play with see.'));
 }
@@ -317,7 +318,7 @@ function settingsPage(){
     h('section',{},h('h3',{},'Radio'),radio(),slider('music','music','Music volume','music',0,1,.05,pct,()=>Sound.levels()),slider('sfx','sound','Engine and effects','sfx',0,1,.05,pct,()=>Sound.levels())),
     h('section',{},h('h3',{},'Speedometer'),h('div',{class:'limits'},[['km','km/h'],['mi','mph']].map(([v,t])=>h('button',{class:s.unit==v?'on':'','aria-pressed':String(s.unit==v),onclick:press(()=>{s.unit=v;store();paint()})},h('i',{},t))))),
     h('section',{},h('h3',{},'Feel'),flip('shake','Camera shake','When you crash or trade paint','shake'),flip('buzz','Vibration','On phones that support it','buzz',()=>buzz(60)),flip('again','Crash replay','Your last crash again, in slow motion','replay'),flip('star','Holiday looks','Snow at Christmas, pumpkins at Halloween','holi',()=>{Holiday.dress();U.dirty=3})),
-    h('section',{},h('h3',{},'Graphics'),h('div',{class:'seg'},[['low','Low'],['medium','Medium'],['high','High'],['ultra','Ultra']].map(([v,t])=>h('button',{class:s.gfx==v?'on':'','aria-pressed':String(s.gfx==v),onclick:press(()=>{s.gfx=v;store();setGraphics();paint()})},t))),h('p',{class:'dim note'},{low:'Smoothest. Nearly as sharp, with fewer effects.',medium:'Balanced. Right for most phones.',high:'Sharper, with every effect.',ultra:'As sharp as your screen can show. For fast phones.'}[s.gfx])),h('section',{},codeLink(),mode=='pause'?null:lessonLink())))];
+    h('section',{},h('h3',{},'Graphics'),h('div',{class:'seg'},[['low','Low'],['medium','Medium'],['high','High'],['ultra','Ultra']].map(([v,t])=>h('button',{class:s.gfx==v?'on':'','aria-pressed':String(s.gfx==v),onclick:press(()=>{s.gfx=v;store();setGraphics();paint()})},t))),h('p',{class:'dim note'},{low:'Smoothest. Nearly as sharp, with fewer effects.',medium:'Balanced. Right for most phones.',high:'Sharper, with every effect.',ultra:'As sharp as your screen can show. For fast phones.'}[s.gfx])),h('section',{},window.CG?null:codeLink(),mode=='pause'?null:lessonLink())))];
 }
 
 /* ================= START UP ================= */
