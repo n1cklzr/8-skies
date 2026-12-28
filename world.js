@@ -687,7 +687,7 @@ function drawLow(c,id,col){
   g.globalAlpha=1;
 }
 /* your car: a photograph of the real 3D model, taken from the matching angle */
-function tails(c){const t=(c.rear||[]).filter(p=>p[1]=='tail');let x=0,y=0,n=0;for(const p of t)for(const q of p)if(Array.isArray(q)&&abs(q[0])<c.W/2){x+=abs(q[0]);y+=q[1];n++}return n?[x/n,y/n]:[0,c.rear.find(p=>p[1]=='tail')[2]]}
+function tails(c){if(c.tail&&Studio.ok)return c.tail[0]<.1?[0,c.tail[1]]:c.tail;const t=(c.rear||[]).filter(p=>p[1]=='tail');let x=0,y=0,n=0;for(const p of t)for(const q of p)if(Array.isArray(q)&&abs(q[0])<c.W/2){x+=abs(q[0]);y+=q[1];n++}return n?[x/n,y/n]:[0,c.rear.find(p=>p[1]=='tail')[2]]}
 function beams(x,z,L,yaw){const u=P(x,0,z+L),v=P(x,0,z+38),q=g.createLinearGradient(0,u[1],0,v[1]),k=wx.fog>.4?.4:.28;q.addColorStop(0,`rgba(255,240,190,${k})`);q.addColorStop(1,'rgba(255,240,190,0)');poly(q,P(x-.8,.02,z+L),P(x+.8,.02,z+L),P(x+4.8+yaw*30,.02,z+38),P(x-4.8+yaw*30,.02,z+38))}
 /* which photographs of your car to show, bottom one first: this world, the next one fading in, then the tunnel's lamps */
 let TUN=0;
@@ -701,26 +701,33 @@ function between(im,X,Y,s,d,c){
   g.drawImage(im,0,cut,im.width,im.height-cut,X-q*s,y,w,(im.height-cut)/im.height*(B.hi-B.lo)*s);
   g.save();g.transform(1,0,-m,1,m*y-q*s,0);const n=min(im.height,cut+2);g.drawImage(im,0,0,im.width,n,X,Y,w,n/im.height*(B.hi-B.lo)*s);g.restore();
 }
+/* where a point of your car is on the screen, in exactly the picture that is shown: the picture is turned by a, leaning by roll, and pinned at X, Y, the ground under its rear bumper.
+   x is to the right and y up from the middle of the car on the road, z towards you, all in metres. Answers [x, y, size of a metre] */
+function onCar(X,Y,s,a,roll,up,x,y,z){
+  const u=x*cos(roll)-y*sin(roll),v=x*sin(roll)+y*cos(roll),ex=u*cos(a)-z*sin(a),ez=u*sin(a)+z*cos(a),L=MINE.L/2,k=BACK/max(.8,BACK+L-ez),eye=(Y-HOR)/s;
+  return [X+ex*s*k,Y-(eye+(v-eye)*k+up)*s,s*k];
+}
 function drawMine(){
   const c=MINE,x=G.x,z=G.z,yaw=heading(),L=c.L,w=c.W,tun=ambience(z+3);
   if(NITE>.45)beams(x,z,L,yaw);if(CAM.hood)return;
   const pose=G.spin||CAM.pose||(CAM.live?{yaw:0}:null),turned=pose?.yaw||0;
   castShade(x,z,w,L,pose?turned:yaw,.66/(1+(pose?.hop||0)));
   if(FIT.glow){const a=P(x,0,z+L/2),b=P(x,0,z-.7),t=P(x,0,z+L+.6),ry=(b[1]-t[1])/2,q=g.createRadialGradient(0,0,0,0,0,1),k=NITE>.4?'cc':'77';q.addColorStop(0,FIT.glow+k);q.addColorStop(.6,FIT.glow+k);q.addColorStop(1,FIT.glow+'00');g.save();g.translate(a[0],(b[1]+t[1])/2);g.scale(w*a[2],ry);g.fillStyle=q;g.fillRect(-1,-1,2,2);g.restore()}
-  const p=P(x,0,z),s=p[2],B=Studio.BOX,a=yaw+(dBend(z+L/2)-b1)-Math.atan((x-cx)/(BACK+L/2)),bob=(calm?0:sin(CLOCK*31)*.006*min(1,G.v/40))-SURGE*.022,lit=moods(z+3),off=-yaw*L*.42,[tx,ty]=tails(c),lamp=G.braking;
-  const live=pose&&Smash.paint(p,a,lit);if(live&&abs(sin(turned/2))>.15)return;
-  if(!tun)for(const e of tx?[-1,1]:[0])reflect(P(x+e*tx+off,0,z-.1),s,'#ff4a34');
+  const p=P(x,0,z),s=p[2],B=Studio.BOX;if(CAM.live)p[0]=P(x,0,z+L/2)[0];         /* seen from the side, the middle of the car has to be in its place, or it floats next to its shadow */
+  const a=yaw+(dBend(z+L/2)-b1)-Math.atan((x-cx)/(BACK+L/2)),bob=(calm?0:sin(CLOCK*31)*.006*min(1,G.v/40))-SURGE*.022,lit=moods(z+3),[tx,ty]=tails(c),lamp=G.braking;
+  const live=pose&&Smash.paint(p,a,lit),face=cos(a+turned),spot=(x,y,z=L/2)=>onCar(p[0],p[1],s,a+turned,live?pose.roll||0:0,live?pose.hop||0:bob,x,y,z);if(live&&face<.12)return;
+  if(!tun)for(const e of tx?[-1,1]:[0])reflect(spot(e*tx,0,L/2+.1),s,'#ff4a34');
   /* a motorbike leans into the bend, a car rolls a little the other way */
   const lean=c.bike&&!pose&&abs(G.steer)>.01,tilt=pose||calm?0:c.bike?G.steer*.4:-G.steer*.021*min(1,G.v/40);if(tilt){g.save();g.translate(p[0],p[1]);g.rotate(tilt);g.translate(-p[0],-p[1])}
   if(live);else if(Studio.ok){const at=im=>{if(!im)return;const X=p[0]-B.w*s,Y=p[1]-(B.hi+bob+(pose?.hop||0))*s,d=im.at==null?0:clamp(a+turned-im.at,-.09,.09);if(abs(d)>.002)between(im,X,Y,s,d,c);else g.drawImage(im,X,Y,B.w*2*s,(B.hi-B.lo)*s)};for(const [m,o] of lit){g.globalAlpha=o;at(Studio.shot(a+turned,m))}if(wx.dark>.05&&TUN<.95){g.globalAlpha=wx.dark*.4*(1-TUN);at(Studio.flat(a+turned))}g.globalAlpha=1}
   else drawLow({x,z,lane:0},c.id,FIT.paint);
   if(tilt)g.restore();
-  if(lamp||NITE>.4)for(const e of tx?[-1,1]:[0]){const q=P(x+e*tx+off+(lean?G.steer*.4*ty:0),ty,z),r=(lamp?.62:.4)*s;if(lite){glowAt(q,r*1.25,lamp?'#ff5a46':'#ff4632',lamp?1:.6);continue}const h2=g.createRadialGradient(q[0],q[1],0,q[0],q[1],r);h2.addColorStop(0,lamp?'rgba(255,90,70,.95)':'rgba(255,70,50,.45)');h2.addColorStop(1,'rgba(255,50,30,0)');g.fillStyle=h2;g.fillRect(q[0]-r,q[1]-r,r*2,r*2)}
+  if(lamp||NITE>.4)for(const e of tx?[-1,1]:[0]){const q=spot(e*tx+(lean?G.steer*.4*ty:0),ty),r=(lamp?.62:.4)*s*(live?min(1,face*1.6):1);if(lite){glowAt(q,r*1.25,lamp?'#ff5a46':'#ff4632',lamp?1:.6);continue}const h2=g.createRadialGradient(q[0],q[1],0,q[0],q[1],r);h2.addColorStop(0,lamp?'rgba(255,90,70,.95)':'rgba(255,70,50,.45)');h2.addColorStop(1,'rgba(255,50,30,0)');g.fillStyle=h2;g.fillRect(q[0]-r,q[1]-r,r*2,r*2)}
   if(G.burn)TONGUES=()=>{const ex=(c.ex||[[.55,.3,.06]]).slice(0,lite?1:2),o=g.globalCompositeOperation,deep='#'+mix(hex(FIT.fire),[235,60,20],.5).map(v=>round(v).toString(16).padStart(2,'0')).join('');for(const [ex0,ey] of ex)for(const e of ex0?[-1,1]:[0]){
-    const X=x+e*ex0+off,n=1.5+random()*.9,a=P(X,ey,z-.02),s=a[2];
+    const X=e*ex0,n=1.5+random()*.9,a=spot(X,ey,L/2+.02),s=a[2];
     /* a soft glow, then three tongues inside each other, each shorter and hotter */
     glowAt(a,s*.6,FIT.fire,.8,s*.48);
-    for(const [r,k,cc,al] of[[.15,1,deep,.75],[.115,.74,FIT.fire,.85],[.065,.42,'#ffffff',.95]]){g.globalCompositeOperation=k<.5?'lighter':o;const t=P(X+(random()-.5)*.08*k,ey-.16*k,z-n*k),w=r*s,q=g.createLinearGradient(0,a[1]-w,0,max(t[1],a[1]+1));q.addColorStop(0,cc);q.addColorStop(.45,cc);q.addColorStop(1,cc+'00');g.fillStyle=q;g.globalAlpha=al;g.beginPath();g.moveTo(a[0]-w,a[1]);g.bezierCurveTo(a[0]-w*1.3,a[1]+(t[1]-a[1])*.45,t[0]-w*.3,t[1]-(t[1]-a[1])*.2,t[0],t[1]);g.bezierCurveTo(t[0]+w*.3,t[1]-(t[1]-a[1])*.2,a[0]+w*1.3,a[1]+(t[1]-a[1])*.45,a[0]+w,a[1]);g.arc(a[0],a[1],w,0,PI,true);g.fill()}
+    for(const [r,k,cc,al] of[[.15,1,deep,.75],[.115,.74,FIT.fire,.85],[.065,.42,'#ffffff',.95]]){g.globalCompositeOperation=k<.5?'lighter':o;const t=spot(X+(random()-.5)*.08*k,ey-.16*k,L/2+n*k),w=r*s,q=g.createLinearGradient(0,a[1]-w,0,max(t[1],a[1]+1));q.addColorStop(0,cc);q.addColorStop(.45,cc);q.addColorStop(1,cc+'00');g.fillStyle=q;g.globalAlpha=al;g.beginPath();g.moveTo(a[0]-w,a[1]);g.bezierCurveTo(a[0]-w*1.3,a[1]+(t[1]-a[1])*.45,t[0]-w*.3,t[1]-(t[1]-a[1])*.2,t[0],t[1]);g.bezierCurveTo(t[0]+w*.3,t[1]-(t[1]-a[1])*.2,a[0]+w*1.3,a[1]+(t[1]-a[1])*.45,a[0]+w,a[1]);g.arc(a[0],a[1],w,0,PI,true);g.fill()}
     g.globalAlpha=1;g.globalCompositeOperation=o}}
   if(G.pow.shield>0){const q=P(x,.75,z+L*.4),r=2.5*s;g.strokeStyle='rgba(120,205,255,.85)';g.lineWidth=2.5;g.fillStyle='rgba(120,205,255,.16)';g.beginPath();g.ellipse(q[0],q[1],r*.82,r*.86,0,0,7);g.fill();g.stroke()}
 }

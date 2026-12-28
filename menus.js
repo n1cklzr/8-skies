@@ -11,7 +11,7 @@ const shownCfg=()=>{const c=shownCar();return U.view=='market'?(Save.own[c.id]||
 const press=(f,quiet)=>e=>{if(!quiet)Sound.tap();f(e)};
 
 function go(view){
-  if(view=='code')U.prev=U.view;U.view=view;U.try=U.item=null;if(view=='market'&&!CAR[U.look])U.look=Save.cur;if(view=='room'){Net.refresh();Social.pulse()}setTimeout(Social.offer,300);if(view=='rivals'&&nextRival())U.foe=nextRival().id;
+  if(view=='code')U.prev=U.view;U.view=view;U.try=U.item=U.sell=null;if(view=='market'&&!CAR[U.look])U.look=Save.cur;if(view=='room'){Net.refresh();Social.pulse()}setTimeout(Social.offer,300);if(view=='rivals'&&nextRival())U.foe=nextRival().id;
   paint();const s=el('sheet');s.classList.remove('in');void s.offsetWidth;s.classList.add('in');Studio.spin.idle=0;
 }
 function goBack(){Sound.tap();stopPreview();if(U.view=='code')go(U.prev||'home');else if(U.view=='ghosts')go('modes');else if(mode=='pause'){U.view='race';$('shell').hidden=true;$('panel').hidden=false;$('hud').hidden=false;setView(Save.set.cam);store();pausePage()}else go('home')}
@@ -89,16 +89,25 @@ function bay(c,cfg,on,label,sub,click){return h('button',{class:'bay'+(on?' on':
 const PRIZES_OF=c=>{const q=CHIEFS.find(k=>k.id==c.prize);if(q)return ['Chief\'s car',`Win it from ${q.name}`,()=>{U.law=1;go('rivals')}];const t=RIGS.find(k=>k.prize==c.id);if(t)return ['Boss truck',`Win it from ${t.name}`,()=>{U.law=2;go('rivals')}];if(c.prize=='story')return ['Story prize','Finish the story',()=>go('story')];if(c.prize=='week')return ['Weekly event',Goals.now().car==c?'Win it this week':'Comes back in the weekly event',()=>go('daily')];if(c.prize=='chest')return ['Secret','Find all 50 treasures',()=>go('home')];if(c.prize=='stars')return ['Island prize','Collect 155 stars on the island',()=>go('home')];return ['Rival prize',`Win it from ${BOSS.name}`,()=>{U.law=0;go('rivals')}]};
 function market(c){
   const own=Save.own[c.id],mine=c.id==Save.cur,lock=carLocked(c),can=Save.coins>=c.price,s=statsOf(c,own),m=statsOf(myCar(),myCfg());
-  const row=h('div',{class:'bays',role:'listbox','aria-label':'Cars'},CARS.map(k=>bay(k,Save.own[k.id]||newCfg(k),k.id==c.id,k.name,Save.own[k.id]?'Yours':k.prize?PRIZES_OF(k)[0]:carLocked(k)?[picto('lock'),`Level ${k.lvl}`]:[coin(),num(k.price)],()=>{U.look=k.id;paint()})));
+  const row=h('div',{class:'bays',role:'listbox','aria-label':'Cars'},CARS.map(k=>bay(k,Save.own[k.id]||newCfg(k),k.id==c.id,k.name,Save.own[k.id]?'Yours':k.prize?PRIZES_OF(k)[0]:carLocked(k)?[picto('lock'),`Level ${k.lvl}`]:[coin(),num(k.price)],()=>{U.look=k.id;U.sell=null;paint()})));
   let act;
-  if(mine)act=h('button',{class:'cta',onclick:press(()=>go('garage'))},picto('garage'),'Open it in the garage');
+  if(mine)act=h('button',{class:'cta',onclick:press(()=>go('garage'))},picto('garage'),sellable(c)?'Garage':'Open it in the garage');
   else if(own)act=h('button',{class:'cta',onclick:press(()=>{Save.cur=c.id;keep(1);paint();cheer(`Driving the ${c.name}`)})},'Drive this car');
   else if(c.prize)act=h('button',{class:'cta',onclick:press(PRIZES_OF(c)[2])},PRIZES_OF(c)[1]);
   else if(lock)act=h('button',{class:'cta',disabled:true},picto('lock'),`Opens at level ${c.lvl}`);
   else if(can)act=h('button',{class:'cta',onclick:()=>{if(!spend(c.price))return;Save.own[c.id]=newCfg(c);Save.cur=c.id;keep(1);paint();cheer(`${c.brand} ${c.name} is yours`);Sound.cash()}},'Buy for ',coin(),num(c.price));
   else act=h('button',{class:'cta',disabled:true},coin(),`${num(c.price-Save.coins)} more to buy`);
   return [row,h('div',{class:'body'},h('div',{class:'name'},h('div',{},h('h2',{},`${c.brand} ${c.name}`),h('p',{},`${c.kind}. ${c.spec}.`)),rate(rating(s))),perkRow(c),lanes(c,own||newCfg(c),s,mine?null:m,myCar(),myCfg()),
-    h('p',{class:'dim note'},[c.bonus?`Stunts pay ${Math.round(c.bonus*100)}% more in this car.`:'Your first car.',c.ev?'Braking recharges the boost.':'',mine?'':`The pale car on each lane is your ${myCar().name}.`].filter(Boolean).join(' '))),h('div',{class:'foot'},act)];
+    h('p',{class:'dim note'},[c.bonus?`Stunts pay ${Math.round(c.bonus*100)}% more in this car.`:'Your first car.',c.ev?'Braking recharges the boost.':'',mine?'':`The pale car on each lane is your ${myCar().name}.`].filter(Boolean).join(' '))),U.sell==c.id&&sellable(c)?sellAsk(c):h('div',{class:'foot'},own?sellButton(c):null,act)];
+}
+
+/* selling a car always asks first. The question takes the place of the buttons at the bottom */
+const sellButton=(c,style)=>sellable(c)?h('button',{class:'cta quiet sell',style,onclick:press(()=>{U.sell=c.id;paint()})},'Sell',coin(),num(sellPrice(c))):null;
+function sellAsk(c){
+  const has=Object.values(Save.own[c.id].up||{}).some(Boolean)||Object.keys(Save.own[c.id].has||{}).length;
+  return h('div',{class:'foot ask',role:'group','aria-label':'Sell this car?'},h('p',{},h('b',{},`Sell your ${c.name}?`),has?' Its parts and paint go with it.':' You can buy it again later.'),
+    h('button',{class:'cta quiet',onclick:press(()=>{U.sell=null;paint()})},'Keep it'),
+    h('button',{class:'cta',onclick:()=>{U.sell=null;const v=sellCar(c);if(!v)return paint();queueMicrotask(()=>Net.refresh());paint();cheer(`${c.name} sold for ${num(v)} coins`);Sound.cash()}},'Sell for ',coin(),num(sellPrice(c))));
 }
 
 /* what this car is especially good at */
@@ -125,10 +134,10 @@ function swatches(k,list,title,custom){
     custom&&h('label',{class:'mix'+(list.includes(cfg[k])?'':' on')},picto('paint'),h('input',{type:'color',id:'mix-'+k,value:cfg[k],'aria-label':'Mix your own colour',onchange:e=>set(e.target.value)}))));
 }
 function garage(c){
-  const cfg=myCfg(),tabs=h('div',{class:'tabs',role:'tablist'},TABS.map(([id,t])=>h('button',{role:'tab','aria-selected':String(U.tab==id),onclick:press(()=>{U.tab=id;U.try=U.item=null;paint()})},picto(id),t)));
+  const cfg=myCfg(),tabs=h('div',{class:'tabs',role:'tablist'},TABS.map(([id,t])=>h('button',{role:'tab','aria-selected':String(U.tab==id),onclick:press(()=>{U.tab=id;U.try=U.item=U.sell=null;paint()})},picto(id),t)));
   const body=h('div',{class:'body'});let foot=null;
-  if(U.tab=='cars')body.append(h('div',{class:'opts'},CARS.filter(k=>Save.own[k.id]).map(k=>h('button',{class:'opt'+(k.id==c.id?' on':''),'aria-pressed':String(k.id==c.id),onclick:press(()=>{Save.cur=k.id;keep(1);paint()})},(()=>{const i=picture(k,Save.own[k.id]);i.style.cssText='aspect-ratio:300/132;object-fit:contain';return i})(),h('b',{},k.name),h('small',{},`Rating ${rating(statsOf(k,Save.own[k.id]))}`)))),
-    h('button',{class:'cta quiet',style:'margin-top:14px',onclick:press(()=>{U.look=CARS.find(k=>!Save.own[k.id]&&!k.prize)?.id||c.id;go('market')})},picto('market'),'Buy another car'));
+  if(U.tab=='cars')body.append(h('div',{class:'opts'},CARS.filter(k=>Save.own[k.id]).map(k=>h('button',{class:'opt'+(k.id==c.id?' on':''),'aria-pressed':String(k.id==c.id),onclick:press(()=>{Save.cur=k.id;U.sell=null;keep(1);paint()})},(()=>{const i=picture(k,Save.own[k.id]);i.style.cssText='aspect-ratio:300/132;object-fit:contain';return i})(),h('b',{},k.name),h('small',{},`Rating ${rating(statsOf(k,Save.own[k.id]))}`)))),
+    h('button',{class:'cta quiet',style:'margin-top:14px',onclick:press(()=>{U.look=CARS.find(k=>!Save.own[k.id]&&!k.prize)?.id||c.id;go('market')})},picto('market'),'Buy another car'),sellButton(c,'margin-top:10px'));
   if(U.tab=='tune'){
     const s=statsOf(c,cfg);
     body.append(h('div',{class:'name'},h('div',{},h('h2',{},`${c.brand} ${c.name}`),h('p',{},`${c.spec}.`)),rate(rating(s))),perkRow(c),lanes(c,cfg,s,c.stats,c,newCfg(c)),h('p',{class:'dim note',style:'margin-bottom:12px'},'The pale car is the same model fresh from the factory.'),h('div',{},UPGRADES.map(u=>{
@@ -142,6 +151,7 @@ function garage(c){
   if(U.tab=='body')body.append(options('wing',WINGS,'Rear wing'),options('tint',TINTS,'Window tint'),options('glow',GLOWS,'Underglow'),options('fire',FLAMES,c.ev?'Boost colour':'Nitro flame'),h('p',{class:'dim'},'Splitters, skirts and canards come with the Aerodynamics upgrade under Tune.'));
   if(U.item){const {k,v,name,price,key,gear}=U.item,ok=Save.coins>=price;
     foot=h('div',{class:'foot'},h('button',{class:'cta quiet',style:'flex:0 0 104px',onclick:press(()=>{U.try=U.item=null;paint()})},'Undo'),h('button',{class:'cta',disabled:!ok,onclick:()=>{if(!spend(price))return;if(gear)give(k,v);else{cfg.has={...cfg.has,[key]:1};cfg[k]=v}U.try=U.item=null;keep(1);paint();cheer(`${name} fitted`);Sound.cash()}},ok?['Buy for ',coin(),num(price)]:[coin(),`${num(price-Save.coins)} more to buy`]))}
+  if(U.tab=='cars'&&U.sell==c.id&&sellable(c))foot=sellAsk(c);
   return [tabs,body,foot];
 }
 

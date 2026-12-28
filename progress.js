@@ -260,4 +260,12 @@ const rating=s=>Math.round((s.top*1.3+s.acc*1.1+s.han+s.brk*.8+s.nos*.8)/5*10);
 function driveOf(c,cfg){const s=statsOf(c,cfg);return {top:(42+s.top*.3)*SWIFT,acc:(7+s.acc*.15)*SWIFT,lat:7.1+s.han*.048,quick:7+s.han*.08,brk:22+s.brk*.22,boost:(18+s.nos*.11)*SWIFT,drain:.42-s.nos*.0018,w:c.W*.94,l:c.L,bonus:1+c.bonus,ev:c.ev}}
 /* what a car keeps up over a race with the nitro used well: the better the car, the more passes, and the faster the nitro comes back. At a rival's speed it is an even match */
 const racePace=d=>d.top+d.boost*Math.min(.85,Math.max(.05,(d.top/SWIFT-46)/32)),rivalPace=r=>r.speed*(r.wins?1.06:1);
+/* selling: a little less than the car cost, and less for the parts in it. Your first car and the cars you win stay with you, because nobody could ever buy them back */
+const SELL=.85,sellable=c=>!!Save.own[c.id]&&c.price>0&&!c.prize;
+function sellPrice(c){let v=c.price*SELL;for(const u of UPGRADES)for(let l=0;l<Math.min(4,Save.own[c.id]?.up?.[u.id]|0);l++)v+=upPrice(c,l)*.5;return Math.floor(v/50)*50}
+function sellCar(c){
+  if(!sellable(c))return 0;const v=sellPrice(c);delete Save.own[c.id];
+  if(Save.cur==c.id)Save.cur=CARS.filter(k=>Save.own[k.id]).map(k=>[rating(statsOf(k,Save.own[k.id])),k.id]).sort((a,b)=>b[0]-a[0])[0][1];
+  addCoins(v);keep(1);return v;
+}
 const myCar=()=>CAR[Save.cur],myCfg=()=>Save.own[Save.cur];
