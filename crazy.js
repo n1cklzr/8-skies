@@ -92,6 +92,10 @@ const CG=window.CG=(()=>{
   }
   addEventListener('keydown',e=>{if(busy||offer&&/^(Escape|KeyP)$/.test(e.code)){e.preventDefault();e.stopImmediatePropagation()}},true);
 
+  /* the CrazyGames page around the game must not move: the arrows and the space bar belong to the game, and so does the wheel, except where a list can scroll */
+  addEventListener('keydown',e=>{const t=e.target;if(/^Arrow/.test(e.code)&&!t.matches?.('input,select,textarea')||e.code=='Space'&&!t.matches?.('input,textarea,button,a'))e.preventDefault()});
+  addEventListener('wheel',e=>{for(let p=e.target;p&&p!=document.documentElement;p=p.parentElement)if(p.scrollHeight>p.clientHeight+1&&/auto|scroll/.test(getComputedStyle(p).overflowY)&&(e.deltaY<0?p.scrollTop>0:p.scrollTop+p.clientHeight<p.scrollHeight-1))return;if(!e.ctrlKey)e.preventDefault()},{passive:false});
+
   const link=code=>quiet(()=>sdk.game.inviteLink({room:code}))||'';
   const happy=()=>quiet(()=>sdk?.game.happytime());
   return {boot,ready,store,between,twice,second,link,happy,get name(){return /^[\w.]{1,20}$/.test(user?.username||'')?user.username:''},get noChat(){return !!quiet(()=>sdk?.game.settings.disableChat)},get muted(){return muted},get offering(){return !!offer},

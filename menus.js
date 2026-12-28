@@ -278,7 +278,7 @@ const trio=(list,cur,pick2,pic)=>h('div',{class:'trio'},list.map(([v,t])=>h('but
 let tiltNote='';
 async function setSteer(v){
   tiltNote='';
-  if(v=='tilt'){tiltNote='Checking the motion sensor…';paint();if(!await askTilt()){tiltNote='Tilt is not available here. It works when you open the game in your phone’s web browser, not inside the Claude app. If you were just asked for permission, allow it and choose Tilt again.';paint();return}tiltNote='Hold the phone sideways. Level is straight ahead.'}
+  if(v=='tilt'){tiltNote='Checking the motion sensor…';paint();if(!await askTilt()){tiltNote='Tilt is not available here. It works when you open the game in your phone’s web browser. If you were just asked for permission, allow it and choose Tilt again.';paint();return}tiltNote='Hold the phone sideways. Level is straight ahead.'}
   Save.set.steer=v;store();paint();
 }
 /* the radio plays while you choose, and goes quiet again when you leave */
@@ -312,7 +312,7 @@ function settingsPage(){
   const s=Save.set,pct=v=>v?Math.round(v*100)+'%':'Off';
   return [h('div',{class:'body'},h('div',{class:'cols'},
     nameBox(),
-    KeyHelp.on?h('section',{},h('h3',{},'Keys'),KeyHelp.list(true)):h('section',{},h('h3',{},'Steering'),trio([['buttons','Buttons'],['swipe','Swipe'],['tilt','Tilt']],s.steer,setSteer,steerPic),h('p',{class:'dim note',role:'status'},tiltNote||{buttons:'Hold the arrows on either side.',swipe:'Slide a finger left or right anywhere on the road.',tilt:'Tilt the phone like a steering wheel.'}[s.steer])),
+    KeyHelp.on?h('section',{},h('h3',{},'Keys'),KeyHelp.list(true)):h('section',{},h('h3',{},'Steering'),trio([['buttons','Buttons'],['swipe','Swipe'],...window.CG?[]:[['tilt','Tilt']]],s.steer,setSteer,steerPic),h('p',{class:'dim note',role:'status'},tiltNote||{buttons:'Hold the arrows on either side.',swipe:'Slide a finger left or right anywhere on the road.',tilt:'Tilt the phone like a steering wheel.'}[s.steer])),
     slider('sens','settings','Steering sensitivity','sens',.6,1.5,.05,v=>v.toFixed(2)+'×'),
     h('section',{},h('h3',{},'Camera'),trio(Object.entries(CAMS).map(([k,c])=>[k,c.name]),s.cam,v=>{s.cam=v;store();paint()},camPic)),
     h('section',{},h('h3',{},'Radio'),radio(),slider('music','music','Music volume','music',0,1,.05,pct,()=>Sound.levels()),slider('sfx','sound','Engine and effects','sfx',0,1,.05,pct,()=>Sound.levels())),

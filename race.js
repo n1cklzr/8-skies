@@ -543,7 +543,7 @@ const KeyHelp=(()=>{
   let on=matchMedia('(hover:hover) and (pointer:fine)').matches;const mark=v=>{on=v;document.body.classList.toggle('keys',v)};mark(on);
   addEventListener('pointerdown',e=>{if(on&&e.pointerType=='touch')mark(false)},true);
   addEventListener('keydown',e=>{if(!on&&/^(Arrow|Key[WASD]$|Space)/.test(e.code)&&(U.view=='race'||U.view=='open'))mark(true)},true);
-  const ROAD=[[['←','→'],'Steer'],[['↓'],'Brake'],[['Space'],'Nitro'],[['C'],'Camera'],[[window.CG?'P':'Esc'],'Pause']],ISLE=[[['↑'],'Drive, on the island'],[['H'],'Horn, on the island']],DRIVE=[[['↑'],'Drive'],[['↓'],'Brake'],[['←','→'],'Steer'],[['Space'],'Nitro'],[['H'],'Horn'],[['C'],'Camera'],[['R'],'Back to the road'],[['Esc'],'Map']],rows=l=>h('ul',{class:'keylist'},l.map(([k,t])=>h('li',{},...k.map(c=>h('kbd',{},c)),h('span',{},t))));
+  const ROAD=[[['←','→'],'Steer'],[['↓'],'Brake'],[['Space'],'Nitro'],[['C'],'Camera'],[[window.CG?'P':'Esc'],'Pause']],ISLE=[[['↑'],'Drive, on the island'],[['H'],'Horn, on the island']],DRIVE=[[['↑'],'Drive'],[['↓'],'Brake'],[['←','→'],'Steer'],[['Space'],'Nitro'],[['H'],'Horn'],[['C'],'Camera'],[['R'],'Back to the road'],[[window.CG?'M':'Esc'],'Map']],rows=l=>h('ul',{class:'keylist'},l.map(([k,t])=>h('li',{},...k.map(c=>h('kbd',{},c)),h('span',{},t))));
   return {get on(){return on},list:all=>rows([...ROAD,...(all?ISLE:[])]),isle:()=>rows(DRIVE)};
 })();
 const KEY={ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',ArrowDown:'brake',KeyS:'brake',Space:'nos',ArrowUp:'nos',KeyW:'nos'};
